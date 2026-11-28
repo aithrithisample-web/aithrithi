@@ -383,7 +383,7 @@ export function ShopFilterLayout({
           3. LUXURY OFF-CANVAS FILTER DRAWER (Vedhika Style)
           ===================================================== */}
       {isFilterOpen && (
-        <div className="fixed inset-0 z-[70]">
+        <div className="fixed inset-0 z-[100005]">
           {/* Backdrop */}
           <div
             onClick={() => setIsFilterOpen(false)}
@@ -392,7 +392,7 @@ export function ShopFilterLayout({
           />
 
           {/* Drawer Panel */}
-          <div className="fixed top-0 left-0 bottom-0 w-[88vw] max-w-[360px] bg-white text-[#222222] shadow-2xl z-50 flex flex-col justify-between overflow-y-auto animate-in slide-in-from-left duration-300 font-sans">
+          <div className="fixed top-0 left-0 bottom-0 w-[88vw] max-w-[360px] bg-white text-[#222222] shadow-2xl z-[100006] flex flex-col justify-between overflow-y-auto animate-in slide-in-from-left duration-300 font-sans">
             <div>
               {/* Header */}
               <div className="p-4 border-b border-[#F0F0F0] flex items-center justify-between bg-[#FAF7F5]">
@@ -579,12 +579,12 @@ export function ShopFilterLayout({
               </div>
             </div>
 
-            {/* Bottom Sticky Action Buttons */}
-            <div className="p-4 border-t border-[#F0F0F0] bg-[#FAF7F5] space-y-2">
+            {/* Bottom Sticky Action Buttons with Mobile Nav Clearance */}
+            <div className="p-4 pb-24 sm:pb-4 border-t border-[#F0F0F0] bg-[#FAF7F5] space-y-2 sticky bottom-0 z-20">
               <button
                 type="button"
                 onClick={() => setIsFilterOpen(false)}
-                className="w-full py-3 bg-[#222222] hover:bg-[#DEB660] text-white hover:text-black font-sans font-bold text-xs uppercase tracking-[0.18em] transition-colors rounded-none shadow-md cursor-pointer"
+                className="w-full py-3.5 bg-[#222222] hover:bg-[#DEB660] text-white hover:text-black font-sans font-bold text-xs uppercase tracking-[0.18em] transition-colors rounded-none shadow-md cursor-pointer active:scale-98"
               >
                 Apply Filters ({filteredProducts.length})
               </button>
@@ -601,6 +601,24 @@ export function ShopFilterLayout({
           </div>
         </div>
       )}
+
+      {/* Floating Mobile Filter Trigger Button (Sits safely above mobile bottom navigation) */}
+      <div className="fixed bottom-18 left-1/2 -translate-x-1/2 z-35 md:hidden pointer-events-auto">
+        <button
+          type="button"
+          onClick={() => setIsFilterOpen(true)}
+          className="flex items-center gap-2 px-5 py-2.5 bg-[#222222] text-white hover:bg-[#DEB660] hover:text-black rounded-full shadow-2xl border border-white/20 text-xs font-bold uppercase tracking-[0.15em] transition-transform active:scale-95 cursor-pointer"
+          aria-label="Open filter menu"
+        >
+          <SlidersHorizontal className="w-3.5 h-3.5 text-[#DEB660]" />
+          <span>Filters</span>
+          {activeFilterCount > 0 && (
+            <span className="w-4 h-4 rounded-full bg-[#DEB660] text-black text-[10px] font-extrabold flex items-center justify-center">
+              {activeFilterCount}
+            </span>
+          )}
+        </button>
+      </div>
     </div>
   );
 }

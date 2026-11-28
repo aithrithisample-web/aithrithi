@@ -5,13 +5,10 @@ import Link from "next/link";
 import {
   ChevronLeft,
   ChevronRight,
-  ArrowRight,
-  Play,
-  Film,
-  Tag,
-  Sparkles,
 } from "lucide-react";
 import { AvroThemeDefinition } from "@/lib/themes-registry";
+
+export type HeroTitlePosition = "top" | "bottom" | "left" | "right" | "center" | "hidden" | "none";
 
 export interface HeroBannerSlide {
   id: string;
@@ -22,6 +19,8 @@ export interface HeroBannerSlide {
   subtitle?: string;
   ctaText?: string;
   ctaLink?: string;
+  titlePosition?: HeroTitlePosition;
+  showTitle?: boolean;
 }
 
 interface HeroBannerSliderProps {
@@ -34,6 +33,8 @@ interface HeroBannerSliderProps {
   primaryColor: string;
   accentColor: string;
   buttonRadius: string;
+  titlePosition?: HeroTitlePosition;
+  showTitle?: boolean;
 }
 
 export function HeroBannerSlider({
@@ -46,6 +47,8 @@ export function HeroBannerSlider({
   primaryColor,
   accentColor,
   buttonRadius,
+  titlePosition: globalTitlePosition = "center",
+  showTitle: globalShowTitle = true,
 }: HeroBannerSliderProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
@@ -105,8 +108,29 @@ export function HeroBannerSlider({
     setTouchStartX(null);
   };
 
+  const getPositionClasses = (pos: HeroTitlePosition) => {
+    switch (pos) {
+      case "top":
+        return "absolute top-8 sm:top-14 inset-x-0 px-6 sm:px-12 text-center flex flex-col items-center justify-start z-15 pointer-events-none";
+      case "bottom":
+        return "absolute bottom-24 sm:bottom-28 inset-x-0 px-6 sm:px-12 text-center flex flex-col items-center justify-end z-15 pointer-events-none";
+      case "left":
+        return "absolute left-6 sm:left-14 md:left-20 top-1/2 -translate-y-1/2 max-w-xl text-left flex flex-col items-start justify-center z-15 pointer-events-none";
+      case "right":
+        return "absolute right-6 sm:right-14 md:right-20 top-1/2 -translate-y-1/2 max-w-xl text-right flex flex-col items-end justify-center z-15 pointer-events-none";
+      case "center":
+      default:
+        return "relative z-10 max-w-4xl mx-auto px-6 sm:px-8 py-14 sm:py-20 text-center flex flex-col items-center justify-center w-full space-y-3.5";
+    }
+  };
+
   // 1. Single Fallback Hero Banner (No Slides) — Full Screen Viewport Height
   if (totalSlides === 0) {
+    const shouldShowTitle =
+      globalShowTitle !== false &&
+      globalTitlePosition !== "hidden" &&
+      globalTitlePosition !== "none";
+
     return (
       <div className="relative w-full overflow-hidden h-[calc(100svh-54px)] sm:h-[calc(100dvh-68px)] min-h-[560px] lg:min-h-[700px] flex items-center justify-center select-none">
         {/* Background Ad Image - Full bleed, no frame */}
@@ -122,26 +146,29 @@ export function HeroBannerSlider({
         {/* Subtle Vignette Overlay for Readability (Vedhika Mobile Style) */}
         <div className="absolute inset-0 bg-black/40 sm:bg-black/35 pointer-events-none" />
 
-        {/* Content Container — Centered Luxury Boutique Layout */}
-        <div className="relative z-10 max-w-4xl mx-auto px-6 sm:px-8 py-14 sm:py-20 text-center flex flex-col items-center justify-center w-full space-y-3.5">
-          <h1 className="text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-sans font-medium text-white tracking-tight leading-snug drop-shadow-md max-w-2xl">
-            {fallbackTitle || "Celebrate all day, every day."}
-          </h1>
+        {/* Optional Title Block with Position Controls */}
+        {shouldShowTitle && (
+          <div className={getPositionClasses(globalTitlePosition)}>
+            <h1 className="text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-sans font-medium text-white tracking-tight leading-snug drop-shadow-md max-w-2xl">
+              {fallbackTitle || "Celebrate all day, every day."}
+            </h1>
 
-          {fallbackTagline && (
-            <p className="text-xs sm:text-sm text-slate-100 max-w-md font-sans font-normal leading-relaxed drop-shadow-sm">
-              {fallbackTagline}
-            </p>
-          )}
-
-          <div className="pt-2">
-            <Link
-              href="/shop"
-              className="inline-block px-7 py-2.5 sm:px-8 sm:py-3 text-[11px] sm:text-xs font-sans font-bold uppercase tracking-[0.18em] bg-white text-black hover:bg-[#DEB660] transition-colors rounded-none shadow-md"
-            >
-              SHOP NOW
-            </Link>
+            {fallbackTagline && (
+              <p className="text-xs sm:text-sm text-slate-100 max-w-md font-sans font-normal leading-relaxed drop-shadow-sm mt-2">
+                {fallbackTagline}
+              </p>
+            )}
           </div>
+        )}
+
+        {/* SHOP NOW / SHOP COLLECTION BUTTON — Anchored Gracefully to Bottom */}
+        <div className="absolute bottom-9 sm:bottom-12 inset-x-0 flex justify-center z-20 pointer-events-auto px-4">
+          <Link
+            href="/shop"
+            className="inline-block px-7 py-3 sm:px-9 sm:py-3.5 text-xs sm:text-[13px] font-sans font-bold uppercase tracking-[0.2em] bg-white text-black hover:bg-[#DEB660] hover:text-black transition-all duration-300 rounded-none shadow-xl active:scale-95 border border-black/10"
+          >
+            SHOP NOW
+          </Link>
         </div>
 
         {/* Edge Arrow Boxes (Vedhika Style) */}
@@ -157,6 +184,18 @@ export function HeroBannerSlider({
 
   // 2. Dynamic Active Ads / Slider Hero Banner
   const currentSlide = activeSlides[currentIndex];
+  const effectiveTitlePosition: HeroTitlePosition =
+    currentSlide?.titlePosition || globalTitlePosition;
+  const isSlideTitleVisible =
+    currentSlide?.showTitle !== false &&
+    globalShowTitle !== false &&
+    effectiveTitlePosition !== "hidden" &&
+    effectiveTitlePosition !== "none";
+
+  const slideTitle = currentSlide?.title || fallbackTitle;
+  const slideSubtitle = currentSlide?.subtitle || fallbackTagline;
+  const ctaText = currentSlide?.ctaText || "Shop Collection";
+  const ctaLink = currentSlide?.ctaLink || "/shop";
 
   return (
     <div
@@ -164,7 +203,7 @@ export function HeroBannerSlider({
       onMouseLeave={() => setIsPaused(false)}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      className="relative w-full overflow-hidden h-[calc(100svh-54px)] sm:h-[calc(100dvh-68px)] min-h-[560px] lg:min-h-[700px] flex items-center select-none touch-pan-y"
+      className="relative w-full overflow-hidden h-[calc(100svh-54px)] sm:h-[calc(100dvh-68px)] min-h-[560px] lg:min-h-[700px] flex items-center justify-center select-none touch-pan-y"
     >
       {/* Background Slides Container */}
       <div
@@ -200,31 +239,36 @@ export function HeroBannerSlider({
         ))}
       </div>
 
-      {/* Floating Centered Content Over Background (Vedhika Style) */}
-      <div className="relative z-10 max-w-4xl mx-auto px-6 sm:px-8 py-14 sm:py-20 text-center flex flex-col items-center justify-center w-full space-y-3.5">
-        <h1 className="text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-sans font-medium text-white tracking-tight leading-snug drop-shadow-md max-w-2xl">
-          {currentSlide?.title || fallbackTitle || "Celebrate all day, every day."}
-        </h1>
+      {/* Floating Content Over Background (With Configurable Title Position) */}
+      {isSlideTitleVisible && (slideTitle || slideSubtitle) && (
+        <div className={getPositionClasses(effectiveTitlePosition)}>
+          {slideTitle && (
+            <h1 className="text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-sans font-medium text-white tracking-tight leading-snug drop-shadow-md max-w-2xl">
+              {slideTitle}
+            </h1>
+          )}
 
-        {currentSlide?.subtitle && (
-          <p className="text-xs sm:text-sm text-slate-100 max-w-md font-sans font-normal leading-relaxed drop-shadow-sm">
-            {currentSlide.subtitle}
-          </p>
-        )}
-
-        <div className="pt-2">
-          <Link
-            href={currentSlide?.ctaLink || "/shop"}
-            className="inline-block px-7 py-2.5 sm:px-8 sm:py-3 text-[11px] sm:text-xs font-sans font-bold uppercase tracking-[0.18em] bg-white text-black hover:bg-[#DEB660] transition-colors rounded-none shadow-md"
-          >
-            {currentSlide?.ctaText || "SHOP NOW"}
-          </Link>
+          {slideSubtitle && (
+            <p className="text-xs sm:text-sm text-slate-100 max-w-md font-sans font-normal leading-relaxed drop-shadow-sm mt-2">
+              {slideSubtitle}
+            </p>
+          )}
         </div>
+      )}
+
+      {/* SHOP NOW / SHOP COLLECTION BUTTON — Anchored to the Bottom of Hero Section */}
+      <div className="absolute bottom-9 sm:bottom-12 inset-x-0 flex justify-center z-20 pointer-events-auto px-4">
+        <Link
+          href={ctaLink}
+          className="inline-block px-7 py-3 sm:px-9 sm:py-3.5 text-xs sm:text-[13px] font-sans font-bold uppercase tracking-[0.2em] bg-white text-black hover:bg-[#DEB660] hover:text-black transition-all duration-300 rounded-none shadow-xl active:scale-95 border border-black/10"
+        >
+          {ctaText}
+        </Link>
       </div>
 
       {/* Slide Navigation Pagination Dots at Bottom */}
       {totalSlides > 1 && (
-        <div className="absolute bottom-4 left-0 right-0 flex items-center justify-center gap-1.5 z-20 pointer-events-auto">
+        <div className="absolute bottom-3 sm:bottom-4 left-0 right-0 flex items-center justify-center gap-1.5 z-20 pointer-events-auto">
           {activeSlides.map((_, dotIdx) => (
             <button
               key={dotIdx}

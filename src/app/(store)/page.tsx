@@ -108,6 +108,8 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
     subtitle: ad.description,
     ctaText: "Shop Collection",
     ctaLink: ad.link || "/shop",
+    titlePosition: ad.titlePosition || customOverrides.heroTitlePosition,
+    showTitle: ad.showTitle !== undefined ? ad.showTitle : (customOverrides.showHeroTitle !== false && customOverrides.heroTitlePosition !== "hidden"),
   }));
 
   // Dynamic slides prioritize active admin ads, falling back to theme overrides
@@ -283,6 +285,8 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
           primaryColor={primaryColor}
           accentColor={accentColor}
           buttonRadius={buttonRadius}
+          titlePosition={customOverrides.heroTitlePosition || "center"}
+          showTitle={customOverrides.showHeroTitle !== false && customOverrides.heroTitlePosition !== "hidden"}
         />
 
         {/* Quick Category Chips — Fluid Mobile-Friendly Strip */}

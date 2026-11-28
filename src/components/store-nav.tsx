@@ -191,9 +191,9 @@ export function StoreNav({ theme }: { theme?: any }) {
         )}
 
         {/* ROW 1: Centered Logo + Utility Action Icons (Vedhika Style) */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 sm:py-3.5 flex items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 sm:py-3.5 flex items-center justify-between gap-4 relative">
           {/* Mobile Hamburger Toggle (Left on Mobile, hidden on Desktop) */}
-          <div className="flex md:hidden items-center">
+          <div className="flex md:hidden items-center z-10">
             <button
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
@@ -215,13 +215,13 @@ export function StoreNav({ theme }: { theme?: any }) {
             </Link>
           </div>
 
-          {/* Centered Brand Emblem & Wordmark (Vedhika Style) */}
-          <div className="flex-shrink-0 text-center flex flex-col items-center">
+          {/* Centered Brand Emblem & Wordmark (Vedhika Style — Dead-Center on Mobile Viewports) */}
+          <div className="absolute left-1/2 -translate-x-1/2 top-1/2 -translate-y-1/2 md:relative md:left-auto md:top-auto md:translate-x-0 md:translate-y-0 flex-shrink-0 text-center flex flex-col items-center pointer-events-auto z-10">
             <Link href="/" className="inline-flex flex-col items-center group py-0.5" title={brandName}>
               <img
                 src={theme?.logoUrl || "/aithrithi-nav-logo-maroon.png"}
                 alt={brandName}
-                className="h-9 sm:h-12 md:h-13 w-auto max-w-[170px] sm:max-w-[220px] object-contain transition-transform group-hover:scale-105"
+                className="h-8.5 sm:h-12 md:h-13 w-auto max-w-[145px] sm:max-w-[200px] md:max-w-[220px] object-contain transition-transform group-hover:scale-105"
                 onError={(e) => {
                   (e.target as HTMLImageElement).src = "/aithrithi-nav-logo-maroon.png";
                 }}
@@ -230,7 +230,7 @@ export function StoreNav({ theme }: { theme?: any }) {
           </div>
 
           {/* Right-Aligned Utility Icons (Search, Track, Wishlist, Account, Cart) — Vedhika 3-Icon Row on Mobile */}
-          <div className="flex items-center justify-end gap-0.5 sm:gap-2.5 flex-1">
+          <div className="flex items-center justify-end gap-0.5 sm:gap-2.5 flex-1 z-10">
             {/* Search Button */}
             <Link
               href="/shop"

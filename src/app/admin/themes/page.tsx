@@ -1349,6 +1349,54 @@ export default function ThemesAdminPage() {
                   </div>
                 </div>
 
+                {/* Hero Title Position & Show/Hide Controls */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">Hero Title Position</label>
+                    <select
+                      value={customOverrides.heroTitlePosition || "center"}
+                      onChange={(e) =>
+                        setCustomOverrides({
+                          ...customOverrides,
+                          heroTitlePosition: e.target.value,
+                          showHeroTitle: e.target.value !== "hidden",
+                        })
+                      }
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs font-semibold bg-white cursor-pointer"
+                    >
+                      <option value="center">Centered (Default)</option>
+                      <option value="top">Top</option>
+                      <option value="bottom">Bottom (Above Button)</option>
+                      <option value="left">Left Aligned</option>
+                      <option value="right">Right Aligned</option>
+                      <option value="hidden">Hidden (Remove Title / Clean Image)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">Hero Title Visibility</label>
+                    <div className="flex items-center gap-2 mt-2">
+                      <input
+                        type="checkbox"
+                        id="showHeroTitleCheckbox"
+                        checked={customOverrides.showHeroTitle !== false && customOverrides.heroTitlePosition !== "hidden"}
+                        onChange={(e) =>
+                          setCustomOverrides({
+                            ...customOverrides,
+                            showHeroTitle: e.target.checked,
+                            heroTitlePosition: e.target.checked
+                              ? (customOverrides.heroTitlePosition === "hidden" ? "center" : customOverrides.heroTitlePosition || "center")
+                              : "hidden",
+                          })
+                        }
+                        className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 cursor-pointer"
+                      />
+                      <label htmlFor="showHeroTitleCheckbox" className="text-xs text-slate-600 cursor-pointer">
+                        Display Title & Description
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Subheadline Description</label>
                   <textarea
