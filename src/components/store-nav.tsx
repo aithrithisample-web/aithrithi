@@ -377,7 +377,6 @@ export function StoreNav({ theme }: { theme?: any }) {
             <Link href="/shop" className="hover:text-[#DEB660] transition-colors py-0.5 shrink-0">Collections</Link>
             <Link href="/shop?featured=true" className="hover:text-[#DEB660] transition-colors py-0.5 shrink-0 text-amber-700 font-extrabold">New Arrivals</Link>
             <Link href="/about" className="hover:text-[#DEB660] transition-colors py-0.5 shrink-0">About Us</Link>
-            <Link href="/contact" className="hover:text-[#DEB660] transition-colors py-0.5 shrink-0">Stores & Contact</Link>
           </nav>
         </div>
       </header>
@@ -438,7 +437,6 @@ export function StoreNav({ theme }: { theme?: any }) {
                   { label: "Collections", href: "/shop", badge: null },
                   { label: "New Arrivals", href: "/shop?featured=true", badge: "New" },
                   { label: "About Us", href: "/about", badge: null },
-                  { label: "Stores & Contact", href: "/contact", badge: null },
                 ].map((item) => (
                   <Link
                     key={item.label}
