@@ -9,6 +9,7 @@ module.exports = {
     extend: {
       fontFamily: {
         sans: [
+          '"Poppins"',
           '"Plus Jakarta Sans"',
           "Inter",
           "-apple-system",
@@ -17,6 +18,12 @@ module.exports = {
           "Roboto",
           '"Helvetica Neue"',
           "Arial",
+          "sans-serif",
+        ],
+        poppins: [
+          '"Poppins"',
+          '"Jost"',
+          '"Plus Jakarta Sans"',
           "sans-serif",
         ],
         serif: [

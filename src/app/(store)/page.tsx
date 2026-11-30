@@ -417,38 +417,38 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
       </section>
 
       {/* =====================================================
-          3.5 DYNAMIC PROMOTIONAL ADS — Live Synced from Admin Panel (/admin/ads)
+          3.5 DYNAMIC PROMOTIONAL ADS — Professional & Minimal (Poppins Font)
           ===================================================== */}
       {activeAds.length > 0 && (
-        <section className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 mt-10 sm:mt-16">
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 sm:mt-16">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
             {(promoAds.length > 0 ? promoAds : activeAds.slice(0, 2)).map((ad: any) => (
               <Link
                 key={ad.id}
                 href={ad.link || "/shop"}
-                className="group relative overflow-hidden rounded-none min-h-[220px] sm:min-h-[280px] flex items-end p-6 sm:p-8 border border-black/5 shadow-xs transition-all duration-300 hover:shadow-lg active:scale-[0.99]"
+                className="group relative overflow-hidden rounded-none min-h-[220px] sm:min-h-[280px] flex items-end p-6 sm:p-8 border border-[#E7E7E7] shadow-2xs transition-all duration-300 hover:shadow-md"
               >
                 <img
                   src={ad.imageUrl}
                   alt={ad.title}
                   className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/10 group-hover:from-black/90 transition-all duration-300" />
+                <div className="absolute inset-0 bg-black/40 group-hover:bg-black/50 transition-colors duration-300" />
 
-                <div className="relative z-10 space-y-1.5 sm:space-y-2 text-white max-w-md">
-                  <span className="px-2.5 py-0.5 rounded-none text-[9px] sm:text-[10px] font-sans font-bold uppercase tracking-[0.16em] bg-[#DEB660] text-black inline-block">
-                    {ad.position === "HERO_BANNER" ? "FEATURED CAMPAIGN" : "SPECIAL EDIT"}
+                <div className="relative z-10 space-y-2 text-white max-w-md">
+                  <span className="text-[10px] sm:text-[11px] font-['Poppins',sans-serif] font-medium uppercase tracking-[0.2em] text-[#DEB660] block">
+                    {ad.position === "HERO_BANNER" ? "Curated Campaign" : "Special Edit"}
                   </span>
-                  <h3 className="text-xl sm:text-2xl font-serif font-bold tracking-tight text-white line-clamp-1 drop-shadow-sm">
+                  <h3 className="text-xl sm:text-2xl font-['Poppins',sans-serif] font-normal tracking-wide text-white line-clamp-1">
                     {ad.title}
                   </h3>
                   {ad.description && (
-                    <p className="text-xs text-slate-200 line-clamp-2 leading-relaxed font-sans font-normal drop-shadow-sm">
+                    <p className="text-xs text-white/80 line-clamp-2 leading-relaxed font-['Poppins',sans-serif] font-light">
                       {ad.description}
                     </p>
                   )}
-                  <div className="pt-2">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-sans font-bold uppercase tracking-wider text-white group-hover:underline">
+                  <div className="pt-1">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-['Poppins',sans-serif] font-medium uppercase tracking-[0.16em] text-white border-b border-white/60 group-hover:border-white pb-0.5 transition-colors">
                       <span>Explore Collection</span>
                       <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
                     </span>
@@ -496,13 +496,6 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
                         alt={p.title}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       />
-                      {p.badge && (
-                        <div className="absolute top-2.5 left-2.5 z-10">
-                          <span className="px-2 py-0.5 text-[9px] font-sans font-bold tracking-[0.14em] uppercase text-black bg-[#DEB660] rounded-none">
-                            {p.badge}
-                          </span>
-                        </div>
-                      )}
                     </div>
                     <div className="pt-2 sm:pt-3 space-y-1 flex-grow flex flex-col justify-start text-left">
                       <h3 className="font-sans font-medium text-[12px] sm:text-[14px] uppercase tracking-[0.08em] line-clamp-3 sm:line-clamp-4 leading-[1.5] text-[#191919]">
@@ -524,14 +517,6 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
               })
             )}
           </div>
-
-          {/* Left / Right Carousel Navigation Arrows (Vedhika Style) */}
-          <div className="hidden sm:flex absolute left-0 top-1/2 -translate-y-1/2 -translate-x-3 w-9 h-11 bg-white text-black border border-slate-200/90 shadow-md items-center justify-center pointer-events-none opacity-90">
-            <ChevronLeft className="w-4 h-4 text-black" />
-          </div>
-          <div className="hidden sm:flex absolute right-0 top-1/2 -translate-y-1/2 translate-x-3 w-9 h-11 bg-white text-black border border-slate-200/90 shadow-md items-center justify-center pointer-events-none opacity-90">
-            <ChevronRight className="w-4 h-4 text-black" />
-          </div>
         </div>
 
         {/* Centered Sharp Rectangular View More Button (Vedhika Style) */}
@@ -546,50 +531,50 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
       </section>
 
       {/* =====================================================
-          MID-PAGE EDITORIAL BANNER — "Style Within Reach" (Vedhika Style)
+          MID-PAGE EDITORIAL BANNER — Professional & Minimal (Poppins Font)
           ===================================================== */}
-      <section className="w-full relative overflow-hidden min-h-[380px] sm:min-h-[480px] flex items-center justify-center my-12 sm:my-20">
+      <section className="w-full relative overflow-hidden min-h-[360px] sm:min-h-[440px] flex items-center justify-center my-12 sm:my-20">
         <img
           src="https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1600&q=80"
           alt="Aithrithi Lite Editorial"
           className="absolute inset-0 w-full h-full object-cover object-center"
         />
-        <div className="absolute inset-0 bg-black/45 sm:bg-black/35 pointer-events-none" />
+        <div className="absolute inset-0 bg-black/40 pointer-events-none" />
 
-        <div className="relative z-10 max-w-3xl mx-auto px-4 text-center text-white space-y-3 sm:space-y-4">
-          <span className="text-[10px] sm:text-xs font-sans font-bold uppercase tracking-[0.24em] text-[#DEB660]">
-            AITHRITHI LITE · BESPOKE BOUTIQUE
+        <div className="relative z-10 max-w-2xl mx-auto px-4 text-center text-white space-y-3 sm:space-y-4">
+          <span className="text-[11px] sm:text-xs font-['Poppins',sans-serif] font-medium uppercase tracking-[0.24em] text-[#DEB660] block">
+            Aithrithi Lite · Couture Atelier
           </span>
-          <h2 className="text-3xl sm:text-5xl md:text-6xl font-serif font-bold tracking-tight text-white drop-shadow-md">
+          <h2 className="text-2xl sm:text-4xl md:text-5xl font-['Poppins',sans-serif] font-light tracking-wide text-white leading-tight">
             Style Within Reach
           </h2>
-          <p className="text-xs sm:text-sm md:text-base text-slate-100 max-w-lg mx-auto font-sans leading-relaxed drop-shadow-sm">
+          <p className="text-xs sm:text-sm text-white/85 max-w-lg mx-auto font-['Poppins',sans-serif] font-light leading-relaxed tracking-wide">
             Lightweight artisanal sarees, festive designer kurtas, and breezy everyday luxury handcrafted for modern royalty.
           </p>
           <div className="pt-2">
             <Link
               href="/shop"
-              className="inline-block px-10 py-3.5 bg-white text-[#222222] hover:bg-[#DEB660] hover:text-black font-sans font-bold text-xs uppercase tracking-[0.16em] transition-all rounded-none shadow-xl"
+              className="inline-block px-10 py-3.5 border border-white bg-transparent hover:bg-white text-white hover:text-[#191919] font-['Poppins',sans-serif] font-medium text-xs uppercase tracking-[0.18em] transition-all duration-300 rounded-none shadow-xs"
             >
-              Shop Now
+              Shop Collection
             </Link>
           </div>
         </div>
       </section>
 
       {/* =====================================================
-          5. BEST SELLER PRODUCTS (Boutique Bestsellers — Synced with Admin Panel)
+          5. BEST SELLER PRODUCTS (Clean Minimal Header — Synced with Admin Panel)
           ===================================================== */}
       {bestSellerProducts.length > 0 && (
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 mt-12 sm:mt-16 pt-8 sm:pt-10 border-t border-[#E7E7E7]">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
             <div>
-              <span className="text-[11px] font-bold tracking-[0.16em] uppercase text-[#DEB660] flex items-center gap-1.5 font-sans">
-                <Award className="w-3.5 h-3.5 text-[#DEB660]" /> Boutique Bestsellers
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-sans font-medium tracking-tight text-[#191919] mt-1">
+              <h2 className="text-2xl sm:text-3xl font-sans font-medium tracking-tight text-[#191919]">
                 Best Sellers
               </h2>
+              <p className="text-xs text-[#878787] font-sans tracking-wide mt-1">
+                Our most coveted handcrafted drapes and signature couture ensembles.
+              </p>
             </div>
             <Link
               href="/shop?sort=bestselling"

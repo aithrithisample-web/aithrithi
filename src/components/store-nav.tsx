@@ -69,12 +69,12 @@ export function StoreNav({ theme }: { theme?: any }) {
   // Dynamic Header Navigation Links synced with Admin Panel (/admin/content/menus)
   const defaultHeaderLinks = [
     { label: "Home", href: "/", badge: null },
-    { label: "Sarees", href: "/shop?category=sarees", badge: "Silks" },
-    { label: "Kurtis", href: "/shop?category=kurtis", badge: "Festive" },
-    { label: "Aithrithi Lite", href: "/shop?category=aithrithi-lite", badge: "Luxe" },
-    { label: "Kanjivaram", href: "/shop?category=kanjivaram", badge: "Bridal" },
+    { label: "Sarees", href: "/shop?category=sarees", badge: null },
+    { label: "Kurtis", href: "/shop?category=kurtis", badge: null },
+    { label: "Aithrithi Lite", href: "/shop?category=aithrithi-lite", badge: null },
+    { label: "Kanjivaram", href: "/shop?category=kanjivaram", badge: null },
     { label: "Collections", href: "/shop", badge: null },
-    { label: "New Arrivals", href: "/shop?featured=true", badge: "New" },
+    { label: "New Arrivals", href: "/shop?featured=true", badge: null },
     { label: "About Us", href: "/about", badge: null },
   ];
 
@@ -392,14 +392,9 @@ export function StoreNav({ theme }: { theme?: any }) {
               <Link
                 key={item.label}
                 href={item.href}
-                className="hover:text-[#DEB660] transition-colors py-1 shrink-0 relative flex items-center gap-1.5"
+                className="hover:text-[#DEB660] transition-colors py-1 shrink-0 relative flex items-center"
               >
                 <span>{item.label}</span>
-                {item.badge && (
-                  <span className="text-[8px] font-bold px-1.5 py-0.5 bg-[#DEB660]/20 text-[#191919] rounded-none">
-                    {item.badge}
-                  </span>
-                )}
               </Link>
             ))}
           </nav>
@@ -465,11 +460,6 @@ export function StoreNav({ theme }: { theme?: any }) {
                     }`}
                   >
                     <span>{item.label}</span>
-                    {item.badge && (
-                      <span className="text-[8.5px] font-bold px-1.5 py-0.2 bg-[#DEB660]/20 text-[#222222] rounded-none">
-                        {item.badge}
-                      </span>
-                    )}
                   </Link>
                 ))}
               </div>
