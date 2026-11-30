@@ -381,34 +381,34 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
       )}
 
       {/* =====================================================
-          3. CATEGORY SHOWCASE — Vedhika Product Categories (Sharp Rectangular Tiles)
+          3. CATEGORY SHOWCASE — Vedhika Product Categories (Centered Fashion Cards)
           ===================================================== */}
-      <section id="categories" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 mt-12 sm:mt-16">
-        <div className="text-center space-y-1">
-          <h2 className="text-2xl sm:text-3xl font-sans font-medium tracking-tight text-[#191919]">
+      <section id="categories" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-8 mt-12 sm:mt-16">
+        <div className="text-center space-y-1.5 max-w-2xl mx-auto">
+          <h2 className="text-xl sm:text-2xl lg:text-[24px] font-sans font-medium uppercase tracking-[0.1em] text-[#191919]">
             Product Categories
           </h2>
-          <p className="text-xs text-[#878787] font-sans tracking-wide">
+          <p className="text-xs sm:text-[13px] text-[#878787] font-sans tracking-wide">
             Explore handcrafted silhouettes curated for everyday grace and grand celebrations.
           </p>
         </div>
 
-        {/* Categories Grid (Fluid Mobile Swipe Carousel + Desktop Grid — Live Synced with Admin Panel) */}
-        <div className="flex overflow-x-auto no-scrollbar gap-3 pb-2 px-1 snap-x touch-pan-x sm:grid sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 sm:gap-5 pt-2">
+        {/* Categories Showcase: Centered on desktop, fluid horizontal snap carousel on mobile */}
+        <div className="flex overflow-x-auto sm:overflow-visible no-scrollbar gap-3.5 sm:gap-5 md:gap-6 lg:gap-7 pb-2 px-1 snap-x touch-pan-x sm:flex-wrap sm:justify-center items-start pt-2">
           {categoriesToDisplay.map((category) => (
             <Link
               key={category.slug}
               href={`/shop?category=${encodeURIComponent(category.slug)}`}
-              className="group flex flex-col items-center w-[130px] sm:w-full flex-shrink-0 snap-center"
+              className="group flex flex-col items-center w-[135px] sm:w-[170px] md:w-[195px] lg:w-[215px] xl:w-[225px] flex-shrink-0 snap-center transition-transform duration-300 hover:-translate-y-1"
             >
-              <div className="w-full aspect-square border border-[#E7E7E7] rounded-none p-1.5 sm:p-2 bg-white shadow-2xs group-hover:border-[#DEB660] group-hover:shadow-sm transition-all duration-300 flex items-center justify-center overflow-hidden">
+              <div className="w-full aspect-[4/5] border border-[#E7E7E7] rounded-none p-1.5 sm:p-2 bg-white shadow-2xs group-hover:border-[#DEB660] group-hover:shadow-md transition-all duration-300 flex items-center justify-center overflow-hidden">
                 <img
                   src={category.imageUrl}
                   alt={category.name}
                   className="w-full h-full object-cover rounded-none group-hover:scale-105 transition-transform duration-500"
                 />
               </div>
-              <span className="mt-2.5 text-xs sm:text-[13px] font-sans font-medium uppercase tracking-[0.08em] text-[#191919] group-hover:text-[#DEB660] transition-colors text-center truncate w-full">
+              <span className="mt-3 text-xs sm:text-[13px] font-sans font-medium uppercase tracking-[0.1em] text-[#191919] group-hover:text-[#DEB660] transition-colors text-center truncate w-full px-1">
                 {category.name}
               </span>
             </Link>
