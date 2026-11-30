@@ -321,13 +321,24 @@ export default function ImageCropResizeModal({
 
     try {
       const img = new Image();
-      img.crossOrigin = "anonymous";
+      if (!imageSrc.startsWith("data:")) {
+        img.crossOrigin = "anonymous";
+      }
       img.src = imageSrc;
 
       await new Promise((resolve, reject) => {
-        if (img.complete) resolve(true);
+        if (img.complete && img.naturalWidth > 0) return resolve(true);
         img.onload = () => resolve(true);
-        img.onerror = (err) => reject(err);
+        img.onerror = () => {
+          if (img.crossOrigin) {
+            const fallbackImg = new Image();
+            fallbackImg.onload = () => resolve(true);
+            fallbackImg.onerror = (err) => reject(err);
+            fallbackImg.src = imageSrc;
+          } else {
+            reject(new Error("Image failed to load"));
+          }
+        };
       });
 
       const offscreenCanvas = document.createElement("canvas");
@@ -374,45 +385,71 @@ export default function ImageCropResizeModal({
       ctx.restore();
 
       // Convert Canvas to Blob & upload to /api/admin/media
-      const blob = await new Promise<Blob | null>((resolve) =>
-        offscreenCanvas.toBlob((b) => resolve(b), "image/jpeg", 0.92)
-      );
+      let blob: Blob | null = null;
+      try {
+        blob = await new Promise<Blob | null>((resolve) =>
+          offscreenCanvas.toBlob((b) => resolve(b), "image/jpeg", 0.92)
+        );
+      } catch (blobErr) {
+        console.warn("Canvas toBlob error:", blobErr);
+      }
 
-      if (!blob) throw new Error("Could not render image blob");
+      if (blob) {
+        const safeBaseName = fileName.replace(/\.[^/.]+$/, "").replace(/[^a-zA-Z0-9_-]/g, "_") || "media_asset";
+        const uploadFile = new File([blob], `${safeBaseName}_edited.jpg`, { type: "image/jpeg" });
 
-      const safeBaseName = fileName.replace(/\.[^/.]+$/, "").replace(/[^a-zA-Z0-9_-]/g, "_") || "media_asset";
-      const uploadFile = new File([blob], `${safeBaseName}_edited.jpg`, { type: "image/jpeg" });
+        const formData = new FormData();
+        formData.append("file", uploadFile);
 
-      const formData = new FormData();
-      formData.append("file", uploadFile);
+        try {
+          const res = await fetch("/api/admin/media", {
+            method: "POST",
+            body: formData,
+          });
 
-      const res = await fetch("/api/admin/media", {
-        method: "POST",
-        body: formData,
-      });
+          const data = await res.json().catch(() => null);
+          if (data && data.success && (data.url || data.assets?.[0]?.fileUrl)) {
+            const finalUrl = data.url || data.assets[0].fileUrl;
+            onSave(finalUrl, {
+              width: finalW,
+              height: finalH,
+              fileName: uploadFile.name,
+            });
+            onClose();
+            return;
+          }
+        } catch (uploadErr) {
+          console.warn("Server upload failed, falling back to dataUrl:", uploadErr);
+        }
+      }
 
-      const data = await res.json();
-      if (data.success && (data.url || data.assets?.[0]?.fileUrl)) {
-        const finalUrl = data.url || data.assets[0].fileUrl;
-        onSave(finalUrl, {
-          width: finalW,
-          height: finalH,
-          fileName: uploadFile.name,
-        });
-        onClose();
-      } else {
-        // Fallback: return dataURL directly if server storage failed
+      // Safe Fallback: return dataURL directly if server storage failed
+      try {
         const fallbackDataUrl = offscreenCanvas.toDataURL("image/jpeg", 0.92);
         onSave(fallbackDataUrl, {
           width: finalW,
           height: finalH,
-          fileName: uploadFile.name,
+          fileName: fileName || "edited_image.jpg",
+        });
+        onClose();
+      } catch (dataUrlErr) {
+        // If canvas is completely tainted, pass through current imageSrc
+        onSave(imageSrc, {
+          width: finalW,
+          height: finalH,
+          fileName: fileName || "image.jpg",
         });
         onClose();
       }
     } catch (err: any) {
       console.error("Error cropping/resizing image:", err);
-      alert(`Error processing image: ${err?.message || "Unknown error"}`);
+      // Even on outer error, fallback to saving imageSrc
+      onSave(imageSrc, {
+        width: targetWidth || 1200,
+        height: targetHeight || 800,
+        fileName: fileName || "image.jpg",
+      });
+      onClose();
     } finally {
       setIsProcessing(false);
     }

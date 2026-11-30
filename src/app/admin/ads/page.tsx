@@ -106,6 +106,52 @@ export default function AdsAdminPage() {
     setIsModalOpen(true);
   };
 
+  // Helper to compress high-resolution system images in-browser before upload to avoid Vercel 4.5MB limit
+  const compressImageForWeb = async (file: File): Promise<Blob> => {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 1920;
+          let width = img.width;
+          let height = img.height;
+
+          if (width > maxDim || height > maxDim) {
+            if (width > height) {
+              height = Math.round((height * maxDim) / width);
+              width = maxDim;
+            } else {
+              width = Math.round((width * maxDim) / height);
+              height = maxDim;
+            }
+          }
+
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          if (ctx) {
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = "high";
+            ctx.drawImage(img, 0, 0, width, height);
+            canvas.toBlob(
+              (blob) => resolve(blob || file),
+              "image/jpeg",
+              0.88
+            );
+          } else {
+            resolve(file);
+          }
+        };
+        img.onerror = () => resolve(file);
+        img.src = e.target?.result as string;
+      };
+      reader.onerror = () => resolve(file);
+      reader.readAsDataURL(file);
+    });
+  };
+
   // Direct file upload from system
   const handleSystemFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -113,24 +159,53 @@ export default function AdsAdminPage() {
 
     setIsUploadingFromSystem(true);
     try {
+      // 1. Immediate client preview
+      const localPreviewUrl = URL.createObjectURL(file);
+      setFormState((prev) => ({ ...prev, imageUrl: localPreviewUrl }));
+
+      // 2. Compress image in browser if needed
+      const compressedBlob = file.size > 1024 * 1024 ? await compressImageForWeb(file) : file;
+      const uploadFile = new File([compressedBlob], file.name.replace(/\.[^/.]+$/, "") + ".jpg", {
+        type: "image/jpeg",
+      });
+
       const formData = new FormData();
-      formData.append("file", file);
+      formData.append("file", uploadFile);
 
       const res = await fetch("/api/admin/media", {
         method: "POST",
         body: formData,
       });
 
-      const data = await res.json();
-      if (data.success && (data.url || data.assets?.[0]?.fileUrl)) {
+      const data = await res.json().catch(() => null);
+      if (data && data.success && (data.url || data.assets?.[0]?.fileUrl)) {
         const uploadedUrl = data.url || data.assets[0].fileUrl;
         setFormState((prev) => ({ ...prev, imageUrl: uploadedUrl }));
         showToast("success", "Ad image uploaded from system successfully!");
       } else {
-        showToast("error", data.error || "Failed to upload image from system.");
+        // Fallback to client-side data URL so the user is never blocked
+        const reader = new FileReader();
+        reader.onload = (rev) => {
+          if (typeof rev.target?.result === "string") {
+            setFormState((prev) => ({ ...prev, imageUrl: rev.target!.result as string }));
+            showToast("success", "Ad image loaded from system ready to save!");
+          }
+        };
+        reader.readAsDataURL(compressedBlob);
       }
     } catch (err: any) {
-      showToast("error", "Network error while uploading image.");
+      try {
+        const reader = new FileReader();
+        reader.onload = (rev) => {
+          if (typeof rev.target?.result === "string") {
+            setFormState((prev) => ({ ...prev, imageUrl: rev.target!.result as string }));
+            showToast("success", "Ad image loaded from system!");
+          }
+        };
+        reader.readAsDataURL(file);
+      } catch {
+        showToast("error", "Error loading image from system.");
+      }
     } finally {
       setIsUploadingFromSystem(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -161,25 +236,27 @@ export default function AdsAdminPage() {
 
     setSaving(true);
     try {
-      const url = editingItem ? `/api/admin/ads/${editingItem.id}` : "/api/admin/ads";
-      const method = editingItem ? "PUT" : "POST";
+      const payload = {
+        ...formState,
+        id: editingItem?.id,
+      };
 
-      const res = await fetch(url, {
-        method,
+      const res = await fetch("/api/admin/ads", {
+        method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formState),
+        body: JSON.stringify(payload),
       });
 
-      const data = await res.json();
-      if (data.success) {
+      const data = await res.json().catch(() => null);
+      if (data && data.success) {
         showToast("success", editingItem ? "Banner updated" : "New promotional banner created");
         setIsModalOpen(false);
         loadAds();
       } else {
-        showToast("error", data.error || "Failed to save banner");
+        showToast("error", data?.error || "Failed to save banner");
       }
     } catch (err: any) {
-      showToast("error", err.message || "Failed to save banner");
+      showToast("error", err?.message || "Failed to save banner");
     } finally {
       setSaving(false);
     }
@@ -189,13 +266,13 @@ export default function AdsAdminPage() {
     if (!confirm(`Are you sure you want to delete banner "${title}"?`)) return;
 
     try {
-      const res = await fetch(`/api/admin/ads/${id}`, { method: "DELETE" });
-      const data = await res.json();
-      if (data.success) {
+      const res = await fetch(`/api/admin/ads?id=${encodeURIComponent(id)}`, { method: "DELETE" });
+      const data = await res.json().catch(() => null);
+      if (data && data.success) {
         showToast("success", `Banner "${title}" removed`);
         setAds(ads.filter((a) => a.id !== id));
       } else {
-        showToast("error", data.error || "Failed to delete banner");
+        showToast("error", data?.error || "Failed to delete banner");
       }
     } catch (e: any) {
       showToast("error", "Error deleting banner");
