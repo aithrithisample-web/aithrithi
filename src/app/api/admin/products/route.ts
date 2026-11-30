@@ -70,15 +70,40 @@ export async function GET(req: NextRequest) {
         }
       }
 
+      // Check if product is marked as Best Seller
+      let isBestSeller = false;
+      try {
+        const bsSetting = await prisma.storeSetting.findUnique({
+          where: { key: "bestseller_product_ids" },
+        });
+        if (bsSetting?.value) {
+          const parsed = JSON.parse(bsSetting.value);
+          if (Array.isArray(parsed) && parsed.includes(product.id)) isBestSeller = true;
+        }
+      } catch {}
+
       return NextResponse.json({
         success: true,
         product: {
           ...product,
+          isBestSeller,
           relatedProducts,
           comboProducts,
         },
       });
     }
+
+    // Fetch Best Seller product IDs configured in Admin Panel
+    let bestSellerIds: string[] = [];
+    try {
+      const bsSetting = await prisma.storeSetting.findUnique({
+        where: { key: "bestseller_product_ids" },
+      });
+      if (bsSetting?.value) {
+        const parsed = JSON.parse(bsSetting.value);
+        if (Array.isArray(parsed)) bestSellerIds = parsed;
+      }
+    } catch {}
 
     // List all products
     const products = await prisma.product.findMany({
@@ -98,11 +123,21 @@ export async function GET(req: NextRequest) {
       orderBy: { createdAt: "desc" },
     });
 
+    const enrichedProducts = products.map((p) => ({
+      ...p,
+      isBestSeller: bestSellerIds.includes(p.id),
+    }));
+
     const categories = await prisma.category.findMany({
       orderBy: { sortOrder: "asc" },
     });
 
-    return NextResponse.json({ success: true, products, categories });
+    return NextResponse.json({
+      success: true,
+      products: enrichedProducts,
+      categories,
+      bestSellerIds,
+    });
   } catch (err: any) {
     console.error("GET /api/admin/products error:", err);
     return NextResponse.json({ success: false, error: err.message }, { status: 500 });
@@ -132,6 +167,7 @@ export async function POST(req: NextRequest) {
       comboDiscountPercent = 0,
       comboTitle,
       featured = false,
+      isBestSeller = false,
       variants = [],
     } = body;
 
@@ -251,6 +287,29 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    if (isBestSeller) {
+      try {
+        const bsSetting = await prisma.storeSetting.findUnique({
+          where: { key: "bestseller_product_ids" },
+        });
+        let ids: string[] = [];
+        if (bsSetting?.value) {
+          const parsed = JSON.parse(bsSetting.value);
+          if (Array.isArray(parsed)) ids = parsed;
+        }
+        if (!ids.includes(product.id)) {
+          ids.push(product.id);
+          await prisma.storeSetting.upsert({
+            where: { key: "bestseller_product_ids" },
+            update: { value: JSON.stringify(ids) },
+            create: { key: "bestseller_product_ids", value: JSON.stringify(ids) },
+          });
+        }
+      } catch (e) {
+        console.error("Error setting bestseller in POST:", e);
+      }
+    }
+
     return NextResponse.json({ success: true, product, message: `Product "${product.title}" created successfully.` });
   } catch (err: any) {
     console.error("POST /api/admin/products error:", err);
@@ -273,6 +332,7 @@ export async function PUT(req: NextRequest) {
       status,
       categoryId,
       featured,
+      isBestSeller,
       images,
       videoUrl,
       videoTitle,
@@ -380,7 +440,39 @@ export async function PUT(req: NextRequest) {
       include: { images: true, category: true, variants: true },
     });
 
-    return NextResponse.json({ success: true, product, message: `Product "${product.title}" updated successfully.` });
+    if (isBestSeller !== undefined) {
+      try {
+        const bsSetting = await prisma.storeSetting.findUnique({
+          where: { key: "bestseller_product_ids" },
+        });
+        let ids: string[] = [];
+        if (bsSetting?.value) {
+          const parsed = JSON.parse(bsSetting.value);
+          if (Array.isArray(parsed)) ids = parsed;
+        }
+        if (isBestSeller) {
+          if (!ids.includes(id)) ids.push(id);
+        } else {
+          ids = ids.filter((item) => item !== id);
+        }
+        await prisma.storeSetting.upsert({
+          where: { key: "bestseller_product_ids" },
+          update: { value: JSON.stringify(ids) },
+          create: { key: "bestseller_product_ids", value: JSON.stringify(ids) },
+        });
+      } catch (e) {
+        console.error("Error updating bestseller setting in PUT:", e);
+      }
+    }
+
+    return NextResponse.json({
+      success: true,
+      product: {
+        ...product,
+        isBestSeller: Boolean(isBestSeller),
+      },
+      message: `Product "${product.title}" updated successfully.`,
+    });
   } catch (err: any) {
     console.error("PUT /api/admin/products error:", err);
     return NextResponse.json({ success: false, error: err.message }, { status: 500 });

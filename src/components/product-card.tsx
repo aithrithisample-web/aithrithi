@@ -91,6 +91,11 @@ export function ProductCard({
             </span>
           ) : (
             <>
+              {product.isBestSeller && (
+                <span className="px-2 py-0.5 rounded-none text-[9px] font-sans font-bold tracking-[0.12em] uppercase bg-[#222222] text-[#DEB660] shadow-xs flex items-center gap-1">
+                  BEST SELLER
+                </span>
+              )}
               {product.isComboDeal && (
                 <span className="px-2 py-0.5 rounded-none text-[9px] font-sans font-semibold tracking-[0.12em] uppercase bg-[#222222] text-white shadow-xs flex items-center gap-1">
                   <PackagePlus className="w-3 h-3" />

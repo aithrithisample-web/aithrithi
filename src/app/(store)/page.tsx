@@ -208,6 +208,26 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
       ? dbFeaturedProducts
       : dbProducts.slice(0, 4);
 
+  // Fetch Best Seller product IDs configured in Admin Panel
+  let bestSellerIds: string[] = [];
+  try {
+    const bsSetting = await prisma.storeSetting.findUnique({
+      where: { key: "bestseller_product_ids" },
+    });
+    if (bsSetting?.value) {
+      const parsed = JSON.parse(bsSetting.value);
+      if (Array.isArray(parsed)) bestSellerIds = parsed;
+    }
+  } catch (e) {}
+
+  // Products designated as Best Sellers from Admin Panel
+  let bestSellerProducts = dbProducts.filter((p) => bestSellerIds.includes(p.id));
+
+  // If no products explicitly marked as Best Sellers in admin yet, fallback to top products
+  if (bestSellerProducts.length === 0) {
+    bestSellerProducts = dbProducts.slice(0, 8);
+  }
+
   // Live Catalog products: Remaining products not already shown in Featured showcase
   const catalogProducts =
     dbFeaturedProducts.length > 0
@@ -644,27 +664,38 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
       </section>
 
       {/* =====================================================
-          5. DATABASE PRODUCTS (Live Catalog / Discover Collections)
+          5. BEST SELLER PRODUCTS (Boutique Bestsellers — Synced with Admin Panel)
           ===================================================== */}
-      {catalogProducts.length > 0 && (
+      {bestSellerProducts.length > 0 && (
         <section className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 space-y-4 sm:space-y-6 mt-10 sm:mt-16 pt-8 sm:pt-10 border-t border-black/5">
           <div className="avro-slide-up flex items-center justify-between">
             <div>
-              <span className="text-[11px] font-medium tracking-[0.14em] uppercase text-stone-500 flex items-center gap-1.5 font-sans">
-                <TrendingUp className="w-3.5 h-3.5" /> Live Catalog
+              <span className="text-[11px] font-bold tracking-[0.16em] uppercase text-amber-700 flex items-center gap-1.5 font-sans">
+                <Award className="w-3.5 h-3.5 text-[#DEB660]" /> Boutique Bestsellers
               </span>
               <h2 className="text-xl sm:text-2xl font-serif font-medium text-slate-900">
-                Latest Collections & New Arrivals
+                Best Sellers
               </h2>
             </div>
-            <Link href="/shop" className="avro-link-underline text-xs font-serif font-medium tracking-[0.12em] uppercase flex items-center gap-1" style={{ color: primaryColor }}>
-              View All ({dbProducts.length}) <ArrowRight className="w-3 h-3" />
+            <Link
+              href="/shop?sort=bestselling"
+              className="avro-link-underline text-xs font-serif font-medium tracking-[0.12em] uppercase flex items-center gap-1"
+              style={{ color: primaryColor }}
+            >
+              View All ({bestSellerProducts.length}) <ArrowRight className="w-3 h-3" />
             </Link>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 avro-stagger-grid">
-            {catalogProducts.map((p) => (
-              <ProductCard key={p.id} product={p} showReviews={allowReviews} />
+            {bestSellerProducts.map((p) => (
+              <ProductCard
+                key={p.id}
+                product={{
+                  ...p,
+                  isBestSeller: true,
+                }}
+                showReviews={allowReviews}
+              />
             ))}
           </div>
         </section>

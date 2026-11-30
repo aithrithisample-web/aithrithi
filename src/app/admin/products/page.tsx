@@ -33,6 +33,7 @@ import {
   Sparkles,
   CheckSquare,
   Crop,
+  Zap,
 } from "lucide-react";
 import ImageCropResizeModal from "@/components/admin/image-crop-resize-modal";
 import ProductPriceLabelModal from "@/components/admin/product-price-label-modal";
@@ -60,7 +61,7 @@ export default function ProductsAdminPage() {
   const [categories, setCategories] = useState<any[]>([]);
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("ALL");
-  const [featuredFilter, setFeaturedFilter] = useState<"ALL" | "FEATURED" | "STANDARD">("ALL");
+  const [featuredFilter, setFeaturedFilter] = useState<"ALL" | "FEATURED" | "BESTSELLER" | "STANDARD">("ALL");
   const [loading, setLoading] = useState(true);
 
   // Modal State
@@ -81,6 +82,7 @@ export default function ProductsAdminPage() {
   const [description, setDescription] = useState("");
   const [status, setStatus] = useState("PUBLISHED");
   const [featured, setFeatured] = useState(false);
+  const [isBestSeller, setIsBestSeller] = useState(false);
 
   // Variants & Inventory State
   const [variants, setVariants] = useState<ProductVariantItem[]>([]);
@@ -159,6 +161,7 @@ export default function ProductsAdminPage() {
     setDescription("");
     setStatus("PUBLISHED");
     setFeatured(false);
+    setIsBestSeller(false);
     setImages([
       {
         url: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=800&q=80",
@@ -198,6 +201,7 @@ export default function ProductsAdminPage() {
     setDescription(prod.description || "");
     setStatus(prod.status || "PUBLISHED");
     setFeatured(Boolean(prod.featured));
+    setIsBestSeller(Boolean(prod.isBestSeller));
 
     // Variants (Size, Color, Stock, SKU, Price)
     if (Array.isArray(prod.variants) && prod.variants.length > 0) {
@@ -485,6 +489,7 @@ export default function ProductsAdminPage() {
       description,
       status,
       featured,
+      isBestSeller,
       images,
       videoUrl,
       videoTitle,
@@ -546,7 +551,7 @@ export default function ProductsAdminPage() {
   const comboBundlePrice = fullComboOriginalTotal * (1 - discountRate);
   const totalCustomerSavings = fullComboOriginalTotal - comboBundlePrice;
 
-  // Quick 1-Click Toggle for Featured status
+  // Quick 1-Click Toggle for Featured (New Arrivals) status
   const handleToggleFeatured = async (id: string, currentFeatured: boolean, productTitle: string) => {
     const newFeatured = !currentFeatured;
     // Optimistic UI update
@@ -565,8 +570,8 @@ export default function ProductsAdminPage() {
         showToast(
           "success",
           newFeatured
-            ? `⭐ "${productTitle}" is now Featured on Homepage Bestsellers!`
-            : `"${productTitle}" removed from Featured showcase.`
+            ? `⭐ "${productTitle}" is now featured in New Arrivals!`
+            : `"${productTitle}" removed from New Arrivals showcase.`
         );
       } else {
         // Revert on failure
@@ -583,7 +588,44 @@ export default function ProductsAdminPage() {
     }
   };
 
-  // Filter products by search, category, and featured status
+  // Quick 1-Click Toggle for Best Seller status
+  const handleToggleBestSeller = async (id: string, currentBestSeller: boolean, productTitle: string) => {
+    const newBestSeller = !currentBestSeller;
+    // Optimistic UI update
+    setProducts((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, isBestSeller: newBestSeller } : item))
+    );
+
+    try {
+      const res = await fetch("/api/admin/products", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, isBestSeller: newBestSeller }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        showToast(
+          "success",
+          newBestSeller
+            ? `🔥 "${productTitle}" is now featured in Homepage Best Sellers!`
+            : `"${productTitle}" removed from Best Sellers section.`
+        );
+      } else {
+        // Revert on failure
+        setProducts((prev) =>
+          prev.map((item) => (item.id === id ? { ...item, isBestSeller: currentBestSeller } : item))
+        );
+        showToast("error", data.error || "Failed to update best seller status.");
+      }
+    } catch {
+      setProducts((prev) =>
+        prev.map((item) => (item.id === id ? { ...item, isBestSeller: currentBestSeller } : item))
+      );
+      showToast("error", "Network error updating best seller status.");
+    }
+  };
+
+  // Filter products by search, category, and featured / best seller status
   const filteredProducts = products.filter((p) => {
     const matchesCat = selectedCategory === "ALL" || p.categoryId === selectedCategory;
     const matchesFeatured =
@@ -591,7 +633,9 @@ export default function ProductsAdminPage() {
         ? true
         : featuredFilter === "FEATURED"
         ? Boolean(p.featured)
-        : !p.featured;
+        : featuredFilter === "BESTSELLER"
+        ? Boolean(p.isBestSeller)
+        : !p.featured && !p.isBestSeller;
     return matchesCat && matchesFeatured;
   });
 
@@ -671,7 +715,7 @@ export default function ProductsAdminPage() {
         </div>
 
         <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
-          <span className="text-[11px] font-bold text-amber-600 uppercase tracking-wider block">New Arrivals Showcase</span>
+          <span className="text-[11px] font-bold text-amber-600 uppercase tracking-wider block">New Arrivals</span>
           <span className="text-2xl font-black text-amber-950 mt-1 block flex items-center gap-1.5">
             <Star className="w-5 h-5 fill-amber-400 text-amber-500" />
             {products.filter((p) => p.featured).length}
@@ -680,11 +724,12 @@ export default function ProductsAdminPage() {
         </div>
 
         <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
-          <span className="text-[11px] font-bold text-emerald-600 uppercase tracking-wider block">Published</span>
-          <span className="text-2xl font-black text-emerald-950 mt-1 block">
-            {products.filter((p) => p.status === "PUBLISHED").length}
+          <span className="text-[11px] font-bold text-rose-600 uppercase tracking-wider block">Best Sellers</span>
+          <span className="text-2xl font-black text-rose-950 mt-1 block flex items-center gap-1.5">
+            <Zap className="w-5 h-5 fill-rose-500 text-rose-500" />
+            {products.filter((p) => p.isBestSeller).length}
           </span>
-          <span className="text-[10px] text-slate-500 mt-0.5 block">Live on storefront</span>
+          <span className="text-[10px] text-slate-500 mt-0.5 block">Live on Homepage Best Sellers</span>
         </div>
 
         <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
@@ -718,6 +763,7 @@ export default function ProductsAdminPage() {
           >
             <option value="ALL">All Items</option>
             <option value="FEATURED">⭐ New Arrivals Only</option>
+            <option value="BESTSELLER">🔥 Best Sellers Only</option>
             <option value="STANDARD">Standard Catalog Only</option>
           </select>
 
@@ -746,7 +792,7 @@ export default function ProductsAdminPage() {
                 <th className="py-3 px-4">Category / SKU</th>
                 <th className="py-3 px-4">Price</th>
                 <th className="py-3 px-4">Stock & Variants</th>
-                <th className="py-3 px-4">New Arrival</th>
+                <th className="py-3 px-4">Showcase Highlights</th>
                 <th className="py-3 px-4">Deals & Media</th>
                 <th className="py-3 px-4">Status</th>
                 <th className="py-3 px-5 text-right">Actions</th>
@@ -825,21 +871,37 @@ export default function ProductsAdminPage() {
                         )}
                       </td>
 
-                      {/* New Arrival 1-Click Toggle */}
+                      {/* Showcase Badges: New Arrival & Best Seller 1-Click Toggles */}
                       <td className="py-3.5 px-4">
-                        <button
-                          type="button"
-                          onClick={() => handleToggleFeatured(p.id, Boolean(p.featured), p.title)}
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10.5px] font-bold transition-all shadow-2xs active:scale-95 cursor-pointer ${
-                            p.featured
-                              ? "bg-amber-100/90 text-amber-900 border border-amber-300 hover:bg-amber-200"
-                              : "bg-slate-50 text-slate-500 border border-slate-200 hover:bg-slate-100"
-                          }`}
-                          title={p.featured ? "Click to remove from New Arrivals showcase" : "Click to mark as New Arrival on Homepage"}
-                        >
-                          <Star className={`w-3.5 h-3.5 ${p.featured ? "fill-amber-400 text-amber-500" : "text-slate-400"}`} />
-                          <span>{p.featured ? "⭐ New Arrival" : "Standard"}</span>
-                        </button>
+                        <div className="flex flex-col gap-1.5 items-start">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleFeatured(p.id, Boolean(p.featured), p.title)}
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold transition-all shadow-2xs active:scale-95 cursor-pointer ${
+                              p.featured
+                                ? "bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200"
+                                : "bg-slate-50 text-slate-400 border border-slate-200 hover:bg-slate-100"
+                            }`}
+                            title={p.featured ? "Click to remove from New Arrivals showcase" : "Click to mark as New Arrival on Homepage"}
+                          >
+                            <Star className={`w-3 h-3 ${p.featured ? "fill-amber-400 text-amber-500" : "text-slate-400"}`} />
+                            <span>{p.featured ? "⭐ New Arrival" : "Standard"}</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleToggleBestSeller(p.id, Boolean(p.isBestSeller), p.title)}
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold transition-all shadow-2xs active:scale-95 cursor-pointer ${
+                              p.isBestSeller
+                                ? "bg-rose-100 text-rose-900 border border-rose-300 hover:bg-rose-200"
+                                : "bg-slate-50 text-slate-400 border border-slate-200 hover:bg-slate-100"
+                            }`}
+                            title={p.isBestSeller ? "Click to remove from Best Sellers section" : "Click to mark as Best Seller on Homepage"}
+                          >
+                            <Zap className={`w-3 h-3 ${p.isBestSeller ? "fill-rose-500 text-rose-500" : "text-slate-400"}`} />
+                            <span>{p.isBestSeller ? "🔥 Best Seller" : "Standard"}</span>
+                          </button>
+                        </div>
                       </td>
 
                       {/* Deals & Media Badges */}
@@ -1174,6 +1236,30 @@ export default function ProductsAdminPage() {
                         className="sr-only peer"
                       />
                       <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div>
+                    </label>
+                  </div>
+
+                  {/* Feature in Best Sellers (Curated Section) Toggle */}
+                  <div className="p-4 rounded-xl border border-rose-300 bg-rose-50/80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-xs">
+                    <div className="space-y-0.5">
+                      <div className="flex items-center gap-2">
+                        <Zap className={`w-4 h-4 ${isBestSeller ? "fill-rose-500 text-rose-500" : "text-rose-500"}`} />
+                        <span className="font-bold text-slate-900 text-xs sm:text-sm">
+                          Feature in Best Sellers Section (Homepage Showcase)
+                        </span>
+                      </div>
+                      <p className="text-[11px] sm:text-xs text-slate-600">
+                        When enabled, this product is immediately featured in the &quot;Best Sellers&quot; curated collection on the storefront homepage and mobile app.
+                      </p>
+                    </div>
+                    <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                      <input
+                        type="checkbox"
+                        checked={isBestSeller}
+                        onChange={(e) => setIsBestSeller(e.target.checked)}
+                        className="sr-only peer"
+                      />
+                      <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-rose-500"></div>
                     </label>
                   </div>
 
