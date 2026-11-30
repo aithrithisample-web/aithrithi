@@ -25,10 +25,12 @@ export function ProductCard({
     "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=600&q=80";
   const secondaryImg = product.images?.[1]?.url;
 
-  const effectivePrice = product.salePrice || product.regularPrice;
-  const hasDiscount = product.salePrice && product.salePrice < product.regularPrice;
+  const effectivePrice = product.salePrice || product.regularPrice || product.price || 0;
+  const regularPrice = product.regularPrice || product.compareAtPrice || product.price || 0;
+  const salePrice = product.salePrice || (product.compareAtPrice && product.price < product.compareAtPrice ? product.price : null);
+  const hasDiscount = Boolean(salePrice && regularPrice && salePrice < regularPrice);
   const discountPct = hasDiscount
-    ? Math.round(((product.regularPrice - product.salePrice) / product.regularPrice) * 100)
+    ? Math.round(((regularPrice - Number(salePrice)) / regularPrice) * 100)
     : 0;
 
   const handleQuickAdd = (e: React.MouseEvent) => {
@@ -166,7 +168,7 @@ export function ProductCard({
           </span>
           {hasDiscount && (
             <span className="text-[11px] text-slate-400 line-through font-sans">
-              Rs. {product.regularPrice.toLocaleString("en-IN")}.00
+              Rs. {regularPrice.toLocaleString("en-IN")}.00
             </span>
           )}
         </div>

@@ -21,15 +21,27 @@ import {
   Ruler,
   X,
   MessageCircle,
+  PackagePlus,
+  Plus,
+  ArrowRight,
 } from "lucide-react";
 import { ProductReviews } from "@/components/product-reviews";
+import { ProductCard } from "@/components/product-card";
 
 export function ProductViewClient({
   product,
   allowReviews = true,
+  similarProducts = [],
+  comboData = null,
 }: {
   product: any;
   allowReviews?: boolean;
+  similarProducts?: any[];
+  comboData?: {
+    comboTitle?: string;
+    discountPercent?: number;
+    bundledProducts: any[];
+  } | null;
 }) {
   const router = useRouter();
   const { addToCart } = useCart();
@@ -145,6 +157,103 @@ export function ProductViewClient({
 
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
+
+  // Combo Deal state & calculations
+  const [selectedComboIds, setSelectedComboIds] = useState<string[]>(() => {
+    if (!comboData || !comboData.bundledProducts || comboData.bundledProducts.length === 0) {
+      return [product.id];
+    }
+    return [product.id, ...comboData.bundledProducts.map((p: any) => p.id)];
+  });
+
+  const [comboAdded, setComboAdded] = useState(false);
+
+  const toggleComboProduct = (id: string) => {
+    setSelectedComboIds((prev) => {
+      if (prev.includes(id)) {
+        if (prev.length <= 1) return prev;
+        return prev.filter((item) => item !== id);
+      } else {
+        return [...prev, id];
+      }
+    });
+  };
+
+  // Compile full list of items in the combo offer
+  const allComboItems = useMemo(() => {
+    const list: any[] = [
+      {
+        id: product.id,
+        title: product.title,
+        price: Number(selectedVariant?.price || product.salePrice || product.regularPrice || product.price || 0),
+        regularPrice: Number(product.compareAtPrice || product.regularPrice || product.price || 0),
+        image: product.images?.[0]?.url || initialImage,
+        sku: selectedVariant?.sku || product.sku,
+        slug: product.slug,
+        isMain: true,
+      },
+    ];
+
+    if (comboData?.bundledProducts) {
+      comboData.bundledProducts.forEach((bp: any) => {
+        list.push({
+          id: bp.id,
+          title: bp.title,
+          price: Number(bp.salePrice || bp.price || bp.regularPrice || 0),
+          regularPrice: Number(bp.compareAtPrice || bp.regularPrice || bp.price || 0),
+          image: bp.images?.[0]?.url || "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=600&q=80",
+          sku: bp.sku,
+          slug: bp.slug,
+          isMain: false,
+        });
+      });
+    }
+
+    return list;
+  }, [product, selectedVariant, comboData, initialImage]);
+
+  const comboDiscountPercent = comboData?.discountPercent || 10;
+  const isBundleDiscountEligible = selectedComboIds.length >= 2;
+
+  const rawComboTotal = useMemo(() => {
+    return allComboItems
+      .filter((item) => selectedComboIds.includes(item.id))
+      .reduce((sum, item) => sum + item.price, 0);
+  }, [allComboItems, selectedComboIds]);
+
+  const discountedComboTotal = useMemo(() => {
+    if (!isBundleDiscountEligible) return rawComboTotal;
+    const discount = Math.round(rawComboTotal * (comboDiscountPercent / 100));
+    return rawComboTotal - discount;
+  }, [rawComboTotal, isBundleDiscountEligible, comboDiscountPercent]);
+
+  const comboSavings = rawComboTotal - discountedComboTotal;
+
+  const handleAddComboToCart = () => {
+    const itemsToAdd = allComboItems.filter((item) => selectedComboIds.includes(item.id));
+    if (itemsToAdd.length === 0) return;
+
+    itemsToAdd.forEach((item) => {
+      const finalItemPrice = isBundleDiscountEligible
+        ? Math.round(item.price * (1 - comboDiscountPercent / 100))
+        : item.price;
+
+      addToCart(
+        {
+          id: item.id,
+          productId: item.id,
+          title: item.title,
+          price: finalItemPrice,
+          sku: item.sku,
+          image: item.image,
+        },
+        1
+      );
+    });
+
+    setComboAdded(true);
+    setTimeout(() => setComboAdded(false), 2500);
+  };
 
   const currentPrice = selectedVariant
     ? selectedVariant.price
@@ -732,6 +841,201 @@ export function ProductViewClient({
           </div>
         </div>
       </div>
+
+      {/* =====================================================
+          FREQUENTLY BOUGHT TOGETHER / COMBO DEAL (Vedhika Luxury Bundle)
+          ===================================================== */}
+      {comboData && comboData.bundledProducts && comboData.bundledProducts.length > 0 && (
+        <section className="border-t border-[#EDEDED] pt-12 sm:pt-16">
+          <div className="bg-[#FAF8F5] border border-[#E8E4DF] p-6 sm:p-8 md:p-10">
+            {/* Header */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E8E4DF] pb-5 mb-6 sm:mb-8">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-full bg-[#222222] text-[#DEB660] flex items-center justify-center shrink-0">
+                  <PackagePlus className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-serif text-lg sm:text-2xl font-semibold tracking-tight text-[#222222]">
+                    {comboData.comboTitle || "Frequently Bought Together · Luxury Ensemble"}
+                  </h3>
+                  <p className="text-xs text-stone-500 font-sans mt-0.5">
+                    Pair these complementary handcrafts and unlock an instant {comboDiscountPercent}% styling privilege.
+                  </p>
+                </div>
+              </div>
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#222222] text-[#DEB660] text-xs font-bold uppercase tracking-[0.14em]">
+                <Zap className="w-3.5 h-3.5 fill-[#DEB660]" />
+                <span>SAVE {comboDiscountPercent}% BUNDLE OFFER</span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+              {/* Left Column: Visual Stacking Carousel / Product Thumbnails (lg:col-span-7) */}
+              <div className="lg:col-span-7">
+                <div className="flex items-center gap-3 sm:gap-4 overflow-x-auto pb-4 no-scrollbar">
+                  {allComboItems.map((item, idx) => {
+                    const isSelected = selectedComboIds.includes(item.id);
+                    return (
+                      <div key={item.id} className="flex items-center gap-3 sm:gap-4 shrink-0">
+                        {idx > 0 && (
+                          <div className="w-7 h-7 rounded-full bg-white border border-[#E0DCD6] flex items-center justify-center text-stone-500 shadow-xs">
+                            <Plus className="w-4 h-4" />
+                          </div>
+                        )}
+                        <div
+                          className={`relative w-28 sm:w-36 bg-white border transition-all duration-300 p-2 cursor-pointer ${
+                            isSelected
+                              ? "border-[#222222] shadow-sm ring-1 ring-[#222222]"
+                              : "border-[#E0DCD6] opacity-60 hover:opacity-100"
+                          }`}
+                          onClick={() => toggleComboProduct(item.id)}
+                        >
+                          <div className="relative aspect-[2/3] overflow-hidden bg-stone-100 mb-2">
+                            <img
+                              src={item.image}
+                              alt={item.title}
+                              className="w-full h-full object-cover"
+                            />
+                            {item.isMain && (
+                              <span className="absolute top-1 left-1 bg-[#222222] text-[#DEB660] text-[8px] font-bold uppercase px-1.5 py-0.5 tracking-wider">
+                                Current
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] font-medium text-[#222222] line-clamp-2 leading-tight">
+                            {item.title}
+                          </p>
+                          <p className="text-xs font-bold text-[#222222] mt-1">
+                            Rs. {item.price.toLocaleString("en-IN")}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Checkbox itemized list */}
+                <div className="space-y-3 mt-4 pt-4 border-t border-[#E8E4DF]">
+                  {allComboItems.map((item) => {
+                    const isSelected = selectedComboIds.includes(item.id);
+                    return (
+                      <label
+                        key={item.id}
+                        className="flex items-center gap-3 text-xs text-[#222222] cursor-pointer group"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => toggleComboProduct(item.id)}
+                          className="w-4 h-4 accent-[#222222] rounded-none border-[#D0CCC6] cursor-pointer"
+                        />
+                        <span className="group-hover:text-[#DEB660] transition-colors leading-relaxed">
+                          {item.isMain ? (
+                            <strong className="font-semibold text-black">This item: </strong>
+                          ) : null}
+                          {item.title} —{" "}
+                          <strong className="font-semibold">
+                            Rs. {item.price.toLocaleString("en-IN")}.00
+                          </strong>
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Right Column: Pricing Summary & CTA Box (lg:col-span-5) */}
+              <div className="lg:col-span-5 bg-white border border-[#E0DCD6] p-6 sm:p-7 shadow-xs">
+                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-stone-500 mb-1">
+                  Combo Price Summary
+                </p>
+                <div className="flex items-baseline gap-3 mb-2">
+                  <span className="text-2xl sm:text-3xl font-bold font-sans text-[#222222]">
+                    Rs. {discountedComboTotal.toLocaleString("en-IN")}.00
+                  </span>
+                  {isBundleDiscountEligible && comboSavings > 0 && (
+                    <span className="text-sm sm:text-base text-stone-400 line-through font-sans">
+                      Rs. {rawComboTotal.toLocaleString("en-IN")}.00
+                    </span>
+                  )}
+                </div>
+
+                {isBundleDiscountEligible && comboSavings > 0 ? (
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-emerald-50 text-emerald-800 text-[11px] font-bold uppercase tracking-wider mb-5 border border-emerald-200">
+                    <Check className="w-3.5 h-3.5" />
+                    You save Rs. {comboSavings.toLocaleString("en-IN")}.00 ({comboDiscountPercent}% OFF)
+                  </div>
+                ) : (
+                  <p className="text-xs text-stone-500 mb-5">
+                    Select 2 or more pieces to activate your {comboDiscountPercent}% ensemble discount.
+                  </p>
+                )}
+
+                <button
+                  type="button"
+                  onClick={handleAddComboToCart}
+                  disabled={selectedComboIds.length === 0}
+                  className={`w-full py-3.5 px-6 rounded-none font-sans font-bold text-xs uppercase tracking-[0.16em] transition-all duration-300 flex items-center justify-center shadow-sm active:scale-98 ${
+                    comboAdded
+                      ? "bg-emerald-700 text-white"
+                      : "bg-[#222222] hover:bg-[#DEB660] text-white hover:text-black cursor-pointer"
+                  }`}
+                >
+                  {comboAdded ? (
+                    <span className="flex items-center gap-2">
+                      <Check className="w-4 h-4" />
+                      Ensemble Added to Bag!
+                    </span>
+                  ) : (
+                    <span className="flex items-center gap-2">
+                      <ShoppingBag className="w-4 h-4" />
+                      Add Selected ({selectedComboIds.length}) to Bag
+                    </span>
+                  )}
+                </button>
+
+                <p className="text-[10px] text-center text-stone-400 uppercase tracking-widest mt-3">
+                  All items packaged in premium Aithrithi boutique boxes
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* =====================================================
+          SIMILAR PRODUCTS / YOU MAY ALSO LIKE (Vedhika Atelier Grid)
+          ===================================================== */}
+      {similarProducts && similarProducts.length > 0 && (
+        <section className="border-t border-[#EDEDED] pt-12 sm:pt-16">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 sm:mb-10">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#DEB660] mb-1">
+                Handpicked Pairings
+              </p>
+              <h2 className="text-xl sm:text-2xl lg:text-3xl font-serif font-bold tracking-tight text-[#222222]">
+                Similar Handcrafted Creations
+              </h2>
+              <p className="text-xs text-stone-500 font-sans mt-1">
+                Complementary drapes and silhouettes inspired by this artisanal ensemble.
+              </p>
+            </div>
+            <Link
+              href="/shop"
+              className="mt-4 sm:mt-0 inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.14em] text-[#222222] hover:text-[#DEB660] transition-colors"
+            >
+              <span>Explore Full Catalog</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
+            {similarProducts.slice(0, 4).map((simProduct: any) => (
+              <ProductCard key={simProduct.id} product={simProduct} />
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Verified Customer Reviews Section */}
       {allowReviews && (

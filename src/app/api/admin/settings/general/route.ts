@@ -57,6 +57,8 @@ export async function GET() {
         ...themeSetting,
         heroSlides,
         enableTax: Boolean(socialData.enableTax === true),
+        headerMenu: socialData.headerMenu || null,
+        footerMenu: socialData.footerMenu || null,
         instagramUrl: socialData.instagramUrl || "https://instagram.com/aithrithi.in",
         instagramHandle: socialData.instagramHandle || "@aithrithi.in",
         whatsappNumber: socialData.whatsappNumber || themeSetting.supportPhone || "+91 94965 90984",

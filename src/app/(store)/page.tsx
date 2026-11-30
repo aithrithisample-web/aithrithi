@@ -373,9 +373,9 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
           </p>
         </div>
 
-        {/* 5-Column Grid with Inset Double Frame (Fluid Mobile Swipe Carousel + Desktop 5-Col Grid) */}
-        <div className="flex overflow-x-auto no-scrollbar gap-3 pb-2 px-1 snap-x touch-pan-x sm:grid sm:grid-cols-5 sm:gap-5 pt-2">
-          {categoriesToDisplay.slice(0, 5).map((category) => (
+        {/* 5-Column Grid with Inset Double Frame (Fluid Mobile Swipe Carousel + Desktop Grid — Live Synced with Admin Panel) */}
+        <div className="flex overflow-x-auto no-scrollbar gap-3 pb-2 px-1 snap-x touch-pan-x sm:grid sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 sm:gap-5 pt-2">
+          {categoriesToDisplay.map((category) => (
             <Link
               key={category.slug}
               href={`/shop?category=${encodeURIComponent(category.slug)}`}
@@ -539,32 +539,45 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
         </div>
 
         <div className="flex overflow-x-auto no-scrollbar snap-x snap-mandatory gap-3 pb-3 sm:grid sm:grid-cols-2 md:grid-cols-4 sm:gap-5">
-          {[
-            {
-              title: "Tussar Drape in Motion",
-              category: "Saree Atelier",
-              image: "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=600&q=85",
-              link: "/shop?category=sarees",
-            },
-            {
-              title: "Festive Anarkali Styling",
-              category: "Kurtis & Sets",
-              image: "https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=600&q=85",
-              link: "/shop?category=kurtis",
-            },
-            {
-              title: "Bridal Zari Close-Up",
-              category: "Kanjivaram Silk",
-              image: "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=600&q=85",
-              link: "/shop?category=kanjivaram",
-            },
-            {
-              title: "Aithrithi Lite Daily Luxe",
-              category: "Mulmul & Linen",
-              image: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=600&q=85",
-              link: "/shop?category=aithrithi-lite",
-            },
-          ].map((story, i) => (
+          {(dbCategories.length > 0
+            ? dbCategories.slice(0, 4).map((c, i) => ({
+                title: c.description || `${c.name} Collection`,
+                category: c.name,
+                image: c.image || (
+                  i === 0 ? "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=600&q=85" :
+                  i === 1 ? "https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=600&q=85" :
+                  i === 2 ? "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=600&q=85" :
+                  "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=600&q=85"
+                ),
+                link: `/shop?category=${encodeURIComponent(c.slug)}`,
+              }))
+            : [
+                {
+                  title: "Tussar Drape in Motion",
+                  category: "Saree Atelier",
+                  image: "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=600&q=85",
+                  link: "/shop?category=sarees",
+                },
+                {
+                  title: "Festive Anarkali Styling",
+                  category: "Kurtis & Sets",
+                  image: "https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=600&q=85",
+                  link: "/shop?category=kurtis",
+                },
+                {
+                  title: "Bridal Zari Close-Up",
+                  category: "Kanjivaram Silk",
+                  image: "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=600&q=85",
+                  link: "/shop?category=kanjivaram",
+                },
+                {
+                  title: "Aithrithi Lite Daily Luxe",
+                  category: "Mulmul & Linen",
+                  image: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=600&q=85",
+                  link: "/shop?category=aithrithi-lite",
+                },
+              ]
+          ).map((story, i) => (
             <Link
               key={i}
               href={story.link}

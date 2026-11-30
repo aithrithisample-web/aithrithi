@@ -66,6 +66,25 @@ export function StoreNav({ theme }: { theme?: any }) {
   const announcementText = theme?.announcementBarText || matchingThemeDef.announcementBar.text;
   const showAnnouncement = theme?.showAnnouncementBar ?? true;
 
+  // Dynamic Header Navigation Links synced with Admin Panel (/admin/content/menus)
+  const defaultHeaderLinks = [
+    { label: "Home", href: "/", badge: null },
+    { label: "Sarees", href: "/shop?category=sarees", badge: "Silks" },
+    { label: "Kurtis", href: "/shop?category=kurtis", badge: "Festive" },
+    { label: "Aithrithi Lite", href: "/shop?category=aithrithi-lite", badge: "Luxe" },
+    { label: "Kanjivaram", href: "/shop?category=kanjivaram", badge: "Bridal" },
+    { label: "Collections", href: "/shop", badge: null },
+    { label: "New Arrivals", href: "/shop?featured=true", badge: "New" },
+    { label: "About Us", href: "/about", badge: null },
+  ];
+
+  const dynamicHeaderLinks: Array<{ label: string; href: string; badge?: string | null }> =
+    Array.isArray(theme?.headerMenu) && theme.headerMenu.length > 0
+      ? theme.headerMenu.map((m: any) => ({ label: m.label, href: m.url || m.href || "/", badge: m.badge || null }))
+      : Array.isArray(customOverrides?.headerMenu) && customOverrides.headerMenu.length > 0
+      ? customOverrides.headerMenu.map((m: any) => ({ label: m.label, href: m.url || m.href || "/", badge: m.badge || null }))
+      : defaultHeaderLinks;
+
   const isDarkNav =
     matchingThemeDef.palette.headerBg === "#090D16" ||
     matchingThemeDef.palette.headerBg === "#09090B" ||
@@ -366,17 +385,23 @@ export function StoreNav({ theme }: { theme?: any }) {
           </div>
         </div>
 
-        {/* ROW 2: Boutique Navigation Menu (Visible on Mobile & Desktop) */}
+        {/* ROW 2: Boutique Navigation Menu (Visible on Mobile & Desktop — Live Synced with Admin Panel) */}
         <div className="border-t border-[#EDEDED] py-2 sm:py-2.5 bg-white overflow-x-auto no-scrollbar">
           <nav className="max-w-7xl mx-auto px-3 sm:px-4 flex items-center justify-start md:justify-center gap-4 sm:gap-7 lg:gap-9 text-[11px] sm:text-[12px] font-bold sm:font-medium tracking-[0.14em] uppercase font-sans text-[#222222] whitespace-nowrap">
-            <Link href="/" className="hover:text-[#DEB660] transition-colors py-0.5 shrink-0">Home</Link>
-            <Link href="/shop?category=sarees" className="hover:text-[#DEB660] transition-colors py-0.5 shrink-0">Sarees</Link>
-            <Link href="/shop?category=kurtis" className="hover:text-[#DEB660] transition-colors py-0.5 shrink-0">Kurtis</Link>
-            <Link href="/shop?category=aithrithi-lite" className="hover:text-[#DEB660] transition-colors py-0.5 shrink-0">Aithrithi Lite</Link>
-            <Link href="/shop?category=kanjivaram" className="hover:text-[#DEB660] transition-colors py-0.5 shrink-0">Kanjivaram</Link>
-            <Link href="/shop" className="hover:text-[#DEB660] transition-colors py-0.5 shrink-0">Collections</Link>
-            <Link href="/shop?featured=true" className="hover:text-[#DEB660] transition-colors py-0.5 shrink-0 text-amber-700 font-extrabold">New Arrivals</Link>
-            <Link href="/about" className="hover:text-[#DEB660] transition-colors py-0.5 shrink-0">About Us</Link>
+            {dynamicHeaderLinks.map((item) => (
+              <Link
+                key={item.label}
+                href={item.href}
+                className="hover:text-[#DEB660] transition-colors py-0.5 shrink-0 relative flex items-center gap-1.5"
+              >
+                <span>{item.label}</span>
+                {item.badge && (
+                  <span className="text-[8px] font-extrabold px-1.5 py-0.2 bg-[#DEB660]/20 text-black">
+                    {item.badge}
+                  </span>
+                )}
+              </Link>
+            ))}
           </nav>
         </div>
       </header>
@@ -426,18 +451,9 @@ export function StoreNav({ theme }: { theme?: any }) {
                 </Link>
               </div>
 
-              {/* Primary Boutique Navigation Menu */}
+              {/* Primary Boutique Navigation Menu (Live Synced with Admin Panel) */}
               <div className="py-2 px-3 space-y-0.5 text-xs font-semibold uppercase tracking-[0.12em] font-sans">
-                {[
-                  { label: "Home", href: "/", badge: null },
-                  { label: "Sarees", href: "/shop?category=sarees", badge: "Silks" },
-                  { label: "Kurtis", href: "/shop?category=kurtis", badge: "Festive" },
-                  { label: "Aithrithi Lite", href: "/shop?category=aithrithi-lite", badge: "Luxe" },
-                  { label: "Kanjivaram", href: "/shop?category=kanjivaram", badge: "Bridal" },
-                  { label: "Collections", href: "/shop", badge: null },
-                  { label: "New Arrivals", href: "/shop?featured=true", badge: "New" },
-                  { label: "About Us", href: "/about", badge: null },
-                ].map((item) => (
+                {dynamicHeaderLinks.map((item) => (
                   <Link
                     key={item.label}
                     href={item.href}

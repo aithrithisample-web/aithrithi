@@ -36,6 +36,32 @@ export default function StoreFooter({ theme, customPages = [], categories = [] }
   // System standard slugs that have dedicated top-level pages
   const standardSlugs = ["about", "contact", "terms", "privacy-policy", "shipping-policy", "return-policy", "disclaimer"];
 
+  // Dynamic Footer Navigation Links synced with Admin Panel (/admin/content/menus)
+  const defaultQuickLinks = [
+    { label: "About Our Brand", url: "/about" },
+    { label: "Contact Us & Atelier", url: "/contact" },
+    { label: "Track My Order", url: "/track" },
+    { label: "Return & Exchange Request", url: "/return-policy" },
+  ];
+
+  const defaultPolicyLinks = [
+    { label: "Shipping & Delivery Policy", url: "/shipping-policy" },
+    { label: "Return & Replacement Policy", url: "/return-policy" },
+    { label: "Terms & Conditions", url: "/terms" },
+    { label: "Privacy Policy", url: "/privacy-policy" },
+    { label: "Disclaimer", url: "/disclaimer" },
+  ];
+
+  const savedFooterMenu: Array<{ label: string; url: string }> =
+    Array.isArray(theme?.footerMenu) && theme.footerMenu.length > 0
+      ? theme.footerMenu
+      : Array.isArray(customOverrides?.footerMenu) && customOverrides.footerMenu.length > 0
+      ? customOverrides.footerMenu
+      : [];
+
+  const dynamicQuickLinks = savedFooterMenu.length > 0 ? savedFooterMenu.slice(0, Math.ceil(savedFooterMenu.length / 2)) : defaultQuickLinks;
+  const dynamicPolicyLinks = savedFooterMenu.length > 0 ? savedFooterMenu.slice(Math.ceil(savedFooterMenu.length / 2)) : defaultPolicyLinks;
+
   // Filter dynamic custom pages created in Page Editor that aren't standard slugs
   const extraPages = customPages.filter((p) => !standardSlugs.includes(p.slug));
 
@@ -169,26 +195,13 @@ export default function StoreFooter({ theme, customPages = [], categories = [] }
               Quick Links
             </h3>
             <ul className="space-y-2.5 text-[13px] text-[#878787]">
-              <li>
-                <Link href="/about" className="hover:text-[#DEB660] transition-colors">
-                  About Our Brand
-                </Link>
-              </li>
-              <li>
-                <Link href="/contact" className="hover:text-[#DEB660] transition-colors">
-                  Contact Us & Atelier
-                </Link>
-              </li>
-              <li>
-                <Link href="/track" className="hover:text-[#DEB660] transition-colors">
-                  Track My Order
-                </Link>
-              </li>
-              <li>
-                <Link href="/return-policy" className="hover:text-[#DEB660] transition-colors">
-                  Return & Exchange Request
-                </Link>
-              </li>
+              {dynamicQuickLinks.map((link, idx) => (
+                <li key={idx}>
+                  <Link href={link.url} className="hover:text-[#DEB660] transition-colors">
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
               {/* Dynamic Pages Created from Admin Page Editor */}
               {extraPages.map((page) => (
                 <li key={page.id}>
@@ -200,37 +213,19 @@ export default function StoreFooter({ theme, customPages = [], categories = [] }
             </ul>
           </div>
 
-          {/* Column 4: Customer Care & Policies */}
+          {/* Column 4: Customer Care & Policies (Live Synced with Admin Panel) */}
           <div className="space-y-3 sm:space-y-4">
             <h3 className="text-sm font-semibold text-[#222222] uppercase tracking-[0.12em]">
               Customer Service
             </h3>
             <ul className="space-y-2.5 text-[13px] text-[#878787]">
-              <li>
-                <Link href="/shipping-policy" className="hover:text-[#DEB660] transition-colors">
-                  Shipping & Delivery Policy
-                </Link>
-              </li>
-              <li>
-                <Link href="/return-policy" className="hover:text-[#DEB660] transition-colors">
-                  Return & Replacement Policy
-                </Link>
-              </li>
-              <li>
-                <Link href="/terms" className="hover:text-[#DEB660] transition-colors">
-                  Terms & Conditions
-                </Link>
-              </li>
-              <li>
-                <Link href="/privacy-policy" className="hover:text-[#DEB660] transition-colors">
-                  Privacy Policy
-                </Link>
-              </li>
-              <li>
-                <Link href="/disclaimer" className="hover:text-[#DEB660] transition-colors">
-                  Disclaimer & Authenticity
-                </Link>
-              </li>
+              {dynamicPolicyLinks.map((link, idx) => (
+                <li key={idx}>
+                  <Link href={link.url} className="hover:text-[#DEB660] transition-colors">
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
         </div>
