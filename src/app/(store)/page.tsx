@@ -381,19 +381,19 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
       )}
 
       {/* =====================================================
-          3. CATEGORY SHOWCASE — Vedhika Product Categories (Double-Framed Tiles)
+          3. CATEGORY SHOWCASE — Vedhika Product Categories (Sharp Rectangular Tiles)
           ===================================================== */}
-      <section id="categories" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 mt-12 sm:mt-18">
+      <section id="categories" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 mt-12 sm:mt-16">
         <div className="text-center space-y-1">
-          <h2 className="text-2xl sm:text-3xl font-serif font-medium tracking-tight text-[#222222]">
+          <h2 className="text-2xl sm:text-3xl font-sans font-medium tracking-tight text-[#191919]">
             Product Categories
           </h2>
-          <p className="text-xs text-stone-500 font-sans">
+          <p className="text-xs text-[#878787] font-sans tracking-wide">
             Explore handcrafted silhouettes curated for everyday grace and grand celebrations.
           </p>
         </div>
 
-        {/* 5-Column Grid with Inset Double Frame (Fluid Mobile Swipe Carousel + Desktop Grid — Live Synced with Admin Panel) */}
+        {/* Categories Grid (Fluid Mobile Swipe Carousel + Desktop Grid — Live Synced with Admin Panel) */}
         <div className="flex overflow-x-auto no-scrollbar gap-3 pb-2 px-1 snap-x touch-pan-x sm:grid sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 sm:gap-5 pt-2">
           {categoriesToDisplay.map((category) => (
             <Link
@@ -401,14 +401,14 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
               href={`/shop?category=${encodeURIComponent(category.slug)}`}
               className="group flex flex-col items-center w-[130px] sm:w-full flex-shrink-0 snap-center"
             >
-              <div className="w-full aspect-square border border-[#DCDCDC] rounded-2xl p-1.5 sm:p-2 bg-white shadow-2xs group-hover:border-[#DEB660] group-hover:shadow-md transition-all duration-300 flex items-center justify-center overflow-hidden">
+              <div className="w-full aspect-square border border-[#E7E7E7] rounded-none p-1.5 sm:p-2 bg-white shadow-2xs group-hover:border-[#DEB660] group-hover:shadow-sm transition-all duration-300 flex items-center justify-center overflow-hidden">
                 <img
                   src={category.imageUrl}
                   alt={category.name}
-                  className="w-full h-full object-cover rounded-xl group-hover:scale-105 transition-transform duration-500"
+                  className="w-full h-full object-cover rounded-none group-hover:scale-105 transition-transform duration-500"
                 />
               </div>
-              <span className="mt-2.5 text-xs sm:text-base font-sans font-medium text-[#222222] group-hover:text-[#DEB660] transition-colors text-center truncate w-full">
+              <span className="mt-2.5 text-xs sm:text-[13px] font-sans font-medium uppercase tracking-[0.08em] text-[#191919] group-hover:text-[#DEB660] transition-colors text-center truncate w-full">
                 {category.name}
               </span>
             </Link>
@@ -461,21 +461,21 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
       )}
 
       {/* =====================================================
-          4. FEATURED PRODUCTS (New Arrivals / Curated Bestsellers — Vedhika Style)
+          4. FEATURED PRODUCTS (New Arrivals — Vedhika Style)
           ===================================================== */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 mt-12 sm:mt-18">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 mt-12 sm:mt-16">
         <div className="text-center space-y-1">
-          <h2 className="text-2xl sm:text-3xl font-sans font-bold tracking-tight text-[#222222]">
+          <h2 className="text-2xl sm:text-3xl font-sans font-medium tracking-tight text-[#191919]">
             New Arrivals
           </h2>
-          <p className="text-xs text-stone-500 font-sans">
+          <p className="text-xs text-[#878787] font-sans tracking-wide">
             Handpicked designer creations fresh from Kerala's master looms.
           </p>
         </div>
 
         {/* Product Carousel / Grid — Exactly 2 items side-by-side on mobile, 4 on desktop */}
         <div className="relative group/carousel">
-          <div className="flex overflow-x-auto no-scrollbar snap-x snap-mandatory gap-3 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-5">
+          <div className="flex overflow-x-auto no-scrollbar snap-x snap-mandatory gap-3 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-6">
             {featuredProductsToDisplay.length > 0 ? (
               featuredProductsToDisplay.map((p: any) => (
                 <div key={p.id} className="w-[calc(50vw-22px)] sm:w-auto shrink-0 snap-start">
@@ -505,15 +505,15 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
                       )}
                     </div>
                     <div className="pt-2 sm:pt-3 space-y-1 flex-grow flex flex-col justify-start text-left">
-                      <h3 className="font-sans font-medium text-[11px] sm:text-[13px] uppercase tracking-[0.03em] line-clamp-4 leading-[1.35] text-[#222222]">
+                      <h3 className="font-sans font-medium text-[12px] sm:text-[14px] uppercase tracking-[0.08em] line-clamp-3 sm:line-clamp-4 leading-[1.5] text-[#191919]">
                         {p.title}
                       </h3>
                       <div className="pt-0.5 flex items-baseline gap-2">
-                        <span className="text-xs sm:text-sm font-medium text-[#222222] font-sans">
+                        <span className="text-xs sm:text-[14px] font-medium text-[#191919] font-sans">
                           Rs. {p.price.toLocaleString("en-IN")}.00
                         </span>
                         {hasDiscount && (
-                          <span className="text-[11px] text-slate-400 line-through font-sans">
+                          <span className="text-[11px] sm:text-[12px] text-[#878787] line-through font-sans">
                             Rs. {p.compareAtPrice!.toLocaleString("en-IN")}.00
                           </span>
                         )}
@@ -534,11 +534,11 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
           </div>
         </div>
 
-        {/* Centered Sharp Rectangular View More Button (Vedhika Style — Screenshot 1) */}
+        {/* Centered Sharp Rectangular View More Button (Vedhika Style) */}
         <div className="text-center pt-4 sm:pt-6">
           <Link
             href="/shop"
-            className="inline-block px-12 py-3 border border-black bg-white text-black hover:bg-black hover:text-white rounded-none font-sans font-bold text-xs uppercase tracking-[0.16em] transition-all duration-300 active:scale-95 shadow-xs"
+            className="inline-block px-12 py-3.5 border-2 border-[#222222] bg-white text-[#222222] hover:bg-[#DEB660] hover:border-[#DEB660] hover:text-white rounded-none font-sans font-bold text-xs uppercase tracking-[0.16em] transition-all duration-300 active:scale-95 shadow-xs"
           >
             View More
           </Link>
@@ -557,7 +557,7 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
         <div className="absolute inset-0 bg-black/45 sm:bg-black/35 pointer-events-none" />
 
         <div className="relative z-10 max-w-3xl mx-auto px-4 text-center text-white space-y-3 sm:space-y-4">
-          <span className="text-[10px] sm:text-xs font-serif font-bold uppercase tracking-[0.24em] text-[#DEB660]">
+          <span className="text-[10px] sm:text-xs font-sans font-bold uppercase tracking-[0.24em] text-[#DEB660]">
             AITHRITHI LITE · BESPOKE BOUTIQUE
           </span>
           <h2 className="text-3xl sm:text-5xl md:text-6xl font-serif font-bold tracking-tight text-white drop-shadow-md">
@@ -569,7 +569,7 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
           <div className="pt-2">
             <Link
               href="/shop"
-              className="inline-block px-8 py-3.5 bg-white text-[#222222] hover:bg-[#DEB660] hover:text-black font-sans font-bold text-xs uppercase tracking-[0.16em] transition-all rounded-none shadow-xl"
+              className="inline-block px-10 py-3.5 bg-white text-[#222222] hover:bg-[#DEB660] hover:text-black font-sans font-bold text-xs uppercase tracking-[0.16em] transition-all rounded-none shadow-xl"
             >
               Shop Now
             </Link>
@@ -581,26 +581,26 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
           5. BEST SELLER PRODUCTS (Boutique Bestsellers — Synced with Admin Panel)
           ===================================================== */}
       {bestSellerProducts.length > 0 && (
-        <section className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 space-y-4 sm:space-y-6 mt-10 sm:mt-16 pt-8 sm:pt-10 border-t border-black/5">
-          <div className="avro-slide-up flex items-center justify-between">
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 mt-12 sm:mt-16 pt-8 sm:pt-10 border-t border-[#E7E7E7]">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
             <div>
-              <span className="text-[11px] font-bold tracking-[0.16em] uppercase text-amber-700 flex items-center gap-1.5 font-sans">
+              <span className="text-[11px] font-bold tracking-[0.16em] uppercase text-[#DEB660] flex items-center gap-1.5 font-sans">
                 <Award className="w-3.5 h-3.5 text-[#DEB660]" /> Boutique Bestsellers
               </span>
-              <h2 className="text-xl sm:text-2xl font-serif font-medium text-slate-900">
+              <h2 className="text-2xl sm:text-3xl font-sans font-medium tracking-tight text-[#191919] mt-1">
                 Best Sellers
               </h2>
             </div>
             <Link
               href="/shop?sort=bestselling"
-              className="avro-link-underline text-xs font-serif font-medium tracking-[0.12em] uppercase flex items-center gap-1"
-              style={{ color: primaryColor }}
+              className="text-xs font-sans font-bold tracking-[0.14em] uppercase text-[#191919] hover:text-[#DEB660] transition-colors flex items-center gap-1"
             >
-              View All ({bestSellerProducts.length}) <ArrowRight className="w-3 h-3" />
+              <span>View All ({bestSellerProducts.length})</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 avro-stagger-grid">
+          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
             {bestSellerProducts.map((p) => (
               <ProductCard
                 key={p.id}
@@ -616,11 +616,11 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
       )}
 
       {/* =====================================================
-          6. CALLOUT BANNER — full-width CTA strip (High-Contrast Vedhika Boutique Palette)
+          6. CALLOUT BANNER — full-width CTA strip (Vedhika Palette)
           ===================================================== */}
-      <section className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 mt-10 sm:mt-16 mb-8">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 sm:mt-16 mb-12">
         <div
-          className="rounded-2xl sm:rounded-3xl p-6 sm:p-12 relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-2xl border border-[#DEB660]/30"
+          className="rounded-none p-6 sm:p-12 relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-xl border border-[#DEB660]/40"
           style={{
             backgroundColor:
               themeDef.palette.footerBg && themeDef.palette.footerBg !== "#F5F5F7" && themeDef.palette.footerBg !== "#FFFFFF"
@@ -628,20 +628,20 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
                 : "#222222",
           }}
         >
-          <div className="max-w-xl space-y-3.5 relative z-10 text-left">
-            <span className="text-[11px] font-sans font-bold tracking-[0.18em] uppercase px-3.5 py-1 rounded-full bg-[#DEB660]/20 border border-[#DEB660]/50 text-[#DEB660] inline-block shadow-xs">
+          <div className="max-w-xl space-y-3 relative z-10 text-left">
+            <span className="text-[10px] font-sans font-bold tracking-[0.18em] uppercase px-3 py-1 bg-[#DEB660]/20 border border-[#DEB660]/50 text-[#DEB660] inline-block rounded-none">
               {themeDef.code === "AITHRITHI_MAROON"
                 ? "Devika's Atelier · Handcrafted Elegance"
                 : "Curated Collections · Fast Dispatch"}
             </span>
 
-            <h2 className="text-2xl sm:text-3xl font-serif font-bold tracking-tight text-white leading-snug drop-shadow-sm">
+            <h2 className="text-2xl sm:text-3xl font-sans font-medium tracking-tight text-white leading-snug drop-shadow-sm">
               {themeDef.code === "AITHRITHI_MAROON"
                 ? "Woven with Devotion, Styled for Royalty"
                 : "Engineered for Quality & Reliability"}
             </h2>
 
-            <p className="text-xs sm:text-sm text-[#F1F5F9] leading-relaxed font-sans font-normal opacity-95">
+            <p className="text-xs sm:text-sm text-slate-200 leading-relaxed font-sans font-normal opacity-95">
               {themeDef.code === "AITHRITHI_MAROON"
                 ? "Experience the timeless allure of authentic artisanal sarees and handcrafted designer kurtis delivered directly to your doorstep with luxury concierge unboxing."
                 : (allowReviews
@@ -653,13 +653,13 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
           <div className="flex flex-col sm:flex-row gap-3 relative z-10 flex-shrink-0 w-full sm:w-auto">
             <Link
               href="/shop"
-              className="px-7 py-3.5 rounded-none bg-[#DEB660] hover:bg-[#c9a04a] text-black font-sans font-bold tracking-[0.16em] uppercase text-xs transition-all shadow-md text-center active:scale-95"
+              className="inline-flex items-center justify-center px-8 py-3.5 bg-white text-[#222222] hover:bg-[#DEB660] hover:text-black font-sans font-bold text-xs uppercase tracking-[0.16em] transition-all rounded-none shadow-md"
             >
               Explore Sarees &amp; Kurtis
             </Link>
             <Link
               href="/track"
-              className="px-6 py-3.5 rounded-none bg-white/10 hover:bg-white/20 text-white font-sans font-bold tracking-[0.16em] uppercase text-xs border border-white/50 hover:border-white transition-all text-center active:scale-95 shadow-sm"
+              className="inline-flex items-center justify-center px-7 py-3.5 border-2 border-white/80 bg-transparent text-white hover:bg-white hover:text-black font-sans font-bold text-xs uppercase tracking-[0.16em] transition-all rounded-none shadow-xs"
             >
               Track My Order
             </Link>

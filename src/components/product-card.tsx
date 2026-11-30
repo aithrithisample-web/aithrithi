@@ -162,17 +162,17 @@ export function ProductCard({
       {/* Product Info (Vedhika Clean Minimalist Typography) */}
       <div className="pt-2 sm:pt-3 space-y-1 flex-grow flex flex-col justify-start text-left">
         <Link href={`/product/${product.slug}`}>
-          <h3 className="font-sans font-medium text-[11px] sm:text-[13px] uppercase tracking-[0.03em] text-[#222222] hover:text-[#DEB660] transition-colors line-clamp-4 leading-[1.35]">
+          <h3 className="font-sans font-medium text-[12px] sm:text-[14px] uppercase tracking-[0.08em] text-[#191919] hover:text-[#DEB660] transition-colors leading-[1.5] line-clamp-3 sm:line-clamp-4">
             {product.title}
           </h3>
         </Link>
 
         <div className="pt-0.5 flex items-baseline gap-2">
-          <span className="text-xs sm:text-sm font-medium text-[#222222] font-sans">
+          <span className="text-xs sm:text-[14px] font-medium text-[#191919] font-sans">
             Rs. {effectivePrice.toLocaleString("en-IN")}.00
           </span>
           {hasDiscount && (
-            <span className="text-[11px] text-slate-400 line-through font-sans">
+            <span className="text-[11px] sm:text-[12px] text-[#878787] line-through font-sans">
               Rs. {regularPrice.toLocaleString("en-IN")}.00
             </span>
           )}
