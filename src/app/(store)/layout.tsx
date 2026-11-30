@@ -18,8 +18,25 @@ export default async function StoreLayout({
   children: React.ReactNode;
 }) {
   let theme: any = null;
+  let customPages: any[] = [];
+  let footerCategories: any[] = [];
   try {
-    theme = await getCachedStoreTheme();
+    const [t, p, c] = await Promise.all([
+      getCachedStoreTheme(),
+      prisma.customPage.findMany({
+        where: { status: "PUBLISHED", showInFooter: true },
+        select: { id: true, title: true, slug: true },
+        orderBy: { createdAt: "asc" },
+      }),
+      prisma.category.findMany({
+        take: 6,
+        orderBy: { sortOrder: "asc" },
+        select: { id: true, name: true, slug: true },
+      }),
+    ]);
+    theme = t;
+    customPages = p;
+    footerCategories = c;
   } catch (e) {
     // Database unseeded or unreachable
   }
@@ -106,7 +123,7 @@ export default async function StoreLayout({
         >
           <StoreNav theme={theme} />
           <main className="flex-grow w-full max-w-full overflow-x-hidden">{children}</main>
-          <StoreFooter theme={theme} />
+          <StoreFooter theme={theme} customPages={customPages} categories={footerCategories} />
           <WhatsAppFloatingWidget theme={theme} />
           <ThemePreviewDock initialThemeCode={theme?.activeTheme} />
         </div>

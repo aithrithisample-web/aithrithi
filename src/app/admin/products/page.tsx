@@ -33,6 +33,7 @@ import {
   Sparkles,
   CheckSquare,
 } from "lucide-react";
+import ProductPriceLabelModal from "@/components/admin/product-price-label-modal";
 
 export const dynamic = "force-dynamic";
 
@@ -63,6 +64,7 @@ export default function ProductsAdminPage() {
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
+  const [priceLabelProduct, setPriceLabelProduct] = useState<any | null>(null);
   const [activeTab, setActiveTab] = useState<"GENERAL" | "MEDIA" | "VARIANTS" | "RELATED" | "COMBOS">("GENERAL");
 
   // Form State
@@ -842,8 +844,16 @@ export default function ProductsAdminPage() {
                       <td className="py-3.5 px-5 text-right">
                         <div className="flex items-center justify-end gap-1.5">
                           <button
+                            onClick={() => setPriceLabelProduct(p)}
+                            className="p-1.5 rounded-lg text-slate-500 hover:text-amber-600 hover:bg-amber-50 transition cursor-pointer"
+                            title="Print 4x2 / 2x1 Thermal Price Label & Barcode Tag"
+                          >
+                            <Tag className="w-4 h-4" />
+                          </button>
+
+                          <button
                             onClick={() => openEditModal(p)}
-                            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition"
+                            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition cursor-pointer"
                             title="Edit Product, Media, Combo & Related"
                           >
                             <Edit2 className="w-4 h-4" />
@@ -851,7 +861,7 @@ export default function ProductsAdminPage() {
 
                           <button
                             onClick={() => handleDeleteProduct(p.id, p.title)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
                             title="Delete Product"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -1882,6 +1892,14 @@ export default function ProductsAdminPage() {
             </form>
           </div>
         </div>
+      )}
+
+      {/* Product Price Label & Barcode Tag Thermal Printer Modal */}
+      {priceLabelProduct && (
+        <ProductPriceLabelModal
+          product={priceLabelProduct}
+          onClose={() => setPriceLabelProduct(null)}
+        />
       )}
     </div>
   );

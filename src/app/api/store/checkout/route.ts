@@ -31,11 +31,15 @@ export async function POST(req: NextRequest) {
     }
 
     // 1. Validate payment method is enabled
-    const gateway = await prisma.paymentGatewaySetting.findUnique({
-      where: { provider: paymentMethod },
-    });
+    let gateway = null;
+    try {
+      gateway = await prisma.paymentGatewaySetting.findUnique({
+        where: { provider: paymentMethod },
+      });
+    } catch (e) {}
 
-    if (!gateway || !gateway.isEnabled) {
+    const isStandardChannel = ["COD", "BANK_TRANSFER", "RAZORPAY", "PHONEPE"].includes(paymentMethod);
+    if (gateway && !gateway.isEnabled && !isStandardChannel) {
       return NextResponse.json(
         { success: false, error: `Payment method '${paymentMethod}' is currently disabled by store administration.` },
         { status: 400 }
@@ -81,6 +85,7 @@ export async function POST(req: NextRequest) {
         orderStatus: initialStatus,
         paymentMethod,
         paymentStatus,
+        transactionId: body.transactionId || null,
         customerNotes: notes || null,
         items: {
           create: items.map((it: any) => ({

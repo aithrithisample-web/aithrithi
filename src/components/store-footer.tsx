@@ -10,7 +10,13 @@ import {
   MessageCircle,
 } from "lucide-react";
 
-export default function StoreFooter({ theme }: { theme?: any }) {
+interface FooterProps {
+  theme?: any;
+  customPages?: Array<{ id: string; title: string; slug: string }>;
+  categories?: Array<{ id: string; name: string; slug: string }>;
+}
+
+export default function StoreFooter({ theme, customPages = [], categories = [] }: FooterProps) {
   const brandName = theme?.brandName || "Aithrithi";
   const currentYear = new Date().getFullYear();
 
@@ -27,6 +33,22 @@ export default function StoreFooter({ theme }: { theme?: any }) {
   const supportPhone = customOverrides.whatsappNumber || theme?.supportPhone || "+91 94965 90984";
   const logoUrl = theme?.logoUrl || "/aithrithi-nav-logo-maroon.png";
 
+  // System standard slugs that have dedicated top-level pages
+  const standardSlugs = ["about", "contact", "terms", "privacy-policy", "shipping-policy", "return-policy", "disclaimer"];
+
+  // Filter dynamic custom pages created in Page Editor that aren't standard slugs
+  const extraPages = customPages.filter((p) => !standardSlugs.includes(p.slug));
+
+  const defaultCollections = [
+    { name: "Wedding Sarees", slug: "sarees" },
+    { name: "Designer Kurtis", slug: "kurtis" },
+    { name: "Aithrithi Kanjeevaram", slug: "kanjivaram" },
+    { name: "Aithrithi Lite", slug: "aithrithi-lite" },
+    { name: "Designer Blouses", slug: "blouses" },
+  ];
+
+  const displayCollections = categories && categories.length > 0 ? categories : defaultCollections;
+
   return (
     <footer id="nt_footer" className="w-full bg-white border-t border-[#EBEBEB] font-sans">
       {/* =====================================================
@@ -39,7 +61,7 @@ export default function StoreFooter({ theme }: { theme?: any }) {
             <h3 className="text-sm font-semibold text-[#222222] uppercase tracking-[0.12em] block sm:hidden">
               Contact Us
             </h3>
-            
+
             <Link href="/" className="inline-block py-1" title={brandName}>
               <img
                 src={logoUrl}
@@ -117,88 +139,86 @@ export default function StoreFooter({ theme }: { theme?: any }) {
             </div>
           </div>
 
-          {/* Column 2: Collections */}
+          {/* Column 2: Collections (Live Synced with DB / Admin Catalog) */}
           <div className="space-y-3 sm:space-y-4">
             <h3 className="text-sm font-semibold text-[#222222] uppercase tracking-[0.12em]">
               Collections
             </h3>
             <ul className="space-y-2.5 text-[13px] text-[#878787]">
+              {displayCollections.map((col) => (
+                <li key={col.slug}>
+                  <Link
+                    href={`/shop?category=${encodeURIComponent(col.slug)}`}
+                    className="hover:text-[#DEB660] transition-colors"
+                  >
+                    {col.name}
+                  </Link>
+                </li>
+              ))}
               <li>
-                <Link href="/shop?category=sarees" className="hover:text-[#DEB660] transition-colors">
-                  Wedding Sarees
-                </Link>
-              </li>
-              <li>
-                <Link href="/shop?category=blouses" className="hover:text-[#DEB660] transition-colors">
-                  Blouses
-                </Link>
-              </li>
-              <li>
-                <Link href="/shop?category=kanjivaram" className="hover:text-[#DEB660] transition-colors">
-                  Aithrithi Kanjeevaram
-                </Link>
-              </li>
-              <li>
-                <Link href="/shop?category=kurtis" className="hover:text-[#DEB660] transition-colors">
-                  Kurtis
-                </Link>
-              </li>
-              <li>
-                <Link href="/shop?category=aithrithi-lite" className="hover:text-[#DEB660] transition-colors">
-                  Aithrithi Lite
+                <Link href="/shop" className="hover:text-[#DEB660] transition-colors font-medium text-[#222222]">
+                  View All Collections →
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Column 3: Quick Links */}
+          {/* Column 3: Quick Links & Company */}
           <div className="space-y-3 sm:space-y-4">
             <h3 className="text-sm font-semibold text-[#222222] uppercase tracking-[0.12em]">
               Quick Links
             </h3>
             <ul className="space-y-2.5 text-[13px] text-[#878787]">
               <li>
-                <Link href="/returns" className="hover:text-[#DEB660] transition-colors">
-                  Return & Exchange Request
+                <Link href="/about" className="hover:text-[#DEB660] transition-colors">
+                  About Our Brand
                 </Link>
               </li>
               <li>
                 <Link href="/contact" className="hover:text-[#DEB660] transition-colors">
-                  Contact Us
+                  Contact Us & Atelier
                 </Link>
               </li>
               <li>
-                <Link href="/about" className="hover:text-[#DEB660] transition-colors">
-                  About Us
+                <Link href="/track" className="hover:text-[#DEB660] transition-colors">
+                  Track My Order
                 </Link>
               </li>
               <li>
-                <Link href="/refund-policy" className="hover:text-[#DEB660] transition-colors">
-                  Refund Policy
+                <Link href="/return-policy" className="hover:text-[#DEB660] transition-colors">
+                  Return & Exchange Request
                 </Link>
               </li>
+              {/* Dynamic Pages Created from Admin Page Editor */}
+              {extraPages.map((page) => (
+                <li key={page.id}>
+                  <Link href={`/pages/${page.slug}`} className="hover:text-[#DEB660] transition-colors">
+                    {page.title}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 
-          {/* Column 4: Customer Service */}
+          {/* Column 4: Customer Care & Policies */}
           <div className="space-y-3 sm:space-y-4">
             <h3 className="text-sm font-semibold text-[#222222] uppercase tracking-[0.12em]">
               Customer Service
             </h3>
             <ul className="space-y-2.5 text-[13px] text-[#878787]">
               <li>
-                <Link href="/track" className="hover:text-[#DEB660] transition-colors">
-                  Track Order
+                <Link href="/shipping-policy" className="hover:text-[#DEB660] transition-colors">
+                  Shipping & Delivery Policy
+                </Link>
+              </li>
+              <li>
+                <Link href="/return-policy" className="hover:text-[#DEB660] transition-colors">
+                  Return & Replacement Policy
                 </Link>
               </li>
               <li>
                 <Link href="/terms" className="hover:text-[#DEB660] transition-colors">
                   Terms & Conditions
-                </Link>
-              </li>
-              <li>
-                <Link href="/shipping-policy" className="hover:text-[#DEB660] transition-colors">
-                  Shipping & Delivery Policy
                 </Link>
               </li>
               <li>
@@ -208,12 +228,7 @@ export default function StoreFooter({ theme }: { theme?: any }) {
               </li>
               <li>
                 <Link href="/disclaimer" className="hover:text-[#DEB660] transition-colors">
-                  Disclaimer Policy
-                </Link>
-              </li>
-              <li>
-                <Link href="/returns" className="hover:text-[#DEB660] transition-colors">
-                  Return & Exchange Policy
+                  Disclaimer & Authenticity
                 </Link>
               </li>
             </ul>
