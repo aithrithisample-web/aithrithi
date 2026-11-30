@@ -32,7 +32,9 @@ import {
   Palette,
   Sparkles,
   CheckSquare,
+  Crop,
 } from "lucide-react";
+import ImageCropResizeModal from "@/components/admin/image-crop-resize-modal";
 import ProductPriceLabelModal from "@/components/admin/product-price-label-modal";
 
 export const dynamic = "force-dynamic";
@@ -96,6 +98,11 @@ export default function ProductsAdminPage() {
   const [isUploadingMedia, setIsUploadingMedia] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
+
+  // Image Studio Cropper & Resizer State
+  const [isCropperOpen, setIsCropperOpen] = useState(false);
+  const [cropperTargetUrl, setCropperTargetUrl] = useState<string>("");
+  const [editingImageIndex, setEditingImageIndex] = useState<number | null>(null);
 
   // Related Products State
   const [relatedProductIds, setRelatedProductIds] = useState<string[]>([]);
@@ -402,6 +409,40 @@ export default function ProductsAdminPage() {
       }
       return next;
     });
+  };
+
+  // Open Image Studio Cropper for an existing image
+  const openCropperForIndex = (index: number) => {
+    setEditingImageIndex(index);
+    setCropperTargetUrl(images[index]?.url || "");
+    setIsCropperOpen(true);
+  };
+
+  // Open Image Studio Cropper for a fresh upload
+  const openCropperForNew = () => {
+    setEditingImageIndex(null);
+    setCropperTargetUrl("");
+    setIsCropperOpen(true);
+  };
+
+  // When cropper finishes processing and uploading
+  const handleCropperSave = (processedUrl: string) => {
+    if (editingImageIndex !== null && editingImageIndex >= 0 && editingImageIndex < images.length) {
+      setImages((prev) =>
+        prev.map((img, i) => (i === editingImageIndex ? { ...img, url: processedUrl } : img))
+      );
+      showToast("success", "Product image updated with cropped/resized version!");
+    } else {
+      setImages((prev) => [
+        ...prev,
+        {
+          url: processedUrl,
+          altText: `${title} photo`,
+          isPrimary: prev.length === 0,
+        },
+      ]);
+      showToast("success", "Cropped & resized image added to product gallery!");
+    }
   };
 
   // Toggle Related Product Selection
@@ -1191,6 +1232,15 @@ export default function ProductsAdminPage() {
                         <span>{isUploadingMedia ? "Uploading Files..." : "Browse Images from Computer"}</span>
                       </button>
 
+                      <button
+                        type="button"
+                        onClick={openCropperForNew}
+                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-purple-600 text-white hover:bg-purple-700 font-bold text-xs shadow-xs transition cursor-pointer"
+                      >
+                        <Crop className="w-4 h-4 text-purple-200" />
+                        <span>Upload &amp; Crop / Resize</span>
+                      </button>
+
                       <input
                         type="file"
                         ref={videoInputRef}
@@ -1245,7 +1295,7 @@ export default function ProductsAdminPage() {
                             )}
 
                             {/* Overlay Controls */}
-                            <div className="absolute inset-0 bg-slate-950/60 opacity-0 group-hover:opacity-100 transition flex items-center justify-center gap-2">
+                            <div className="absolute inset-0 bg-slate-950/60 opacity-0 group-hover:opacity-100 transition flex items-center justify-center gap-1.5">
                               {!img.isPrimary && (
                                 <button
                                   type="button"
@@ -1258,6 +1308,14 @@ export default function ProductsAdminPage() {
                               )}
                               <button
                                 type="button"
+                                onClick={() => openCropperForIndex(idx)}
+                                className="p-1.5 rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition"
+                                title="Crop & Resize Image"
+                              >
+                                <Crop className="w-4 h-4" />
+                              </button>
+                              <button
+                                type="button"
                                 onClick={() => removeImage(idx)}
                                 className="p-1.5 rounded-lg bg-rose-600 text-white hover:bg-rose-700 transition"
                                 title="Delete Image"
@@ -1265,6 +1323,17 @@ export default function ProductsAdminPage() {
                                 <Trash2 className="w-4 h-4" />
                               </button>
                             </div>
+
+                            {/* Corner Quick Crop Pill */}
+                            <button
+                              type="button"
+                              onClick={() => openCropperForIndex(idx)}
+                              className="absolute bottom-1.5 right-1.5 bg-black/75 hover:bg-blue-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-md flex items-center gap-1 shadow-md transition cursor-pointer"
+                              title="Crop and resize this product photo"
+                            >
+                              <Crop className="w-2.5 h-2.5" />
+                              <span>Crop</span>
+                            </button>
                           </div>
                         ))}
                       </div>
@@ -1901,6 +1970,16 @@ export default function ProductsAdminPage() {
           onClose={() => setPriceLabelProduct(null)}
         />
       )}
+
+      {/* Product Image Studio Modal for Crop & Resize */}
+      <ImageCropResizeModal
+        isOpen={isCropperOpen}
+        initialImageUrl={cropperTargetUrl}
+        title="Product Image Studio · Crop & Resize"
+        defaultAspect="1:1"
+        onClose={() => setIsCropperOpen(false)}
+        onSave={handleCropperSave}
+      />
     </div>
   );
 }

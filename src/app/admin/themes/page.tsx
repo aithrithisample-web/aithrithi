@@ -43,7 +43,9 @@ import {
   Instagram,
   MessageCircle,
   Search,
+  Crop,
 } from "lucide-react";
+import ImageCropResizeModal from "@/components/admin/image-crop-resize-modal";
 import { AVRO_THEMES, AvroThemeDefinition, resolveStoreTheme, getAllThemes } from "@/lib/themes-registry";
 import { LockedFeatureBanner } from "@/components/admin/LockedFeatureBanner";
 import { UpgradePlanModal } from "@/components/admin/UpgradePlanModal";
@@ -90,6 +92,19 @@ export default function ThemesAdminPage() {
   const [selectedFilter, setSelectedFilter] = useState<string>("ALL");
   const [activatingCode, setActivatingCode] = useState<string | null>(null);
   const [uploadingThemeSlideIndex, setUploadingThemeSlideIndex] = useState<number | null>(null);
+
+  // Image Studio Cropper & Resizer States
+  const [isCropperOpen, setIsCropperOpen] = useState(false);
+  const [cropperTargetUrl, setCropperTargetUrl] = useState<string>("");
+  const [editingSlideIndex, setEditingSlideIndex] = useState<number | null>(null);
+
+  const handleCropperSave = (processedUrl: string) => {
+    if (editingSlideIndex !== null && editingSlideIndex >= 0) {
+      handleUpdateThemeSlide(editingSlideIndex, "mediaUrl", processedUrl);
+    } else {
+      setThemeConfig({ ...themeConfig, bannerImageUrl: processedUrl });
+    }
+  };
 
   // Custom Theme Management & Builder States
   const [customThemes, setCustomThemes] = useState<AvroThemeDefinition[]>([]);
@@ -1431,40 +1446,55 @@ export default function ThemesAdminPage() {
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label className="block font-bold text-slate-700">Hero Banner Image</label>
-                    <label className="cursor-pointer text-[10px] font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1">
-                      {isUploadingHero ? (
-                        <Loader2 className="w-3 h-3 animate-spin" />
-                      ) : (
-                        <Upload className="w-3 h-3" />
-                      )}
-                      <span>{isUploadingHero ? "Uploading..." : "Upload from PC"}</span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={async (e) => {
-                          const file = e.target.files?.[0];
-                          if (!file) return;
-                          setIsUploadingHero(true);
-                          try {
-                            const data = new FormData();
-                            data.append("file", file);
-                            const res = await fetch("/api/admin/media", {
-                              method: "POST",
-                              body: data,
-                            });
-                            const result = await res.json();
-                            if (result.success && result.url) {
-                              setThemeConfig({ ...themeConfig, bannerImageUrl: result.url });
-                            }
-                          } catch (err) {
-                            console.error(err);
-                          } finally {
-                            setIsUploadingHero(false);
-                          }
+                    <div className="flex items-center gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingSlideIndex(null);
+                          setCropperTargetUrl(themeConfig.bannerImageUrl || "");
+                          setIsCropperOpen(true);
                         }}
-                      />
-                    </label>
+                        className="cursor-pointer text-[10px] font-bold text-purple-600 hover:text-purple-800 flex items-center gap-1"
+                      >
+                        <Crop className="w-3 h-3" />
+                        <span>Crop &amp; Resize</span>
+                      </button>
+
+                      <label className="cursor-pointer text-[10px] font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1">
+                        {isUploadingHero ? (
+                          <Loader2 className="w-3 h-3 animate-spin" />
+                        ) : (
+                          <Upload className="w-3 h-3" />
+                        )}
+                        <span>{isUploadingHero ? "Uploading..." : "Upload from PC"}</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            if (!file) return;
+                            setIsUploadingHero(true);
+                            try {
+                              const data = new FormData();
+                              data.append("file", file);
+                              const res = await fetch("/api/admin/media", {
+                                method: "POST",
+                                body: data,
+                              });
+                              const result = await res.json();
+                              if (result.success && result.url) {
+                                setThemeConfig({ ...themeConfig, bannerImageUrl: result.url });
+                              }
+                            } catch (err) {
+                              console.error(err);
+                            } finally {
+                              setIsUploadingHero(false);
+                            }
+                          }}
+                        />
+                      </label>
+                    </div>
                   </div>
                   <input
                     type="text"
@@ -1546,7 +1576,21 @@ export default function ThemesAdminPage() {
                             </div>
 
                             <div className="flex items-center gap-2">
-                              <label className="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 text-[11px] font-bold flex items-center gap-1 cursor-pointer">
+                              {slide.mediaType !== "video" && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setEditingSlideIndex(idx);
+                                    setCropperTargetUrl(slide.mediaUrl || "");
+                                    setIsCropperOpen(true);
+                                  }}
+                                  className="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-purple-700 hover:bg-purple-50 text-[11px] font-bold flex items-center gap-1 cursor-pointer shrink-0"
+                                >
+                                  <Crop className="w-3 h-3" />
+                                  <span>Crop &amp; Resize</span>
+                                </button>
+                              )}
+                              <label className="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 text-[11px] font-bold flex items-center gap-1 cursor-pointer shrink-0">
                                 {isUploading ? (
                                   <Loader2 className="w-3 h-3 animate-spin" />
                                 ) : (
@@ -3784,6 +3828,16 @@ export default function ThemesAdminPage() {
         onSuccess={() => {
           loadTheme();
         }}
+      />
+
+      {/* Hero Banner & Slides Image Studio Modal for Crop & Resize */}
+      <ImageCropResizeModal
+        isOpen={isCropperOpen}
+        initialImageUrl={cropperTargetUrl}
+        title="Hero Banner Studio · Crop & Resize"
+        defaultAspect="16:9"
+        onClose={() => setIsCropperOpen(false)}
+        onSave={handleCropperSave}
       />
     </div>
   );
