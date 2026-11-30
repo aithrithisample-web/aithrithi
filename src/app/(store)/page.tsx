@@ -393,13 +393,13 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
           </p>
         </div>
 
-        {/* Categories Showcase: Centered on desktop, fluid horizontal snap carousel on mobile */}
-        <div className="flex overflow-x-auto sm:overflow-visible no-scrollbar gap-3.5 sm:gap-5 md:gap-6 lg:gap-7 pb-2 px-1 snap-x touch-pan-x sm:flex-wrap sm:justify-center items-start pt-2">
+        {/* Categories Showcase: Strictly single row, centered on desktop, fluid horizontal snap carousel on mobile */}
+        <div className="flex overflow-x-auto sm:overflow-x-auto lg:overflow-x-visible no-scrollbar gap-3 sm:gap-4 md:gap-5 lg:gap-6 pb-2 px-1 snap-x touch-pan-x justify-start sm:justify-center items-start pt-2 flex-nowrap">
           {categoriesToDisplay.map((category) => (
             <Link
               key={category.slug}
               href={`/shop?category=${encodeURIComponent(category.slug)}`}
-              className="group flex flex-col items-center w-[135px] sm:w-[170px] md:w-[195px] lg:w-[215px] xl:w-[225px] flex-shrink-0 snap-center transition-transform duration-300 hover:-translate-y-1"
+              className="group flex flex-col items-center flex-1 min-w-[135px] sm:min-w-[155px] md:min-w-[175px] max-w-[230px] flex-shrink-0 sm:flex-shrink snap-center transition-transform duration-300 hover:-translate-y-1"
             >
               <div className="w-full aspect-[4/5] border border-[#E7E7E7] rounded-none p-1.5 sm:p-2 bg-white shadow-2xs group-hover:border-[#DEB660] group-hover:shadow-md transition-all duration-300 flex items-center justify-center overflow-hidden">
                 <img
@@ -408,7 +408,7 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
                   className="w-full h-full object-cover rounded-none group-hover:scale-105 transition-transform duration-500"
                 />
               </div>
-              <span className="mt-3 text-xs sm:text-[13px] font-sans font-medium uppercase tracking-[0.1em] text-[#191919] group-hover:text-[#DEB660] transition-colors text-center truncate w-full px-1">
+              <span className="mt-3.5 text-sm sm:text-[15px] md:text-[16px] font-sans font-semibold uppercase tracking-[0.12em] text-[#191919] group-hover:text-[#DEB660] transition-colors text-center w-full px-1 line-clamp-1">
                 {category.name}
               </span>
             </Link>
