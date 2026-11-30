@@ -1,40 +1,54 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { Printer, X, Download, ShieldCheck, Check, Building2, Mail, Phone, Receipt } from "lucide-react";
+import { useState, useEffect } from "react";
+import {
+  Printer,
+  X,
+  FileText,
+  CheckCircle2,
+  Building,
+  Calendar,
+  User,
+  ShoppingBag,
+  CreditCard,
+  Hash,
+  ArrowRight,
+  ShieldCheck,
+  Receipt,
+  Store,
+} from "lucide-react";
 
-export interface InvoiceOrder {
+interface OrderItem {
+  id: string;
+  title: string;
+  variantTitle?: string | null;
+  sku: string;
+  price: number;
+  quantity: number;
+}
+
+interface TaxInvoiceOrder {
   id: string;
   orderNumber: string;
-  createdAt: string | Date;
   customerName: string;
   customerEmail: string;
   customerPhone: string;
-  shippingAddressJson?: string;
-  billingAddressJson?: string;
+  shippingAddressJson: string;
+  billingAddressJson?: string | null;
+  paymentMethod: string;
+  paymentStatus: string;
+  status: string;
   subtotal: number;
   discount: number;
   shippingFee: number;
   total: number;
   couponCode?: string | null;
-  paymentMethod: string;
-  paymentStatus: string;
-  transactionId?: string | null;
-  shippingProvider?: string | null;
-  trackingNumber?: string | null;
-  items: Array<{
-    id: string;
-    title: string;
-    variantTitle?: string | null;
-    sku: string;
-    quantity: number;
-    price: number;
-    total: number;
-  }>;
+  createdAt: string | Date;
+  items: OrderItem[];
 }
 
 interface TaxInvoiceModalProps {
-  order: InvoiceOrder | null;
+  order: TaxInvoiceOrder;
   onClose: () => void;
 }
 
@@ -99,11 +113,13 @@ export default function TaxInvoiceModal({ order, onClose }: TaxInvoiceModalProps
   const companyCountry = storeSettings?.companyCountry || "India";
   const supportEmail = storeSettings?.supportEmail || "info@aithrithi.in";
   const supportPhone = storeSettings?.supportPhone || "+91 94965 90984";
-  const taxId = storeSettings?.taxId || "32AAACT9021M1Z5";
+
+  // Check if tax is enabled in store settings
+  const enableTax = Boolean(storeSettings?.enableTax === true);
+  const taxId = enableTax ? (storeSettings?.taxId || "") : "";
 
   // Financial calculations
   const taxableAmount = Math.max(0, order.subtotal - (order.discount || 0));
-  // 18% inclusive GST estimation for itemized tax reporting
   const taxRate = 0.18;
   const netBase = taxableAmount / (1 + taxRate);
   const totalTax = taxableAmount - netBase;
@@ -134,10 +150,10 @@ export default function TaxInvoiceModal({ order, onClose }: TaxInvoiceModalProps
               </div>
               <div>
                 <h3 className="text-base font-extrabold tracking-tight">
-                  Tax Invoice #{order.orderNumber}
+                  {enableTax ? `Tax Invoice #${order.orderNumber}` : `Invoice #${order.orderNumber}`}
                 </h3>
                 <p className="text-xs text-slate-300">
-                  GST-Compliant Document · Professional 4" Thermal & A4 Formats
+                  {enableTax ? "GST-Compliant Document" : "Official Retail Bill"} · Professional 4" Thermal & A4 Formats
                 </p>
               </div>
             </div>
@@ -212,11 +228,13 @@ export default function TaxInvoiceModal({ order, onClose }: TaxInvoiceModalProps
                   <p className="text-[10px] leading-tight">
                     {companyAddress}, {companyCity}, {companyState} - {companyPostalCode}
                   </p>
-                  <p className="text-[10px] font-bold">GSTIN: {taxId}</p>
+                  {enableTax && taxId && (
+                    <p className="text-[10px] font-bold">GSTIN: {taxId}</p>
+                  )}
                   <p className="text-[10px]">Helpline: {supportPhone} | {supportEmail}</p>
                   <div className="pt-1.5">
                     <span className="inline-block px-3 py-0.5 bg-black text-white text-[10px] font-extrabold uppercase tracking-widest">
-                      TAX INVOICE / CASH BILL
+                      {enableTax ? "TAX INVOICE / CASH BILL" : "RETAIL INVOICE / CASH BILL"}
                     </span>
                   </div>
                 </div>
@@ -301,10 +319,12 @@ export default function TaxInvoiceModal({ order, onClose }: TaxInvoiceModalProps
                     <span>Courier Shipping:</span>
                     <span className="font-mono">{order.shippingFee === 0 ? "FREE" : `₹${order.shippingFee}`}</span>
                   </div>
-                  <div className="flex justify-between text-[9px] text-slate-600 pt-0.5">
-                    <span>CGST (9%) + SGST (9%):</span>
-                    <span className="font-mono">₹{totalTax.toFixed(2)}</span>
-                  </div>
+                  {enableTax && (
+                    <div className="flex justify-between text-[9px] text-slate-600 pt-0.5">
+                      <span>CGST (9%) + SGST (9%):</span>
+                      <span className="font-mono">₹{totalTax.toFixed(2)}</span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Grand Total Block */}
@@ -341,7 +361,7 @@ export default function TaxInvoiceModal({ order, onClose }: TaxInvoiceModalProps
                       {brandName}
                     </span>
                     <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                      Tax Invoice / Commercial Bill of Supply
+                      {enableTax ? "Tax Invoice / Commercial Bill of Supply" : "Invoice / Retail Bill of Supply"}
                     </span>
                   </div>
 
@@ -366,9 +386,11 @@ export default function TaxInvoiceModal({ order, onClose }: TaxInvoiceModalProps
                     <p className="text-slate-600 leading-tight">
                       {companyAddress}, {companyCity}, {companyState} - {companyPostalCode}
                     </p>
-                    <p className="text-slate-600 font-mono text-[11px] pt-1">
-                      <strong>GSTIN:</strong> {taxId}
-                    </p>
+                    {enableTax && taxId && (
+                      <p className="text-slate-600 font-mono text-[11px] pt-1">
+                        <strong>GSTIN:</strong> {taxId}
+                      </p>
+                    )}
                   </div>
 
                   <div className="space-y-1 sm:text-right">
@@ -435,6 +457,12 @@ export default function TaxInvoiceModal({ order, onClose }: TaxInvoiceModalProps
                       <span>Shipping Fee:</span>
                       <span className="font-mono">{order.shippingFee === 0 ? "FREE" : `₹${order.shippingFee}`}</span>
                     </div>
+                    {enableTax && (
+                      <div className="flex justify-between text-slate-600 text-[11px]">
+                        <span>GST (CGST 9% + SGST 9%):</span>
+                        <span className="font-mono">₹{totalTax.toFixed(2)}</span>
+                      </div>
+                    )}
                     <div className="flex justify-between font-extrabold text-sm text-slate-900 pt-2 border-t border-slate-300">
                       <span>Grand Total:</span>
                       <span className="font-mono">₹{order.total.toLocaleString("en-IN", { minimumFractionDigits: 2 })}</span>
@@ -469,10 +497,10 @@ export default function TaxInvoiceModal({ order, onClose }: TaxInvoiceModalProps
             <div style={{ textAlign: "center", borderBottom: "1.5px dashed black", paddingBottom: "2mm", marginBottom: "2mm" }}>
               <div style={{ fontSize: "14px", fontWeight: "900", textTransform: "uppercase" }}>{brandName}</div>
               <div>{companyAddress}, {companyCity}</div>
-              <div>GSTIN: <strong>{taxId}</strong> | TEL: {supportPhone}</div>
+              <div>{enableTax && taxId ? `GSTIN: ${taxId} | ` : ""}TEL: {supportPhone}</div>
               <div style={{ marginTop: "1.5mm" }}>
                 <span style={{ border: "1px solid black", padding: "1px 6px", fontWeight: "900", textTransform: "uppercase", fontSize: "9px" }}>
-                  TAX INVOICE / CASH BILL
+                  {enableTax ? "TAX INVOICE / CASH BILL" : "RETAIL INVOICE / CASH BILL"}
                 </span>
               </div>
             </div>
@@ -533,10 +561,12 @@ export default function TaxInvoiceModal({ order, onClose }: TaxInvoiceModalProps
                 <span>Shipping:</span>
                 <span>{order.shippingFee === 0 ? "FREE" : `₹${order.shippingFee}`}</span>
               </div>
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: "8.5px" }}>
-                <span>GST (CGST 9% + SGST 9%):</span>
-                <span>₹{totalTax.toFixed(2)}</span>
-              </div>
+              {enableTax && (
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "8.5px" }}>
+                  <span>GST (CGST 9% + SGST 9%):</span>
+                  <span>₹{totalTax.toFixed(2)}</span>
+                </div>
+              )}
             </div>
 
             <div style={{ border: "2px solid black", padding: "1.5mm", display: "flex", justifyContent: "space-between", fontWeight: "900", fontSize: "12px", marginBottom: "2mm" }}>
@@ -565,9 +595,11 @@ export default function TaxInvoiceModal({ order, onClose }: TaxInvoiceModalProps
             <div style={{ display: "flex", justifyContent: "space-between", borderBottom: "2px solid #0f172a", paddingBottom: "4mm", marginBottom: "4mm" }}>
               <div>
                 <h1 style={{ fontSize: "20px", fontWeight: "900", margin: 0 }}>{brandName}</h1>
-                <p style={{ margin: 0, fontSize: "10px", color: "#64748b" }}>TAX INVOICE / BILL OF SUPPLY</p>
+                <p style={{ margin: 0, fontSize: "10px", color: "#64748b" }}>
+                  {enableTax ? "TAX INVOICE / BILL OF SUPPLY" : "RETAIL INVOICE / BILL OF SUPPLY"}
+                </p>
                 <p style={{ margin: "2mm 0 0", fontSize: "11px" }}>{companyAddress}, {companyCity}, {companyState} - {companyPostalCode}</p>
-                <p style={{ margin: 0, fontSize: "11px" }}>GSTIN: <strong>{taxId}</strong> | TEL: {supportPhone}</p>
+                <p style={{ margin: 0, fontSize: "11px" }}>{enableTax && taxId ? `GSTIN: ${taxId} | ` : ""}TEL: {supportPhone}</p>
               </div>
               <div style={{ textAlign: "right" }}>
                 <h2 style={{ fontSize: "16px", fontWeight: "900", margin: 0, fontFamily: "monospace" }}>INV-{order.orderNumber}</h2>
@@ -599,35 +631,46 @@ export default function TaxInvoiceModal({ order, onClose }: TaxInvoiceModalProps
               <tbody>
                 {order.items?.map((it, idx) => (
                   <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                    <td style={{ padding: "2mm" }}>{it.title}</td>
-                    <td style={{ padding: "2mm", fontFamily: "monospace" }}>{it.sku}</td>
+                    <td style={{ padding: "2mm" }}>
+                      <strong>{it.title}</strong>
+                      {it.variantTitle && <span style={{ color: "#64748b", marginLeft: "4px" }}>({it.variantTitle})</span>}
+                    </td>
+                    <td style={{ padding: "2mm", fontFamily: "monospace", color: "#64748b" }}>{it.sku}</td>
                     <td style={{ padding: "2mm", textAlign: "center" }}>{it.quantity}</td>
-                    <td style={{ padding: "2mm", textAlign: "right" }}>₹{it.price}</td>
-                    <td style={{ padding: "2mm", textAlign: "right", fontWeight: "bold" }}>₹{it.price * it.quantity}</td>
+                    <td style={{ padding: "2mm", textAlign: "right", fontFamily: "monospace" }}>₹{it.price.toLocaleString("en-IN")}</td>
+                    <td style={{ padding: "2mm", textAlign: "right", fontFamily: "monospace", fontWeight: "bold" }}>
+                      ₹{(it.price * it.quantity).toLocaleString("en-IN")}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
 
             <div style={{ display: "flex", justifyContent: "flex-end" }}>
-              <div style={{ width: "60mm", fontSize: "11px" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", padding: "1mm 0" }}>
+              <div style={{ width: "65mm", fontSize: "11px", borderTop: "1px solid #cbd5e1", paddingTop: "2mm" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "1mm" }}>
                   <span>Subtotal:</span>
-                  <span>₹{order.subtotal.toFixed(2)}</span>
+                  <span style={{ fontFamily: "monospace" }}>₹{order.subtotal.toFixed(2)}</span>
                 </div>
                 {order.discount > 0 && (
-                  <div style={{ display: "flex", justifyContent: "space-between", padding: "1mm 0", color: "#16a34a" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "1mm", color: "#059669" }}>
                     <span>Discount:</span>
-                    <span>-₹{order.discount.toFixed(2)}</span>
+                    <span style={{ fontFamily: "monospace" }}>-₹{order.discount.toFixed(2)}</span>
                   </div>
                 )}
-                <div style={{ display: "flex", justifyContent: "space-between", padding: "1mm 0" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "1mm" }}>
                   <span>Shipping:</span>
-                  <span>{order.shippingFee === 0 ? "FREE" : `₹${order.shippingFee}`}</span>
+                  <span style={{ fontFamily: "monospace" }}>{order.shippingFee === 0 ? "FREE" : `₹${order.shippingFee.toFixed(2)}`}</span>
                 </div>
-                <div style={{ display: "flex", justifyContent: "space-between", borderTop: "2px solid black", paddingTop: "2mm", fontWeight: "900", fontSize: "13px" }}>
-                  <span>TOTAL:</span>
-                  <span>₹{order.total.toFixed(2)}</span>
+                {enableTax && (
+                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "1mm", color: "#64748b" }}>
+                    <span>GST Breakdown:</span>
+                    <span style={{ fontFamily: "monospace" }}>₹{totalTax.toFixed(2)}</span>
+                  </div>
+                )}
+                <div style={{ display: "flex", justifyContent: "space-between", borderTop: "2px solid #0f172a", paddingTop: "2mm", fontWeight: "900", fontSize: "13px" }}>
+                  <span>Grand Total:</span>
+                  <span style={{ fontFamily: "monospace" }}>₹{order.total.toFixed(2)}</span>
                 </div>
               </div>
             </div>
@@ -635,7 +678,7 @@ export default function TaxInvoiceModal({ order, onClose }: TaxInvoiceModalProps
         )}
       </div>
 
-      {/* Global CSS for Clean Thermal & A4 Printing */}
+      {/* Global CSS for Precise Thermal Slip Printing */}
       <style jsx global>{`
         @media print {
           body * {
@@ -649,22 +692,14 @@ export default function TaxInvoiceModal({ order, onClose }: TaxInvoiceModalProps
             position: absolute !important;
             left: 0 !important;
             top: 0 !important;
-            width: 100% !important;
+            width: ${invoiceFormat === "THERMAL_4INCH" ? "100mm" : "210mm"} !important;
             margin: 0 !important;
             padding: 0 !important;
             background: white !important;
           }
-          .no-print {
-            display: none !important;
-          }
           @page {
             size: ${invoiceFormat === "THERMAL_4INCH" ? "100mm auto" : "A4 portrait"};
-            margin: 2mm;
-          }
-        }
-        @media screen {
-          .print-only {
-            display: none !important;
+            margin: ${invoiceFormat === "THERMAL_4INCH" ? "0mm" : "10mm"};
           }
         }
       `}</style>

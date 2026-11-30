@@ -296,7 +296,7 @@ export default function ProductPriceLabelModal({ product, onClose }: PriceLabelM
                     </span>
                   </div>
                   <span className="text-[8px] font-sans font-bold text-slate-600 uppercase">
-                    (INCL. OF ALL TAXES)
+                    NET PRICE
                   </span>
                 </div>
               </div>
@@ -438,7 +438,7 @@ export default function ProductPriceLabelModal({ product, onClose }: PriceLabelM
                 </strong>
               </div>
               <span style={{ fontSize: "6.5px", fontWeight: "bold" }}>
-                INCL. TAXES
+                NET PRICE
               </span>
             </div>
           </div>

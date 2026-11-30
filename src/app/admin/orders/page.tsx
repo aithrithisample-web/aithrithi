@@ -799,7 +799,7 @@ export default function OrdersAdminPage() {
                         <button
                           onClick={() => setShowInvoiceModal(ord)}
                           className="px-2.5 py-1 rounded-lg bg-blue-50 text-[#2563EB] hover:bg-blue-100 font-bold transition-colors inline-flex items-center gap-1 border border-blue-200/80 shadow-2xs"
-                          title="Generate Tax Invoice"
+                          title="Generate Invoice / Bill"
                         >
                           <Printer className="w-3 h-3 text-[#2563EB]" />
                           <span>Invoice</span>
@@ -1470,7 +1470,7 @@ export default function OrdersAdminPage() {
                 className="p-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#2563EB] font-bold text-xs border border-blue-200 transition-all flex items-center justify-center gap-2 shadow-2xs"
               >
                 <Printer className="w-4 h-4 text-[#2563EB]" />
-                View & Print Tax Invoice
+                View & Print Invoice / Bill
               </button>
             </div>
 

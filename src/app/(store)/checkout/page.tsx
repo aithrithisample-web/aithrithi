@@ -623,9 +623,6 @@ export default function StoreCheckoutPage() {
                 <span>Total Amount</span>
                 <span className="font-mono">₹{total.toLocaleString("en-IN")}</span>
               </div>
-              <p className="text-[10px] text-stone-400 tracking-wide text-right">
-                All applicable taxes included
-              </p>
             </div>
           </div>
 

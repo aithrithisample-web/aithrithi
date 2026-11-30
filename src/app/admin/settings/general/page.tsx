@@ -738,7 +738,7 @@ export default function GeneralSettingsAdminPage() {
                 className="w-full max-w-sm px-3.5 py-2 border border-amber-300 rounded-xl text-xs font-mono font-black text-amber-950 focus:outline-none focus:ring-2 focus:ring-amber-500/30 bg-white"
               />
               <span className="text-[11px] text-amber-800 block mt-1">
-                Printed prominently on official B2B/B2C Tax Invoices and courier consignment manifests.
+                Optional. GST and tax displays are disabled by default across the store. To enable and configure statutory tax reporting, visit Settings &gt; Taxes &amp; GST.
               </span>
             </div>
           </div>

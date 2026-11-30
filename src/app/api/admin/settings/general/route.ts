@@ -56,6 +56,7 @@ export async function GET() {
       settings: {
         ...themeSetting,
         heroSlides,
+        enableTax: Boolean(socialData.enableTax === true),
         instagramUrl: socialData.instagramUrl || "https://instagram.com/aithrithi.in",
         instagramHandle: socialData.instagramHandle || "@aithrithi.in",
         whatsappNumber: socialData.whatsappNumber || themeSetting.supportPhone || "+91 94965 90984",
@@ -126,6 +127,7 @@ export async function PUT(req: NextRequest) {
     }
     if (body?.maintenanceHeadline !== undefined) socialObj.maintenanceHeadline = body.maintenanceHeadline;
     if (body?.maintenanceMessage !== undefined) socialObj.maintenanceMessage = body.maintenanceMessage;
+    if (body?.enableTax !== undefined) socialObj.enableTax = Boolean(body.enableTax);
     const finalSocialLinksJson = JSON.stringify(socialObj);
 
     const updated = await prisma.storeThemeSetting.upsert({

@@ -388,7 +388,7 @@ export function ProductViewClient({
             </div>
           </div>
 
-          {/* Pricing & Tax Notice (Vedhika Format: Rs. XX,XXX.00) */}
+          {/* Pricing & Shipping Notice (Vedhika Format: Rs. XX,XXX.00) */}
           <div className="space-y-1.5 border-b border-[#F0F0F0] pb-5">
             <div className="flex items-baseline gap-3">
               <span className="text-2xl sm:text-3xl font-sans font-bold text-[#222222] tracking-tight">
@@ -401,7 +401,7 @@ export function ProductViewClient({
               )}
             </div>
             <p className="text-xs text-stone-500 font-sans tracking-wide">
-              Tax included. Shipping calculated at checkout.
+              Shipping calculated at checkout.
             </p>
           </div>
 

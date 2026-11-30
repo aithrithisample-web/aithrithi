@@ -17,7 +17,7 @@ export default async function TermsPage() {
 By placing an order on this storefront, you agree to these terms of service, payment settlement protocols, and standard fulfillment guidelines.
 
 ### 2. Pricing & Payments
-All prices are listed in Indian Rupees (₹) inclusive of GST. Orders placed via Cash on Delivery require verification via SMS or phone confirmation before dispatch.
+All prices are listed in Indian Rupees (₹). Orders placed via Cash on Delivery require verification via SMS or phone confirmation before dispatch.
 
 ### 3. Shipping & Transit
 Orders are dispatched within 24-48 business hours via integrated couriers (Delhivery, Shiprocket, or DTDC). Tracking numbers are provided automatically upon generation.

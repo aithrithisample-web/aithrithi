@@ -57,7 +57,8 @@ export default function ShippingLabelModal({ orders, onClose }: ShippingLabelMod
   const sellerState = storeSettings?.companyState || "Uttar Pradesh";
   const sellerPostalCode = storeSettings?.companyPostalCode || "201309";
   const sellerPhone = storeSettings?.supportPhone || "+91 94965 90984";
-  const sellerGstin = storeSettings?.taxId || "07AAACT9021M1Z4";
+  const enableTax = storeSettings?.enableTax === true;
+  const sellerGstin = enableTax ? (storeSettings?.taxId || "07AAACT9021M1Z4") : "";
 
   // Helper to parse address
   const parseAddress = (order: ShippingLabelOrder) => {
@@ -316,7 +317,7 @@ export default function ShippingLabelModal({ orders, onClose }: ShippingLabelMod
                       {brandName}
                     </strong>
                     <p>{sellerAddress}, {sellerCity}, {sellerState} - {sellerPostalCode}</p>
-                    <p>Contact: {sellerPhone} | GSTIN: {sellerGstin}</p>
+                    <p>Contact: {sellerPhone}{sellerGstin ? ` | GSTIN: ${sellerGstin}` : ""}</p>
                   </div>
 
                   {/* Package & Product Information */}
@@ -526,7 +527,7 @@ export default function ShippingLabelModal({ orders, onClose }: ShippingLabelMod
                 <span style={{ fontSize: "7px", fontWeight: "900", textTransform: "uppercase" }}>RETURN (SELLER):</span>
                 <strong style={{ display: "block", fontSize: "10px" }}>{brandName}</strong>
                 <div>{sellerAddress}, {sellerCity}, {sellerState} - {sellerPostalCode}</div>
-                <div>Helpline: {sellerPhone} | GSTIN: {sellerGstin}</div>
+                <div>Helpline: {sellerPhone}{sellerGstin ? ` | GSTIN: ${sellerGstin}` : ""}</div>
               </div>
 
               {/* Manifest */}
