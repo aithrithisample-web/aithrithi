@@ -5,8 +5,7 @@ import {
   Mail,
   Phone,
   Instagram,
-  Facebook,
-  Twitter,
+  Youtube,
   MessageCircle,
 } from "lucide-react";
 
@@ -121,28 +120,8 @@ export default function StoreFooter({ theme, customPages = [], categories = [] }
               </div>
             </div>
 
-            {/* Social Icons (Vedhika Style Border Icons) */}
+            {/* Social Icons — Instagram, YouTube, WhatsApp */}
             <div className="flex items-center gap-2 pt-2">
-              <a
-                href={customOverrides.facebookUrl || "https://facebook.com/aithrithi"}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-8 h-8 rounded-full border border-[#D9D9D9] flex items-center justify-center text-[#222222] hover:border-[#DEB660] hover:bg-[#DEB660] hover:text-white transition-all shadow-2xs"
-                title="Follow on Facebook"
-              >
-                <Facebook className="w-3.5 h-3.5" />
-              </a>
-
-              <a
-                href={customOverrides.twitterUrl || "https://twitter.com/aithrithi"}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-8 h-8 rounded-full border border-[#D9D9D9] flex items-center justify-center text-[#222222] hover:border-[#DEB660] hover:bg-[#DEB660] hover:text-white transition-all shadow-2xs"
-                title="Follow on Twitter"
-              >
-                <Twitter className="w-3.5 h-3.5" />
-              </a>
-
               <a
                 href={customOverrides.instagramUrl || "https://instagram.com/aithrithi.in"}
                 target="_blank"
@@ -151,6 +130,16 @@ export default function StoreFooter({ theme, customPages = [], categories = [] }
                 title="Follow on Instagram"
               >
                 <Instagram className="w-3.5 h-3.5" />
+              </a>
+
+              <a
+                href={customOverrides.youtubeUrl || "https://youtube.com/@aithrithi"}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-8 h-8 rounded-full border border-[#D9D9D9] flex items-center justify-center text-[#222222] hover:border-[#FF0000] hover:bg-[#FF0000] hover:text-white transition-all shadow-2xs"
+                title="Subscribe on YouTube"
+              >
+                <Youtube className="w-3.5 h-3.5" />
               </a>
 
               <a

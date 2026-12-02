@@ -2161,6 +2161,23 @@ export default function ThemesAdminPage() {
                   </div>
                 </div>
 
+                {/* 2.5 YOUTUBE CHANNEL LINK */}
+                <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2.5">
+                  <div>
+                    <h4 className="font-extrabold text-slate-900 text-xs">YouTube Channel Link (Footer Icon)</h4>
+                    <p className="text-[10.5px] text-slate-500">Shown next to Instagram and WhatsApp in the storefront footer</p>
+                  </div>
+                  <input
+                    type="text"
+                    value={customOverrides.youtubeUrl || "https://youtube.com/@aithrithi"}
+                    onChange={(e) =>
+                      setCustomOverrides({ ...customOverrides, youtubeUrl: e.target.value })
+                    }
+                    placeholder="https://youtube.com/@yourbrand"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs font-mono bg-white"
+                  />
+                </div>
+
                 {/* 3. CURATED INSTAGRAM LOOKBOOK POSTS MANAGER */}
                 <div className="space-y-3 pt-2">
                   <div className="flex items-center justify-between">
