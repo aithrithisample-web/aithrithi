@@ -81,12 +81,13 @@ export default function SettingsOverviewPage() {
       color: "bg-rose-50 text-rose-600 border-rose-200",
     },
     {
-      title: "Central Support & SLA",
-      desc: "Open live engineering tickets, WhatsApp support, and technical assistance from Technext Central.",
-      href: "/admin/support",
+      title: "WhatsApp Support",
+      desc: "Direct merchant and technical support via WhatsApp (+91 94965 90984).",
+      href: "https://wa.me/919496590984",
+      external: true,
       icon: LifeBuoy,
-      badge: "SLA Active",
-      color: "bg-teal-50 text-teal-600 border-teal-200",
+      badge: "WhatsApp",
+      color: "bg-emerald-50 text-emerald-600 border-emerald-200",
     },
     {
       title: "Email Automation & Notifications",
@@ -130,12 +131,10 @@ export default function SettingsOverviewPage() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {settingsSections.map((item) => {
           const Icon = item.icon;
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs hover:border-blue-400 hover:shadow-md transition flex flex-col justify-between group"
-            >
+          const cardClass =
+            "bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs hover:border-blue-400 hover:shadow-md transition flex flex-col justify-between group";
+          const cardContent = (
+            <>
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <div
@@ -159,9 +158,25 @@ export default function SettingsOverviewPage() {
               </div>
 
               <div className="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-blue-600 group-hover:translate-x-0.5 transition">
-                <span>Configure &rarr;</span>
+                <span>{item.external ? "Chat on WhatsApp →" : "Configure →"}</span>
                 <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-blue-600" />
               </div>
+            </>
+          );
+
+          return item.external ? (
+            <a
+              key={item.href}
+              href={item.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={cardClass}
+            >
+              {cardContent}
+            </a>
+          ) : (
+            <Link key={item.href} href={item.href} className={cardClass}>
+              {cardContent}
             </Link>
           );
         })}

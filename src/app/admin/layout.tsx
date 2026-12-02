@@ -15,13 +15,11 @@ import {
   Users,
   Building2,
   Tag,
-  TrendingUp,
   Globe2,
   PieChart,
   UploadCloud,
   Menu as MenuIcon,
   BookOpen,
-  Database,
   Palette,
   Store,
   Key,
@@ -56,6 +54,7 @@ import {
   Sparkles,
   MapPin,
   Image as ImageIcon,
+  MessageCircle,
 } from "lucide-react";
 import { useEffect, useState, useRef } from "react";
 import dynamic from "next/dynamic";
@@ -267,6 +266,7 @@ export default function StoreAdminLayout({
     href: string;
     icon: any;
     featureKey?: FeatureKey;
+    external?: boolean;
   }
 
   const menuSections: { group: string; items: MenuItem[] }[] = [
@@ -303,7 +303,6 @@ export default function StoreAdminLayout({
         { label: "Customers", href: "/admin/customers", icon: Users },
         { label: "Customer Segments", href: "/admin/customers/segments", icon: UserCheck },
         { label: "B2B Companies", href: "/admin/customers/companies", icon: Building2, featureKey: "b2bCommerce" },
-        { label: "Growth & Attribution", href: "/admin/growth", icon: TrendingUp, featureKey: "advancedSalesReports" },
         { label: "Analytics & Reports", href: "/admin/reports", icon: PieChart },
       ],
     },
@@ -312,7 +311,6 @@ export default function StoreAdminLayout({
       items: [
         { label: "Media Library", href: "/admin/media", icon: UploadCloud },
         { label: "Navigation Menus", href: "/admin/content/menus", icon: MenuIcon },
-        { label: "Metaobjects", href: "/admin/content/metaobjects", icon: Database },
         { label: "Themes & Editor", href: "/admin/themes", icon: Palette, featureKey: "themeCustomization" },
         { label: "Pages & Preferences", href: "/admin/pages", icon: FileText, featureKey: "customPages" },
       ],
@@ -340,7 +338,7 @@ export default function StoreAdminLayout({
         { label: "Shipping & Delivery", href: "/admin/settings/shipping", icon: Truck },
         { label: "Regional Shipping Charges", href: "/admin/shipping-charges", icon: MapPin },
         { label: "Taxes & GST", href: "/admin/settings/taxes", icon: Receipt },
-        { label: "Central Support", href: "/admin/support", icon: LifeBuoy },
+        { label: "WhatsApp Support", href: "https://wa.me/919496590984", icon: MessageCircle, external: true },
         { label: "Email Automation", href: "/admin/settings/notifications", icon: Mail },
         { label: "Other Settings", href: "/admin/settings/other", icon: Sliders },
       ],
@@ -391,6 +389,28 @@ export default function StoreAdminLayout({
               ) : (
                 filteredSearchItems.map((item) => {
                   const Icon = item.icon;
+                  if (item.external) {
+                    return (
+                      <a
+                        key={item.href}
+                        href={item.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => setSearchModalOpen(false)}
+                        className="flex items-center justify-between p-3 rounded-xl hover:bg-emerald-50/80 hover:text-emerald-700 transition group"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="w-7 h-7 rounded-lg bg-emerald-100 flex items-center justify-center text-emerald-600">
+                            <Icon className="w-4 h-4" />
+                          </div>
+                          <span className="font-bold text-slate-900 group-hover:text-emerald-700">
+                            {item.label}
+                          </span>
+                        </div>
+                        <ExternalLink className="w-4 h-4 text-slate-400 group-hover:text-emerald-600" />
+                      </a>
+                    );
+                  }
                   return (
                     <Link
                       key={item.href}
@@ -682,15 +702,17 @@ export default function StoreAdminLayout({
             </button>
           )}
 
-          {/* Central Support Pill */}
-          <Link
-            href="/admin/support"
-            className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200 font-semibold text-[11px] hover:bg-blue-100 transition"
-            title="Technext Central Support"
+          {/* WhatsApp Support Button */}
+          <a
+            href="https://wa.me/919496590984"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold text-[11px] hover:bg-emerald-100 transition"
+            title="WhatsApp Support (+91 94965 90984)"
           >
-            <LifeBuoy className="w-3.5 h-3.5 text-blue-600" />
+            <MessageCircle className="w-3.5 h-3.5 text-emerald-600" />
             <span>Support</span>
-          </Link>
+          </a>
 
           {/* Store Live Pill */}
           <Link
@@ -765,6 +787,24 @@ export default function StoreAdminLayout({
                     item.featureKey &&
                     permissionsData?.featureMatrix?.[item.featureKey]?.allowed === false
                   );
+
+                  if (item.external) {
+                    return (
+                      <a
+                        key={item.href}
+                        href={item.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-all text-emerald-700 hover:bg-emerald-50"
+                      >
+                        <div className="flex items-center gap-2.5 truncate">
+                          <Icon className="w-4 h-4 flex-shrink-0 text-emerald-600" />
+                          <span className="truncate">{item.label}</span>
+                        </div>
+                        <ExternalLink className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0" />
+                      </a>
+                    );
+                  }
 
                   return (
                     <Link
@@ -864,14 +904,16 @@ export default function StoreAdminLayout({
                     <span>Live Store</span>
                   </Link>
 
-                  <Link
-                    href="/admin/support"
+                  <a
+                    href="https://wa.me/919496590984"
+                    target="_blank"
+                    rel="noopener noreferrer"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="p-2.5 rounded-xl bg-blue-50 text-blue-800 border border-blue-200 font-bold flex items-center justify-center gap-1.5 shadow-2xs"
+                    className="p-2.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold flex items-center justify-center gap-1.5 shadow-2xs"
                   >
-                    <LifeBuoy className="w-3.5 h-3.5 text-blue-600" />
+                    <MessageCircle className="w-3.5 h-3.5 text-emerald-600" />
                     <span>Support</span>
-                  </Link>
+                  </a>
                 </div>
 
                 {/* Mobile Plan Banner */}
@@ -911,6 +953,25 @@ export default function StoreAdminLayout({
                         item.featureKey &&
                         permissionsData?.featureMatrix?.[item.featureKey]?.allowed === false
                       );
+
+                      if (item.external) {
+                        return (
+                          <a
+                            key={item.href}
+                            href={item.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={() => setMobileMenuOpen(false)}
+                            className="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-all min-h-[42px] text-emerald-700 hover:bg-emerald-50"
+                          >
+                            <div className="flex items-center gap-2.5">
+                              <Icon className="w-4 h-4 flex-shrink-0 text-emerald-600" />
+                              <span>{item.label}</span>
+                            </div>
+                            <ExternalLink className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0" />
+                          </a>
+                        );
+                      }
 
                       return (
                         <Link

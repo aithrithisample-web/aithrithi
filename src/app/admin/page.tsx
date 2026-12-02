@@ -95,11 +95,12 @@ export default function StoreDashboardPage() {
     },
     {
       id: "support",
-      title: "Technext Central Merchant Support",
-      desc: "Direct SLA ticket hotline and developer assistance from central command.",
+      title: "WhatsApp Merchant Support",
+      desc: "Direct assistance and technical support via WhatsApp (+91 94965 90984).",
       done: true,
-      href: "/admin/support",
-      btnText: "Open Support",
+      href: "https://wa.me/919496590984",
+      external: true,
+      btnText: "WhatsApp Support",
     },
     {
       id: "license",
@@ -273,16 +274,31 @@ export default function StoreDashboardPage() {
                   </div>
                 </div>
 
-                <Link
-                  href={t.href}
-                  className={`text-[11px] font-bold px-3 py-1.5 rounded-xl transition flex-shrink-0 whitespace-nowrap ${
-                    t.done
-                      ? "text-slate-600 bg-white border border-slate-200 hover:bg-slate-100"
-                      : "text-white bg-[#0A192F] hover:bg-[#1E293B]"
-                  }`}
-                >
-                  {t.btnText}
-                </Link>
+                {t.external ? (
+                  <a
+                    href={t.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`text-[11px] font-bold px-3 py-1.5 rounded-xl transition flex-shrink-0 whitespace-nowrap ${
+                      t.done
+                        ? "text-emerald-700 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100"
+                        : "text-white bg-[#0A192F] hover:bg-[#1E293B]"
+                    }`}
+                  >
+                    {t.btnText}
+                  </a>
+                ) : (
+                  <Link
+                    href={t.href}
+                    className={`text-[11px] font-bold px-3 py-1.5 rounded-xl transition flex-shrink-0 whitespace-nowrap ${
+                      t.done
+                        ? "text-slate-600 bg-white border border-slate-200 hover:bg-slate-100"
+                        : "text-white bg-[#0A192F] hover:bg-[#1E293B]"
+                    }`}
+                  >
+                    {t.btnText}
+                  </Link>
+                )}
               </div>
             ))}
           </div>

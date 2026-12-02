@@ -18,15 +18,7 @@ import {
   Filter,
   Download,
   Calendar,
-  Building2,
 } from "lucide-react";
-
-interface LocationStock {
-  locationId: string;
-  name: string;
-  city: string;
-  stock: number;
-}
 
 export default function InventoryAdminPage() {
   const [activeTab, setActiveTab] = useState<"levels" | "transfers" | "purchase_orders" | "logs">("levels");
@@ -41,69 +33,40 @@ export default function InventoryAdminPage() {
   const [changeAmount, setChangeAmount] = useState("10");
   const [reason, setReason] = useState("RESTOCK");
   const [notes, setNotes] = useState("");
-  const [selectedLocation, setSelectedLocation] = useState("LOC-DELHI");
-
-  // Multi-Locations
-  const locations = [
-    { id: "LOC-DELHI", name: "Delhi Central Hub", city: "New Delhi", isPrimary: true },
-    { id: "LOC-MUMBAI", name: "Mumbai Fulfillment Depot", city: "Bhiwandi, MH", isPrimary: false },
-    { id: "LOC-BLR", name: "Bangalore Logistics Station", city: "Bengaluru, KA", isPrimary: false },
-  ];
 
   // Stock Transfers State
-  const [transfers, setTransfers] = useState([
-    {
-      id: "TRF-8091",
-      productName: "Classic Aviator Sunglasses",
-      sku: "AVRO-GLS-01",
-      quantity: 50,
-      fromLocation: "Delhi Central Hub",
-      toLocation: "Mumbai Fulfillment Depot",
-      status: "IN_TRANSIT",
-      date: "2026-11-04",
-      trackingRef: "SR-TRF-9092",
-    },
-    {
-      id: "TRF-8090",
-      productName: "Premium Cotton Oxford Shirt",
-      sku: "AVRO-SHT-02",
-      quantity: 120,
-      fromLocation: "Delhi Central Hub",
-      toLocation: "Bangalore Logistics Station",
-      status: "RECEIVED",
-      date: "2026-11-01",
-      trackingRef: "DELH-88219",
-    },
-  ]);
+  const [transfers, setTransfers] = useState<
+    Array<{
+      id: string;
+      productName: string;
+      sku: string;
+      quantity: number;
+      fromLocation: string;
+      toLocation: string;
+      status: string;
+      date: string;
+      trackingRef: string;
+    }>
+  >([]);
   const [showNewTransferModal, setShowNewTransferModal] = useState(false);
   const [newTransferSku, setNewTransferSku] = useState("");
   const [newTransferQty, setNewTransferQty] = useState(25);
-  const [newTransferFrom, setNewTransferFrom] = useState("LOC-DELHI");
-  const [newTransferTo, setNewTransferTo] = useState("LOC-MUMBAI");
+  const [newTransferFrom, setNewTransferFrom] = useState("");
+  const [newTransferTo, setNewTransferTo] = useState("");
 
   // Purchase Orders State
-  const [purchaseOrders, setPurchaseOrders] = useState([
-    {
-      id: "PO-2026-041",
-      vendor: "Apex Garment Mills Ltd",
-      itemsCount: 4,
-      totalUnits: 500,
-      totalCost: "₹2,45,000",
-      status: "ORDERED",
-      expectedArrival: "2026-11-12",
-      receivingLocation: "Delhi Central Hub",
-    },
-    {
-      id: "PO-2026-039",
-      vendor: "OptiCraft Precision Lenses",
-      itemsCount: 2,
-      totalUnits: 300,
-      totalCost: "₹1,80,000",
-      status: "RECEIVED",
-      expectedArrival: "2026-11-03",
-      receivingLocation: "Delhi Central Hub",
-    },
-  ]);
+  const [purchaseOrders, setPurchaseOrders] = useState<
+    Array<{
+      id: string;
+      vendor: string;
+      itemsCount: number;
+      totalUnits: number;
+      totalCost: string;
+      status: string;
+      expectedArrival: string;
+      receivingLocation: string;
+    }>
+  >([]);
   const [showNewPoModal, setShowNewPoModal] = useState(false);
   const [newPoVendor, setNewPoVendor] = useState("");
   const [newPoUnits, setNewPoUnits] = useState(200);
@@ -144,7 +107,7 @@ export default function InventoryAdminPage() {
           productId: selectedProduct.id,
           changeAmount,
           reason,
-          notes: `${notes} [Location: ${selectedLocation}]`,
+          notes,
         }),
       });
       showToast(`Stock updated for ${selectedProduct.title}`);
@@ -160,8 +123,8 @@ export default function InventoryAdminPage() {
 
   const handleCreateTransfer = (e: React.FormEvent) => {
     e.preventDefault();
-    const fromLoc = locations.find((l) => l.id === newTransferFrom)?.name || "Delhi Central Hub";
-    const toLoc = locations.find((l) => l.id === newTransferTo)?.name || "Mumbai Depot";
+    const fromLoc = newTransferFrom.trim() || "Primary Stock";
+    const toLoc = newTransferTo.trim() || "Secondary Stock";
 
     const trf = {
       id: `TRF-${Math.floor(1000 + Math.random() * 9000)}`,
@@ -192,7 +155,7 @@ export default function InventoryAdminPage() {
       totalCost: newPoCost,
       status: "ORDERED",
       expectedArrival: new Date(Date.now() + 7 * 86400000).toISOString().split("T")[0],
-      receivingLocation: "Delhi Central Hub",
+      receivingLocation: "Main Inventory",
     };
 
     setPurchaseOrders([newPo, ...purchaseOrders]);
@@ -251,36 +214,6 @@ export default function InventoryAdminPage() {
             <span>Create Purchase Order</span>
           </button>
         </div>
-      </div>
-
-      {/* Warehouse Locations Summary Pill Ribbon */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-        {locations.map((loc) => (
-          <div
-            key={loc.id}
-            className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs flex items-center justify-between"
-          >
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
-                <Building2 className="w-4 h-4" />
-              </div>
-              <div>
-                <h4 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                  <span>{loc.name}</span>
-                  {loc.isPrimary && (
-                    <span className="text-[9px] bg-blue-100 text-blue-700 font-extrabold px-1.5 py-0.2 rounded">
-                      PRIMARY
-                    </span>
-                  )}
-                </h4>
-                <p className="text-[11px] text-slate-400 mt-0.5">{loc.city}</p>
-              </div>
-            </div>
-            <div className="text-right">
-              <span className="text-xs font-black text-emerald-600">Active</span>
-            </div>
-          </div>
-        ))}
       </div>
 
       {/* Tabs */}
@@ -361,7 +294,6 @@ export default function InventoryAdminPage() {
                     <th className="py-3 px-4">Product Name</th>
                     <th className="py-3 px-4">Master SKU</th>
                     <th className="py-3 px-4">Total Available</th>
-                    <th className="py-3 px-4">Stock Breakdown by Hub</th>
                     <th className="py-3 px-4">Status</th>
                     <th className="py-3 px-4 text-right">Adjustment</th>
                   </tr>
@@ -370,9 +302,6 @@ export default function InventoryAdminPage() {
                   {filteredProducts.map((p) => {
                     const isOut = p.stockQuantity === 0;
                     const isLow = p.stockQuantity <= 10;
-                    const delhiStock = Math.round(p.stockQuantity * 0.6);
-                    const mumStock = Math.round(p.stockQuantity * 0.25);
-                    const blrStock = p.stockQuantity - delhiStock - mumStock;
 
                     return (
                       <tr key={p.id} className="hover:bg-slate-50">
@@ -389,19 +318,6 @@ export default function InventoryAdminPage() {
                           <strong className="text-sm font-black text-slate-900">
                             {p.stockQuantity} units
                           </strong>
-                        </td>
-                        <td className="py-3 px-4">
-                          <div className="flex items-center gap-1.5 text-[10px]">
-                            <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold">
-                              DEL: {delhiStock}
-                            </span>
-                            <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold">
-                              BOM: {mumStock}
-                            </span>
-                            <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold">
-                              BLR: {blrStock}
-                            </span>
-                          </div>
                         </td>
                         <td className="py-3 px-4">
                           {isOut ? (
@@ -626,21 +542,6 @@ export default function InventoryAdminPage() {
 
             <form onSubmit={handleAdjustStock} className="space-y-3.5 text-xs">
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Target Warehouse Location</label>
-                <select
-                  value={selectedLocation}
-                  onChange={(e) => setSelectedLocation(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 font-medium bg-white focus:ring-2 focus:ring-blue-500"
-                >
-                  {locations.map((loc) => (
-                    <option key={loc.id} value={loc.id}>
-                      {loc.name} ({loc.city})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
                 <label className="block font-bold text-slate-700 mb-1">
                   Quantity Adjustment (positive to add, negative to deduct)
                 </label>
@@ -718,28 +619,24 @@ export default function InventoryAdminPage() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">From Origin Hub</label>
-                  <select
+                  <label className="block font-bold text-slate-700 mb-1">From Origin</label>
+                  <input
+                    type="text"
+                    placeholder="Origin location"
                     value={newTransferFrom}
                     onChange={(e) => setNewTransferFrom(e.target.value)}
                     className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"
-                  >
-                    {locations.map((l) => (
-                      <option key={l.id} value={l.id}>{l.name}</option>
-                    ))}
-                  </select>
+                  />
                 </div>
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">To Destination Hub</label>
-                  <select
+                  <label className="block font-bold text-slate-700 mb-1">To Destination</label>
+                  <input
+                    type="text"
+                    placeholder="Destination location"
                     value={newTransferTo}
                     onChange={(e) => setNewTransferTo(e.target.value)}
                     className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"
-                  >
-                    {locations.map((l) => (
-                      <option key={l.id} value={l.id}>{l.name}</option>
-                    ))}
-                  </select>
+                  />
                 </div>
               </div>
               <div>
