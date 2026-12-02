@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { invalidateStorefrontCaches } from "@/lib/theme-cache";
 
 export async function GET() {
   try {
@@ -39,6 +40,7 @@ export async function POST(req: NextRequest) {
         sortOrder: sortOrder !== undefined ? parseInt(sortOrder) || 0 : 0,
       },
     });
+    invalidateStorefrontCaches();
 
     return NextResponse.json({ success: true, category });
   } catch (err: any) {
@@ -59,6 +61,7 @@ export async function DELETE(req: NextRequest) {
     });
 
     await prisma.category.delete({ where: { id } });
+    invalidateStorefrontCaches();
     return NextResponse.json({ success: true, message: "Category deleted" });
   } catch (err: any) {
     return NextResponse.json({ success: false, error: err.message }, { status: 500 });
@@ -96,6 +99,7 @@ export async function PUT(req: NextRequest) {
       where: { id },
       data: updateData,
     });
+    invalidateStorefrontCaches();
     return NextResponse.json({ success: true, category });
   } catch (err: any) {
     return NextResponse.json({ success: false, error: err.message }, { status: 500 });

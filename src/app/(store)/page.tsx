@@ -21,8 +21,29 @@ import {
 import { AVRO_THEMES, AvroThemeDefinition, resolveStoreTheme } from "@/lib/themes-registry";
 import { ProductCard } from "@/components/product-card";
 import { HeroBannerSlider, HeroBannerSlide } from "@/components/hero-banner-slider";
-import { getCachedStoreTheme } from "@/lib/theme-cache";
+import {
+  getCachedCategories,
+  getCachedStoreSettingsMap,
+  getCachedStoreTheme,
+} from "@/lib/theme-cache";
 import { getStorePermissions } from "@/lib/permissions";
+
+const HOMEPAGE_PRODUCT_SELECT = {
+  id: true,
+  title: true,
+  slug: true,
+  regularPrice: true,
+  salePrice: true,
+  stockQuantity: true,
+  featured: true,
+  createdAt: true,
+  images: {
+    take: 2,
+    orderBy: { sortOrder: "asc" as const },
+    select: { url: true, altText: true },
+  },
+  category: { select: { name: true, slug: true } },
+};
 
 function renderTrustIcon(icon: string) {
   switch (icon) {
@@ -60,12 +81,35 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
       : undefined
   );
 
-  let dbTheme: any = null;
-  try {
-    dbTheme = await getCachedStoreTheme();
-  } catch (e) {
-    // Database unseeded or unreachable
-  }
+  const [
+    dbTheme,
+    permissions,
+    settingsMap,
+    dbCategories,
+    dbFeaturedProducts,
+    dbProducts,
+  ] = await Promise.all([
+    getCachedStoreTheme().catch(() => null),
+    getStorePermissions().catch(() => null),
+    getCachedStoreSettingsMap(["ads_banners_json", "bestseller_product_ids"]).catch(() => ({} as Record<string, string | null>)),
+    getCachedCategories().catch(() => []),
+    prisma.product
+      .findMany({
+        where: { status: "PUBLISHED", featured: true },
+        select: HOMEPAGE_PRODUCT_SELECT,
+        take: 8,
+        orderBy: { createdAt: "desc" },
+      })
+      .catch(() => []),
+    prisma.product
+      .findMany({
+        where: { status: "PUBLISHED" },
+        select: HOMEPAGE_PRODUCT_SELECT,
+        take: 12,
+        orderBy: { createdAt: "desc" },
+      })
+      .catch(() => []),
+  ]);
 
   // Find theme definition matching query param OR db setting (supports both presets and custom merchant themes)
   const activeCode = themeParam || dbTheme?.activeTheme || "AITHRITHI_PRO_COUTURE";
@@ -84,11 +128,9 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
   // Active Ad Banners from Admin Panel (eynretail-style dynamic ads)
   let activeAds: any[] = [];
   try {
-    const adsSetting = await prisma.storeSetting.findUnique({
-      where: { key: "ads_banners_json" },
-    });
-    if (adsSetting?.value) {
-      const parsedAds = JSON.parse(adsSetting.value);
+    const adsVal = settingsMap["ads_banners_json"];
+    if (adsVal) {
+      const parsedAds = JSON.parse(adsVal);
       if (Array.isArray(parsedAds)) {
         activeAds = parsedAds.filter((ad: any) => ad.isActive !== false);
       }
@@ -140,67 +182,7 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
   const subheadline = dbTheme?.bannerSubheadline && !themeParam ? dbTheme.bannerSubheadline : themeDef.hero.subheadline;
   const heroImage = dbTheme?.bannerImageUrl && !themeParam ? dbTheme.bannerImageUrl : themeDef.hero.imageUrl;
 
-  const permissions = await getStorePermissions();
-  const allowReviews = permissions.check("productReviews").allowed;
-
-  let dbCategories: any[] = [];
-  try {
-    dbCategories = await prisma.category.findMany({
-      include: {
-        _count: { select: { products: true } },
-      },
-      orderBy: { sortOrder: "asc" },
-    });
-  } catch (e) {
-    // Database unseeded or unreachable
-  }
-
-  let dbFeaturedProducts: any[] = [];
-  try {
-    dbFeaturedProducts = await prisma.product.findMany({
-      where: {
-        status: "PUBLISHED",
-        featured: true,
-      },
-      include: {
-        images: { orderBy: { sortOrder: "asc" } },
-        variants: true,
-        category: true,
-        reviews: allowReviews
-          ? {
-              where: { isApproved: true },
-              select: { rating: true },
-            }
-          : false,
-      },
-      take: 8,
-      orderBy: { createdAt: "desc" },
-    });
-  } catch (e) {
-    // Database unseeded or unreachable
-  }
-
-  let dbProducts: any[] = [];
-  try {
-    dbProducts = await prisma.product.findMany({
-      where: { status: "PUBLISHED" },
-      include: {
-        images: { orderBy: { sortOrder: "asc" } },
-        variants: true,
-        category: true,
-        reviews: allowReviews
-          ? {
-              where: { isApproved: true },
-              select: { rating: true },
-            }
-          : false,
-      },
-      take: 12,
-      orderBy: { createdAt: "desc" },
-    });
-  } catch (e) {
-    // Database unseeded or unreachable
-  }
+  const allowReviews = permissions ? permissions.check("productReviews").allowed : false;
 
   // Curated Featured Products: Prioritize marked featured products, else recent products
   const featuredProductsToDisplay =
@@ -211,11 +193,9 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
   // Fetch Best Seller product IDs configured in Admin Panel
   let bestSellerIds: string[] = [];
   try {
-    const bsSetting = await prisma.storeSetting.findUnique({
-      where: { key: "bestseller_product_ids" },
-    });
-    if (bsSetting?.value) {
-      const parsed = JSON.parse(bsSetting.value);
+    const bsVal = settingsMap["bestseller_product_ids"];
+    if (bsVal) {
+      const parsed = JSON.parse(bsVal);
       if (Array.isArray(parsed)) bestSellerIds = parsed;
     }
   } catch (e) {}
@@ -407,7 +387,8 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
                 <img
                   src={category.imageUrl}
                   alt={category.name}
-                  className="w-full h-full object-cover rounded-none group-hover:scale-105 transition-transform duration-500"
+                  decoding="async"
+                  className="w-full h-full object-cover rounded-none transform-gpu group-hover:scale-105 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
                 />
               </div>
               <span className="mt-3.5 text-sm sm:text-[15px] md:text-[16px] font-sans font-semibold uppercase tracking-[0.12em] text-[#191919] group-hover:text-[#DEB660] transition-colors text-center w-full px-1 line-clamp-1">
@@ -439,7 +420,9 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
                   <img
                     src={ad.imageUrl}
                     alt={hasBannerTitle ? ad.title : "Promotional Banner"}
-                    className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                    loading="lazy"
+                    decoding="async"
+                    className="absolute inset-0 w-full h-full object-cover transform-gpu transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"
                   />
                   <div
                     className={`absolute inset-0 transition-colors duration-300 ${
@@ -548,10 +531,12 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
       {/* =====================================================
           MID-PAGE EDITORIAL BANNER — Professional & Minimal (Poppins Font)
           ===================================================== */}
-      <section className="w-full relative overflow-hidden min-h-[360px] sm:min-h-[440px] flex items-center justify-center my-12 sm:my-20">
+      <section className="avro-section-defer w-full relative overflow-hidden min-h-[360px] sm:min-h-[440px] flex items-center justify-center my-12 sm:my-20">
         <img
           src="https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=2400&q=95"
           alt="Aithrithi Lite Editorial"
+          loading="lazy"
+          decoding="async"
           className="absolute inset-0 w-full h-full object-cover object-center"
         />
         <div className="absolute inset-0 bg-black/25 pointer-events-none" />
@@ -581,7 +566,7 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
           5. BEST SELLER PRODUCTS (Clean Minimal Header — Synced with Admin Panel)
           ===================================================== */}
       {bestSellerProducts.length > 0 && (
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 mt-12 sm:mt-16 pt-8 sm:pt-10 border-t border-[#E7E7E7]">
+        <section className="avro-section-defer max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 mt-12 sm:mt-16 pt-8 sm:pt-10 border-t border-[#E7E7E7]">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
             <div>
               <h2 className="text-2xl sm:text-3xl font-sans font-medium tracking-tight text-[#191919]">
@@ -618,7 +603,7 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
       {/* =====================================================
           6. CALLOUT BANNER — full-width CTA strip (Vedhika Palette)
           ===================================================== */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 sm:mt-16 mb-12">
+      <section className="avro-section-defer max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 sm:mt-16 mb-12">
         <div
           className="p-6 sm:p-12 relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-xl border border-[#DEB660]/40"
           style={{

@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
+import dynamicImport from "next/dynamic";
 import {
   Layers,
   Plus,
@@ -35,8 +36,14 @@ import {
   Crop,
   Zap,
 } from "lucide-react";
-import ImageCropResizeModal from "@/components/admin/image-crop-resize-modal";
-import ProductPriceLabelModal from "@/components/admin/product-price-label-modal";
+const ImageCropResizeModal = dynamicImport(
+  () => import("@/components/admin/image-crop-resize-modal"),
+  { ssr: false }
+);
+const ProductPriceLabelModal = dynamicImport(
+  () => import("@/components/admin/product-price-label-modal"),
+  { ssr: false }
+);
 
 export const dynamic = "force-dynamic";
 
@@ -131,9 +138,9 @@ export default function ProductsAdminPage() {
     setTimeout(() => setToast(null), 4500);
   };
 
-  const loadProducts = () => {
+  const loadProducts = (signal?: AbortSignal) => {
     setLoading(true);
-    fetch(`/api/admin/products?search=${encodeURIComponent(search)}`)
+    fetch(`/api/admin/products?search=${encodeURIComponent(search)}`, { signal })
       .then((res) => res.json())
       .then((data) => {
         if (data.success) {
@@ -147,12 +154,26 @@ export default function ProductsAdminPage() {
           }
         }
       })
-      .catch((e) => showToast("error", "Failed to load products: " + e.message))
-      .finally(() => setLoading(false));
+      .catch((e) => {
+        if (e?.name !== "AbortError") {
+          showToast("error", "Failed to load products: " + e.message);
+        }
+      })
+      .finally(() => {
+        if (!signal?.aborted) setLoading(false);
+      });
   };
 
   useEffect(() => {
-    loadProducts();
+    const controller = new AbortController();
+    const delay = search.trim() ? 300 : 0;
+    const timer = setTimeout(() => {
+      loadProducts(controller.signal);
+    }, delay);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [search]);
 
   // Open Create Modal
@@ -2136,14 +2157,16 @@ export default function ProductsAdminPage() {
       )}
 
       {/* Product Image Studio Modal for Crop & Resize */}
-      <ImageCropResizeModal
-        isOpen={isCropperOpen}
-        initialImageUrl={cropperTargetUrl}
-        title="Product Image Studio · Crop & Resize"
-        defaultAspect="1:1"
-        onClose={() => setIsCropperOpen(false)}
-        onSave={handleCropperSave}
-      />
+      {isCropperOpen && (
+        <ImageCropResizeModal
+          isOpen={isCropperOpen}
+          initialImageUrl={cropperTargetUrl}
+          title="Product Image Studio · Crop & Resize"
+          defaultAspect="1:1"
+          onClose={() => setIsCropperOpen(false)}
+          onSave={handleCropperSave}
+        />
+      )}
     </div>
   );
 }

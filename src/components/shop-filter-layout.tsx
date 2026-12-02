@@ -188,7 +188,7 @@ export function ShopFilterLayout({
     }
 
     return result;
-  }, [initialProducts, selectedCategory, selectedSort, selectedSizes, selectedColors, priceRange]);
+  }, [initialProducts, categories, selectedCategory, selectedSort, selectedSizes, selectedColors, priceRange]);
 
   const toggleSize = (size: string) => {
     setSelectedSizes((prev) =>

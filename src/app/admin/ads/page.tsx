@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
+import dynamic from "next/dynamic";
 import {
   Image as ImageIcon,
   Plus,
@@ -20,7 +21,10 @@ import {
   Loader2,
   Sliders,
 } from "lucide-react";
-import ImageCropResizeModal from "@/components/admin/image-crop-resize-modal";
+const ImageCropResizeModal = dynamic(
+  () => import("@/components/admin/image-crop-resize-modal"),
+  { ssr: false }
+);
 
 interface AdBanner {
   id: string;
@@ -644,14 +648,16 @@ export default function AdsAdminPage() {
       )}
 
       {/* Global Image Studio Modal for Cropping and Resizing */}
-      <ImageCropResizeModal
-        isOpen={isCropperOpen}
-        initialImageUrl={cropperTargetUrl}
-        title="Ad Banner Studio · Crop & Resize"
-        defaultAspect="16:9"
-        onClose={() => setIsCropperOpen(false)}
-        onSave={handleCropperSave}
-      />
+      {isCropperOpen && (
+        <ImageCropResizeModal
+          isOpen={isCropperOpen}
+          initialImageUrl={cropperTargetUrl}
+          title="Ad Banner Studio · Crop & Resize"
+          defaultAspect="16:9"
+          onClose={() => setIsCropperOpen(false)}
+          onSave={handleCropperSave}
+        />
+      )}
     </div>
   );
 }

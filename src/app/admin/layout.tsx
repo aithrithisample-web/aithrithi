@@ -58,8 +58,13 @@ import {
   Image as ImageIcon,
 } from "lucide-react";
 import { useEffect, useState, useRef } from "react";
+import dynamic from "next/dynamic";
 import { FeatureKey, PlanTier } from "@/lib/license-core";
-import { UpgradePlanModal } from "@/components/admin/UpgradePlanModal";
+
+const UpgradePlanModal = dynamic(
+  () => import("@/components/admin/UpgradePlanModal").then((m) => m.UpgradePlanModal),
+  { ssr: false }
+);
 
 interface AdminUser {
   id: string;
@@ -188,30 +193,23 @@ export default function StoreAdminLayout({
   }, [isLoginPage, router, adminUser]);
 
   const loadPermissions = () => {
-    fetch("/api/admin/permissions")
+    return fetch("/api/admin/permissions")
       .then((res) => res.json())
       .then((data) => {
         if (data && data.plan) {
           setPermissionsData(data);
         }
-      })
-      .catch(() => {});
-  };
-
-  // License & Broadcasts loader - loaded once on initial mount
-  useEffect(() => {
-    if (isLoginPage) return;
-
-    loadPermissions();
-
-    fetch("/api/admin/dashboard")
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.license) setLicenseInfo(data.license);
-        if (data.broadcasts) setBroadcasts(data.broadcasts);
+        if (data?.license) setLicenseInfo(data.license);
+        if (data?.broadcasts) setBroadcasts(data.broadcasts);
       })
       .catch(() => {})
       .finally(() => setLoading(false));
+  };
+
+  // License & Broadcasts loader - single lightweight permissions call instead of full dashboard scan
+  useEffect(() => {
+    if (isLoginPage) return;
+    loadPermissions();
   }, [isLoginPage]);
 
   // Global Keyboard Shortcuts (Cmd+K / Ctrl+K for search, ? for shortcuts)
@@ -1032,15 +1030,17 @@ export default function StoreAdminLayout({
       </div>
 
       {/* Global Interactive Plan Upgrade Modal */}
-      <UpgradePlanModal
-        isOpen={upgradeModalOpen}
-        onClose={() => setUpgradeModalOpen(false)}
-        currentPlan={permissionsData?.plan || "BASIC"}
-        recommendedTarget={upgradeModalTarget}
-        onSuccess={() => {
-          loadPermissions();
-        }}
-      />
+      {upgradeModalOpen && (
+        <UpgradePlanModal
+          isOpen={upgradeModalOpen}
+          onClose={() => setUpgradeModalOpen(false)}
+          currentPlan={permissionsData?.plan || "BASIC"}
+          recommendedTarget={upgradeModalTarget}
+          onSuccess={() => {
+            loadPermissions();
+          }}
+        />
+      )}
     </div>
   );
 }

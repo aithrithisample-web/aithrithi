@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import {
   Palette,
   Eye,
@@ -45,10 +46,16 @@ import {
   Search,
   Crop,
 } from "lucide-react";
-import ImageCropResizeModal from "@/components/admin/image-crop-resize-modal";
+const ImageCropResizeModal = dynamic(
+  () => import("@/components/admin/image-crop-resize-modal"),
+  { ssr: false }
+);
+const UpgradePlanModal = dynamic(
+  () => import("@/components/admin/UpgradePlanModal").then((m) => m.UpgradePlanModal),
+  { ssr: false }
+);
 import { AVRO_THEMES, AvroThemeDefinition, resolveStoreTheme, getAllThemes } from "@/lib/themes-registry";
 import { LockedFeatureBanner } from "@/components/admin/LockedFeatureBanner";
-import { UpgradePlanModal } from "@/components/admin/UpgradePlanModal";
 import { PlanTier } from "@/lib/license-core";
 
 const BASIC_ALLOWED_THEMES = ["VEDHIKA_BOUTIQUE", "AITHRITHI_MAROON", "COUTURE_NOVA_LOFT", "AVRO_SIGNATURE", "FASHION_NOIR", "TALIM_DEFAULT"];
@@ -3905,25 +3912,29 @@ export default function ThemesAdminPage() {
       )}
 
       {/* Plan Upgrade Modal */}
-      <UpgradePlanModal
-        isOpen={upgradeModalOpen}
-        onClose={() => setUpgradeModalOpen(false)}
-        currentPlan={permissions?.plan || "BASIC"}
-        recommendedTarget="GROW"
-        onSuccess={() => {
-          loadTheme();
-        }}
-      />
+      {upgradeModalOpen && (
+        <UpgradePlanModal
+          isOpen={upgradeModalOpen}
+          onClose={() => setUpgradeModalOpen(false)}
+          currentPlan={permissions?.plan || "BASIC"}
+          recommendedTarget="GROW"
+          onSuccess={() => {
+            loadTheme();
+          }}
+        />
+      )}
 
       {/* Hero Banner & Slides Image Studio Modal for Crop & Resize */}
-      <ImageCropResizeModal
-        isOpen={isCropperOpen}
-        initialImageUrl={cropperTargetUrl}
-        title="Hero Banner Studio · Crop & Resize"
-        defaultAspect="16:9"
-        onClose={() => setIsCropperOpen(false)}
-        onSave={handleCropperSave}
-      />
+      {isCropperOpen && (
+        <ImageCropResizeModal
+          isOpen={isCropperOpen}
+          initialImageUrl={cropperTargetUrl}
+          title="Hero Banner Studio · Crop & Resize"
+          defaultAspect="16:9"
+          onClose={() => setIsCropperOpen(false)}
+          onSave={handleCropperSave}
+        />
+      )}
     </div>
   );
 }

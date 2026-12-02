@@ -53,6 +53,8 @@ export function StoreNav({
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
+  const lastAuthCheckRef = useRef<number>(0);
+  const prevPathRef = useRef<string | null>(null);
   const [headerHeight, setHeaderHeight] = useState(0);
 
   const previewParam = searchParams?.get("theme") || searchParams?.get("previewTheme");
@@ -128,8 +130,24 @@ export function StoreNav({
   };
 
   useEffect(() => {
-    checkAuth();
+    const now = Date.now();
+    const prev = prevPathRef.current;
+    prevPathRef.current = pathname;
+    const cameFromAuthPage = Boolean(prev && (prev.includes("login") || prev.includes("register") || prev.includes("account")));
+    if (lastAuthCheckRef.current === 0 || cameFromAuthPage || now - lastAuthCheckRef.current > 30000) {
+      lastAuthCheckRef.current = now;
+      checkAuth();
+    }
   }, [pathname]);
+
+  useEffect(() => {
+    const handleAuthRefresh = () => {
+      lastAuthCheckRef.current = Date.now();
+      checkAuth();
+    };
+    window.addEventListener("avro-auth-updated", handleAuthRefresh);
+    return () => window.removeEventListener("avro-auth-updated", handleAuthRefresh);
+  }, []);
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -156,16 +174,28 @@ export function StoreNav({
     }
   }, [mobileMenuOpen]);
 
-  // Measure fixed header height dynamically
+  // Measure fixed header height dynamically using ResizeObserver
   useEffect(() => {
+    const el = headerRef.current;
+    if (!el) return;
+    let rafId = 0;
     const updateHeaderHeight = () => {
-      if (headerRef.current) {
-        setHeaderHeight(headerRef.current.offsetHeight);
-      }
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        if (headerRef.current) {
+          setHeaderHeight(headerRef.current.offsetHeight);
+        }
+      });
     };
     updateHeaderHeight();
-    window.addEventListener("resize", updateHeaderHeight);
-    return () => window.removeEventListener("resize", updateHeaderHeight);
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(updateHeaderHeight) : null;
+    if (ro) ro.observe(el);
+    else window.addEventListener("resize", updateHeaderHeight, { passive: true });
+    return () => {
+      cancelAnimationFrame(rafId);
+      if (ro) ro.disconnect();
+      else window.removeEventListener("resize", updateHeaderHeight);
+    };
   }, [showAnnouncement, brandName]);
 
   // Quick Guest Login

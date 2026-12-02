@@ -19,7 +19,20 @@ const nextConfig = {
     ignoreBuildErrors: true,
   },
   async headers() {
+    const staticCacheHeaders = [
+      {
+        key: "Cache-Control",
+        value: "public, max-age=86400, stale-while-revalidate=604800",
+      },
+    ];
     return [
+      { source: "/favicon.svg", headers: staticCacheHeaders },
+      { source: "/favicon.png", headers: staticCacheHeaders },
+      { source: "/apple-touch-icon.png", headers: staticCacheHeaders },
+      { source: "/aithrithi-nav-logo.png", headers: staticCacheHeaders },
+      { source: "/aithrithi-nav-logo-maroon.png", headers: staticCacheHeaders },
+      { source: "/aithrithi-footer-logo.jpg", headers: staticCacheHeaders },
+      { source: "/aithrithi-hero.jpg", headers: staticCacheHeaders },
       {
         source: "/api/:path*",
         headers: [

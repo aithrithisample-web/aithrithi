@@ -1,7 +1,6 @@
 export const dynamic = "force-dynamic";
 
-import prisma from "@/lib/prisma";
-import Link from "next/link";
+import type { Metadata } from "next";
 import { CartProvider } from "@/context/cart-context";
 import { WishlistProvider } from "@/context/wishlist-context";
 import { StoreNav } from "@/components/store-nav";
@@ -9,8 +8,27 @@ import StoreFooter from "@/components/store-footer";
 import { ThemePreviewDock } from "@/components/theme-preview-dock";
 import { WhatsAppFloatingWidget } from "@/components/whatsapp-floating-widget";
 import { getStoreLicenseStatus } from "@/lib/license-client";
-import { getCachedStoreTheme } from "@/lib/theme-cache";
+import {
+  getCachedCategories,
+  getCachedFooterPages,
+  getCachedStoreTheme,
+} from "@/lib/theme-cache";
 import { StoreMaintenanceScreen } from "@/components/store-maintenance-screen";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const theme = await getCachedStoreTheme().catch(() => null);
+  const customIcon = theme?.faviconUrl || "/favicon.svg";
+  return {
+    icons: {
+      icon: [
+        { url: customIcon },
+        { url: "/favicon.png", type: "image/png" },
+      ],
+      shortcut: "/favicon.png",
+      apple: "/apple-touch-icon.png",
+    },
+  };
+}
 
 export default async function StoreLayout({
   children,
@@ -21,32 +39,25 @@ export default async function StoreLayout({
   let customPages: any[] = [];
   let allCategories: any[] = [];
   let footerCategories: any[] = [];
+  let licenseStatus: any = null;
+
   try {
-    const [t, p, c] = await Promise.all([
-      getCachedStoreTheme(),
-      prisma.customPage.findMany({
-        where: { status: "PUBLISHED", showInFooter: true },
-        select: { id: true, title: true, slug: true },
-        orderBy: { createdAt: "asc" },
-      }),
-      prisma.category.findMany({
-        where: { isActive: true },
-        orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-        select: { id: true, name: true, slug: true, parentId: true },
-      }),
+    const [t, p, c, lic] = await Promise.all([
+      getCachedStoreTheme().catch(() => null),
+      getCachedFooterPages().catch(() => []),
+      getCachedCategories().catch(() => []),
+      getStoreLicenseStatus().catch(() => null),
     ]);
     theme = t;
     customPages = p;
     allCategories = c;
     footerCategories = c.filter((cat: any) => !cat.parentId).slice(0, 6);
+    licenseStatus = lic;
   } catch (e) {
     // Database unseeded or unreachable
   }
 
-  let licenseStatus;
-  try {
-    licenseStatus = await getStoreLicenseStatus();
-  } catch (e) {
+  if (!licenseStatus) {
     licenseStatus = {
       valid: true,
       status: "ACTIVE",
@@ -104,22 +115,6 @@ export default async function StoreLayout({
   return (
     <CartProvider>
       <WishlistProvider>
-        <head>
-          <link
-            rel="icon"
-            href={theme?.faviconUrl || "/favicon.svg"}
-            type="image/svg+xml"
-          />
-          <link
-            rel="icon"
-            href="/favicon.png"
-            type="image/png"
-          />
-          <link
-            rel="apple-touch-icon"
-            href="/apple-touch-icon.png"
-          />
-        </head>
         <div
           className="min-h-screen flex flex-col transition-colors duration-300 pb-24 sm:pb-28 md:pb-0 w-full max-w-full font-sans"
           style={{

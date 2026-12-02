@@ -252,7 +252,7 @@ export function HeroBannerSlider({
             <div
               key={slide.id || idx}
               aria-hidden={!isActive}
-              className={`absolute inset-0 w-full h-full transition-opacity duration-[1000ms] ease-in-out ${
+              className={`absolute inset-0 w-full h-full transform-gpu will-change-[opacity] transition-opacity duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
                 isActive ? "opacity-100 z-10" : "opacity-0 z-0 pointer-events-none"
               }`}
             >
@@ -262,20 +262,21 @@ export function HeroBannerSlider({
                     videoRefs.current[idx] = el;
                   }}
                   src={slide.mediaUrl}
-                  autoPlay
+                  autoPlay={isActive}
                   loop
                   muted
                   playsInline
+                  preload={idx === 0 ? "auto" : "metadata"}
                   className="w-full h-full object-cover object-center"
                 />
               ) : (
                 <img
                   src={getCrispHeroUrl(slide.mediaUrl)}
                   alt={hasMeaningfulText(slide.title) ? slide.title! : "Hero Banner"}
-                  className="w-full h-full object-cover object-center"
-                  loading={idx === 0 ? "eager" : "lazy"}
-                  fetchPriority={idx === 0 ? "high" : "auto"}
-                  decoding="sync"
+                  className="w-full h-full object-cover object-center transform-gpu"
+                  loading={idx <= 1 ? "eager" : "lazy"}
+                  fetchPriority={idx === 0 ? "high" : "low"}
+                  decoding={idx === 0 ? "sync" : "async"}
                 />
               )}
 

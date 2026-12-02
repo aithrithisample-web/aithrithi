@@ -1,8 +1,9 @@
 "use client";
 
+import { memo } from "react";
 import Link from "next/link";
 
-export function ProductCard({
+export const ProductCard = memo(function ProductCard({
   product,
   showReviews = true,
 }: {
@@ -28,7 +29,9 @@ export function ProductCard({
         <img
           src={primaryImg}
           alt={product.title}
-          className={`w-full h-full object-cover transition-all duration-700 ${
+          loading="lazy"
+          decoding="async"
+          className={`w-full h-full object-cover transform-gpu transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             isOutOfStock
               ? "opacity-75 grayscale-[20%]"
               : secondaryImg
@@ -42,7 +45,9 @@ export function ProductCard({
           <img
             src={secondaryImg}
             alt={`${product.title} alternate angle`}
-            className="w-full h-full object-cover absolute inset-0 opacity-0 group-hover:opacity-100 group-hover:scale-105 transition-all duration-700"
+            loading="lazy"
+            decoding="async"
+            className="w-full h-full object-cover absolute inset-0 opacity-0 group-hover:opacity-100 group-hover:scale-105 transform-gpu transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
           />
         )}
 
@@ -84,4 +89,4 @@ export function ProductCard({
       </div>
     </div>
   );
-}
+});

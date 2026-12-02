@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
+import dynamic from "next/dynamic";
 import {
   ShoppingBag,
   Printer,
@@ -30,8 +31,14 @@ import {
   MapPin,
   AlertCircle,
 } from "lucide-react";
-import ShippingLabelModal, { ShippingLabelOrder } from "@/components/admin/shipping-label-modal";
-import TaxInvoiceModal from "@/components/admin/tax-invoice-modal";
+import type { ShippingLabelOrder } from "@/components/admin/shipping-label-modal";
+
+const ShippingLabelModal = dynamic(() => import("@/components/admin/shipping-label-modal"), {
+  ssr: false,
+});
+const TaxInvoiceModal = dynamic(() => import("@/components/admin/tax-invoice-modal"), {
+  ssr: false,
+});
 
 export default function OrdersAdminPage() {
   const [orders, setOrders] = useState<any[]>([]);
@@ -108,9 +115,9 @@ export default function OrdersAdminPage() {
     setTimeout(() => setNotification(null), 4000);
   };
 
-  const loadOrders = () => {
+  const loadOrders = (signal?: AbortSignal) => {
     setLoading(true);
-    fetch(`/api/admin/orders?status=${statusFilter}`)
+    fetch(`/api/admin/orders?status=${statusFilter}`, { signal })
       .then((res) => res.json())
       .then((data) => {
         if (data.success) {
@@ -121,8 +128,12 @@ export default function OrdersAdminPage() {
           }
         }
       })
-      .catch((err) => console.error("Error loading orders:", err))
-      .finally(() => setLoading(false));
+      .catch((err) => {
+        if (err?.name !== "AbortError") console.error("Error loading orders:", err);
+      })
+      .finally(() => {
+        if (!signal?.aborted) setLoading(false);
+      });
   };
 
   const loadProducts = () => {
@@ -137,8 +148,13 @@ export default function OrdersAdminPage() {
   };
 
   useEffect(() => {
-    loadOrders();
     loadProducts();
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    loadOrders(controller.signal);
+    return () => controller.abort();
   }, [statusFilter]);
 
   // Filtered orders based on search query

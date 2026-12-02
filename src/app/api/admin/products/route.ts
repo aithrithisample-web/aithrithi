@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { invalidateStorefrontCaches } from "@/lib/theme-cache";
 
 const DEFAULT_FABRIC_CARE = [
   "Dry clean only recommended for pure handlooms & silks.",
@@ -169,47 +170,46 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    // Fetch Best Seller product IDs configured in Admin Panel
+    // Parallel fetch Best Sellers, Products, Care Settings, and Categories
+    const [bsSetting, products, careSettings, categories] = await Promise.all([
+      prisma.storeSetting.findUnique({ where: { key: "bestseller_product_ids" } }).catch(() => null),
+      prisma.product.findMany({
+        where: search
+          ? {
+              OR: [
+                { title: { contains: search, mode: "insensitive" } },
+                { sku: { contains: search, mode: "insensitive" } },
+              ],
+            }
+          : undefined,
+        include: {
+          category: true,
+          images: { orderBy: { sortOrder: "asc" } },
+          variants: true,
+        },
+        orderBy: { createdAt: "desc" },
+      }),
+      getCareInstructionsSettings(),
+      prisma.category.findMany({
+        orderBy: { sortOrder: "asc" },
+      }),
+    ]);
+
     let bestSellerIds: string[] = [];
-    try {
-      const bsSetting = await prisma.storeSetting.findUnique({
-        where: { key: "bestseller_product_ids" },
-      });
-      if (bsSetting?.value) {
+    if (bsSetting?.value) {
+      try {
         const parsed = JSON.parse(bsSetting.value);
         if (Array.isArray(parsed)) bestSellerIds = parsed;
-      }
-    } catch {}
+      } catch {}
+    }
 
-    // List all products
-    const products = await prisma.product.findMany({
-      where: search
-        ? {
-            OR: [
-              { title: { contains: search, mode: "insensitive" } },
-              { sku: { contains: search, mode: "insensitive" } },
-            ],
-          }
-        : undefined,
-      include: {
-        category: true,
-        images: { orderBy: { sortOrder: "asc" } },
-        variants: true,
-      },
-      orderBy: { createdAt: "desc" },
-    });
-
-    const { careMap, defaultCare } = await getCareInstructionsSettings();
+    const { careMap, defaultCare } = careSettings;
 
     const enrichedProducts = products.map((p) => ({
       ...p,
       isBestSeller: bestSellerIds.includes(p.id),
       fabricCareInstructions: careMap[p.id] ?? "",
     }));
-
-    const categories = await prisma.category.findMany({
-      orderBy: { sortOrder: "asc" },
-    });
 
     return NextResponse.json({
       success: true,
@@ -393,6 +393,7 @@ export async function POST(req: NextRequest) {
     }
 
     await saveCareInstructionsSetting(product.id, fabricCareInstructions, Boolean(saveCareAsDefault));
+    invalidateStorefrontCaches();
 
     return NextResponse.json({ success: true, product, message: `Product "${product.title}" created successfully.` });
   } catch (err: any) {
@@ -552,6 +553,7 @@ export async function PUT(req: NextRequest) {
     }
 
     await saveCareInstructionsSetting(id, fabricCareInstructions, Boolean(saveCareAsDefault));
+    invalidateStorefrontCaches();
 
     return NextResponse.json({
       success: true,
@@ -575,6 +577,7 @@ export async function DELETE(req: NextRequest) {
     if (!id) return NextResponse.json({ success: false, error: "ID required" }, { status: 400 });
 
     await prisma.product.delete({ where: { id } });
+    invalidateStorefrontCaches();
     return NextResponse.json({ success: true, message: "Product and associated assets deleted successfully." });
   } catch (err: any) {
     return NextResponse.json({ success: false, error: err.message }, { status: 500 });

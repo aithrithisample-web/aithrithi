@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import prisma from "@/lib/prisma";
 import Link from "next/link";
 import { getStorePermissions } from "@/lib/permissions";
+import { getCachedCategories } from "@/lib/theme-cache";
 import { ShopFilterLayout } from "@/components/shop-filter-layout";
 
 export default async function ShopCatalogPage({
@@ -11,19 +12,8 @@ export default async function ShopCatalogPage({
   searchParams: Promise<{ category?: string; search?: string; sort?: string; q?: string }>;
 }) {
   const resolvedParams = await searchParams;
-  const { category, search, sort, q } = resolvedParams || {};
+  const { category, search, q } = resolvedParams || {};
   const searchTerm = search || q;
-  const permissions = await getStorePermissions();
-  const allowReviews = permissions.check("productReviews").allowed;
-
-  let categories: any[] = [];
-  try {
-    categories = await prisma.category.findMany({
-      orderBy: { sortOrder: "asc" },
-    });
-  } catch (e) {
-    // Database unseeded or unreachable
-  }
 
   // Build query
   const where: any = { status: "PUBLISHED" };
@@ -35,26 +25,36 @@ export default async function ShopCatalogPage({
     ];
   }
 
-  let products: any[] = [];
-  try {
-    products = await prisma.product.findMany({
-      where,
-      include: {
-        images: { orderBy: { sortOrder: "asc" } },
-        variants: true,
-        category: true,
-        reviews: allowReviews
-          ? {
-              where: { isApproved: true },
-              select: { rating: true },
-            }
-          : false,
-      },
-      orderBy: { createdAt: "desc" },
-    });
-  } catch (e) {
-    // Database unseeded or unreachable
-  }
+  const [permissions, categories, products] = await Promise.all([
+    getStorePermissions().catch(() => null),
+    getCachedCategories().catch(() => []),
+    prisma.product
+      .findMany({
+        where,
+        select: {
+          id: true,
+          title: true,
+          slug: true,
+          description: true,
+          regularPrice: true,
+          salePrice: true,
+          stockQuantity: true,
+          featured: true,
+          createdAt: true,
+          category: { select: { id: true, name: true, slug: true } },
+          images: {
+            take: 2,
+            orderBy: { sortOrder: "asc" },
+            select: { url: true, altText: true },
+          },
+          variants: { select: { title: true } },
+        },
+        orderBy: { createdAt: "desc" },
+      })
+      .catch(() => []),
+  ]);
+
+  const allowReviews = permissions ? permissions.check("productReviews").allowed : false;
 
   const activeCategoryObj = categories.find((c) => c.slug === category);
   const parentCategoryObj = activeCategoryObj?.parentId
