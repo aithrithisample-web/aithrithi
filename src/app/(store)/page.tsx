@@ -450,11 +450,6 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
                   />
 
                   <div className="relative z-10 space-y-2 text-white max-w-md">
-                    {(hasBannerTitle || hasBannerDescription) && (
-                      <span className="text-[10px] sm:text-[11px] font-['Poppins',sans-serif] font-medium uppercase tracking-[0.2em] text-[#DEB660] block">
-                        {ad.position === "HERO_BANNER" ? "Curated Campaign" : "Special Edit"}
-                      </span>
-                    )}
                     {hasBannerTitle && (
                       <h3 className="text-xl sm:text-2xl font-['Poppins',sans-serif] font-normal tracking-wide text-white line-clamp-1">
                         {ad.title}
