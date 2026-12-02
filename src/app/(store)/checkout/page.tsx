@@ -14,7 +14,6 @@ import {
   ShoppingBag,
   Loader2,
   Building2,
-  Lock,
 } from "lucide-react";
 
 declare global {
@@ -220,55 +219,55 @@ export default function StoreCheckoutPage() {
   if (confirmedOrder) {
     const orderItems = confirmedOrder.items || items;
     return (
-      <div className="max-w-3xl mx-auto px-4 py-12 sm:py-16 font-sans">
-        <div className="bg-white border border-[#EDEDED] p-6 sm:p-10 shadow-sm space-y-6 text-center animate-fadeIn">
+      <div className="max-w-3xl mx-auto px-4 py-12 sm:py-16 font-sans text-[#191919]">
+        <div className="bg-white border border-[#E7E7E7] p-6 sm:p-10 shadow-2xs space-y-6 text-center animate-fadeIn">
           <div className="w-14 h-14 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-200 flex items-center justify-center mx-auto">
             <CheckCircle2 className="w-7 h-7" />
           </div>
 
           <div className="space-y-1.5">
-            <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#DEB660]">
+            <span className="text-[11px] font-medium uppercase tracking-[0.2em] text-[#DEB660]">
               Order Placed Successfully
             </span>
-            <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[#222222]">
+            <h1 className="text-2xl sm:text-3xl font-sans font-medium tracking-tight text-[#191919]">
               Thank You, {confirmedOrder.customerName || name}!
             </h1>
-            <p className="text-xs text-stone-500 max-w-md mx-auto">
+            <p className="text-xs text-[#878787] max-w-md mx-auto leading-relaxed">
               Your order reference is{" "}
-              <strong className="font-mono text-black">{confirmedOrder.orderNumber}</strong>. We have dispatched a confirmation email to{" "}
-              <strong>{confirmedOrder.customerEmail || email}</strong>.
+              <strong className="font-semibold text-[#191919] tabular-nums">{confirmedOrder.orderNumber}</strong>. We have dispatched a confirmation email to{" "}
+              <strong className="font-medium text-[#191919]">{confirmedOrder.customerEmail || email}</strong>.
             </p>
           </div>
 
           {/* Printable Receipt Box (Supports Standard & 4-inch Thermal Roll) */}
-          <div id="customer-printable-receipt" className="p-5 bg-[#FAF7F5] border border-[#E5E5E5] text-xs text-left space-y-3 max-w-lg mx-auto">
-            <div className="border-b border-stone-200 pb-2 flex items-center justify-between">
-              <span className="font-serif font-bold text-sm text-[#222222]">Aithrithi Designer Store</span>
-              <span className="text-[10px] text-stone-500 font-mono">Invoice Slip</span>
+          <div id="customer-printable-receipt" className="p-5 bg-[#FAFAFA] border border-[#E7E7E7] text-xs text-left space-y-3 max-w-lg mx-auto">
+            <div className="border-b border-[#E7E7E7] pb-2 flex items-center justify-between">
+              <span className="font-sans font-medium uppercase tracking-[0.12em] text-sm text-[#191919]">Aithrithi Designer Store</span>
+              <span className="text-[10px] uppercase tracking-[0.14em] text-[#878787]">Invoice Slip</span>
             </div>
 
             <div className="grid grid-cols-2 gap-2 text-[11px]">
               <div>
-                <span className="text-stone-400 block text-[9px] uppercase font-bold">Order No</span>
-                <strong className="font-mono text-black">{confirmedOrder.orderNumber}</strong>
+                <span className="text-[#878787] block text-[9px] uppercase tracking-[0.12em] font-medium">Order No</span>
+                <strong className="font-semibold text-[#191919] tabular-nums">{confirmedOrder.orderNumber}</strong>
               </div>
               <div className="text-right">
-                <span className="text-stone-400 block text-[9px] uppercase font-bold">Payment Method</span>
-                <strong className="text-black">{confirmedOrder.paymentMethod}</strong>
+                <span className="text-[#878787] block text-[9px] uppercase tracking-[0.12em] font-medium">Payment Method</span>
+                <strong className="font-medium text-[#191919]">{confirmedOrder.paymentMethod}</strong>
               </div>
             </div>
 
             {/* Itemized List */}
-            <div className="border-t border-stone-200 pt-2 space-y-1.5">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-stone-500 block">
+            <div className="border-t border-[#E7E7E7] pt-2 space-y-1.5">
+              <span className="text-[10px] font-medium uppercase tracking-[0.12em] text-[#878787] block">
                 Purchased Pieces:
               </span>
               {orderItems.map((it: any, idx: number) => (
-                <div key={idx} className="flex justify-between text-[11px]">
+                <div key={idx} className="flex justify-between text-[11px] text-[#191919]">
                   <span className="truncate max-w-[240px]">
                     {it.quantity}x {it.title} {it.variantTitle ? `(${it.variantTitle})` : ""}
                   </span>
-                  <span className="font-mono">
+                  <span className="font-medium tabular-nums">
                     ₹{(Number(it.price) * Number(it.quantity)).toLocaleString("en-IN")}
                   </span>
                 </div>
@@ -276,32 +275,32 @@ export default function StoreCheckoutPage() {
             </div>
 
             {/* Financial Summary */}
-            <div className="border-t border-stone-200 pt-2 space-y-1 text-[11px]">
-              <div className="flex justify-between text-stone-600">
+            <div className="border-t border-[#E7E7E7] pt-2 space-y-1 text-[11px]">
+              <div className="flex justify-between text-[#878787]">
                 <span>Subtotal</span>
-                <span>₹{Number(confirmedOrder.subtotal || subtotal).toLocaleString("en-IN")}</span>
+                <span className="tabular-nums">₹{Number(confirmedOrder.subtotal || subtotal).toLocaleString("en-IN")}</span>
               </div>
               {Number(confirmedOrder.discount || discount) > 0 && (
-                <div className="flex justify-between text-emerald-600">
+                <div className="flex justify-between text-emerald-700">
                   <span>Discount</span>
-                  <span>-₹{Number(confirmedOrder.discount || discount).toLocaleString("en-IN")}</span>
+                  <span className="tabular-nums">-₹{Number(confirmedOrder.discount || discount).toLocaleString("en-IN")}</span>
                 </div>
               )}
-              <div className="flex justify-between text-stone-600">
+              <div className="flex justify-between text-[#878787]">
                 <span>Shipping</span>
-                <span>
+                <span className="tabular-nums">
                   {Number(confirmedOrder.shippingFee || shippingFee) === 0
                     ? "FREE"
                     : `₹${Number(confirmedOrder.shippingFee || shippingFee).toLocaleString("en-IN")}`}
                 </span>
               </div>
-              <div className="flex justify-between font-bold text-sm text-[#222222] pt-1 border-t border-stone-300">
+              <div className="flex justify-between font-semibold text-sm text-[#191919] pt-1 border-t border-[#E7E7E7]">
                 <span>Total Amount Paid / Due</span>
-                <span>₹{Number(confirmedOrder.total || total).toLocaleString("en-IN")}</span>
+                <span className="tabular-nums">₹{Number(confirmedOrder.total || total).toLocaleString("en-IN")}</span>
               </div>
             </div>
 
-            <div className="border-t border-stone-200 pt-2 text-[10px] text-stone-500">
+            <div className="border-t border-[#E7E7E7] pt-2 text-[10px] text-[#878787]">
               <span>Delivery to: {addressLine1 || "Customer Address"}, {city} - {postalCode}</span>
             </div>
           </div>
@@ -309,14 +308,14 @@ export default function StoreCheckoutPage() {
           <div className="flex flex-wrap justify-center gap-3 pt-2">
             <button
               onClick={() => window.print()}
-              className="px-5 py-2.5 bg-white border border-stone-300 hover:border-black text-black text-xs font-bold uppercase tracking-wider transition-colors flex items-center gap-2 cursor-pointer"
+              className="px-5 py-2.5 bg-white border border-[#E7E7E7] hover:border-[#191919] text-[#191919] text-xs font-medium uppercase tracking-[0.14em] transition-colors flex items-center gap-2 cursor-pointer rounded-none"
             >
               <Printer className="w-4 h-4 text-[#DEB660]" />
-              <span>Print 4" Thermal Receipt</span>
+              <span>Print 4&quot; Thermal Receipt</span>
             </button>
             <Link
               href="/track"
-              className="px-6 py-2.5 bg-[#222222] hover:bg-[#DEB660] hover:text-black text-white text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
+              className="px-6 py-2.5 bg-[#191919] hover:bg-[#58111A] text-white text-xs font-medium uppercase tracking-[0.14em] transition-colors cursor-pointer rounded-none"
             >
               Track Order Status
             </Link>
@@ -330,14 +329,18 @@ export default function StoreCheckoutPage() {
   if (items.length === 0) {
     return (
       <div className="max-w-md mx-auto px-4 py-20 text-center space-y-4 font-sans">
-        <div className="w-16 h-16 rounded-full bg-stone-100 flex items-center justify-center mx-auto text-stone-400">
+        <div className="w-16 h-16 rounded-full bg-[#FAFAFA] border border-[#E7E7E7] flex items-center justify-center mx-auto text-[#878787]">
           <ShoppingBag className="w-8 h-8" />
         </div>
-        <h2 className="text-xl font-serif font-bold text-[#222222]">Your bag is currently empty</h2>
-        <p className="text-xs text-stone-500">Explore our curated handloom couture and add items to begin checkout.</p>
+        <h2 className="text-xl font-sans font-medium uppercase tracking-[0.08em] text-[#191919]">
+          Your bag is currently empty
+        </h2>
+        <p className="text-xs text-[#878787]">
+          Explore our curated handloom couture and add items to begin checkout.
+        </p>
         <Link
           href="/shop"
-          className="px-6 py-3 bg-[#222222] text-white hover:bg-[#DEB660] hover:text-black text-xs font-bold uppercase tracking-wider inline-block transition-colors rounded-none"
+          className="px-6 py-3 bg-[#191919] hover:bg-[#58111A] text-white text-xs font-medium uppercase tracking-[0.16em] inline-block transition-colors rounded-none"
         >
           Explore Collections
         </Link>
@@ -349,21 +352,21 @@ export default function StoreCheckoutPage() {
   const selectedGwObj = availableGateways.find((g) => g.provider === selectedGateway);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 font-sans">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 font-sans text-[#191919]">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left Form: Details & Gateways */}
-        <div className="lg:col-span-7 bg-white border border-[#EDEDED] p-6 sm:p-8 shadow-xs space-y-6">
-          <div className="border-b border-[#F0F0F0] pb-4">
-            <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#DEB660] block">
+        <div className="lg:col-span-7 bg-white border border-[#E7E7E7] p-6 sm:p-8 shadow-2xs space-y-6 rounded-none">
+          <div className="border-b border-[#E7E7E7] pb-4 space-y-1">
+            <span className="text-[11px] font-medium uppercase tracking-[0.2em] text-[#58111A] block">
               Secure Checkout
             </span>
-            <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[#222222]">
-              Customer & Delivery Information
+            <h1 className="text-xl sm:text-2xl font-sans font-medium uppercase tracking-[0.08em] text-[#191919]">
+              Customer &amp; Delivery Information
             </h1>
           </div>
 
           {errorMsg && (
-            <div className="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-2">
+            <div className="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-center gap-2 rounded-none">
               <AlertCircle className="w-4 h-4 flex-shrink-0" />
               <span>{errorMsg}</span>
             </div>
@@ -371,135 +374,153 @@ export default function StoreCheckoutPage() {
 
           <form onSubmit={handlePlaceOrder} className="space-y-6">
             {/* 1. Customer Details */}
-            <div className="space-y-3">
-              <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-[#222222] flex items-center gap-2">
+            <div className="space-y-3.5">
+              <h3 className="text-xs font-medium uppercase tracking-[0.16em] text-[#191919] flex items-center gap-2">
                 <span>1. Contact Details</span>
               </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
                 <div>
-                  <label className="block font-medium text-stone-700 mb-1">Full Name *</label>
+                  <label className="block text-[11px] font-medium uppercase tracking-[0.1em] text-[#191919] mb-1.5">
+                    Full Name *
+                  </label>
                   <input
                     type="text"
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="e.g. Ananya Menon"
-                    className="w-full px-3 py-2 border border-stone-300 focus:outline-none focus:border-black rounded-none"
+                    placeholder="Full name"
+                    className="w-full px-3.5 py-2.5 border border-[#E7E7E7] bg-white text-[13px] font-sans text-[#191919] placeholder:text-[#9A9A9A] focus:outline-none focus:border-[#58111A] rounded-none transition-colors"
                   />
                 </div>
                 <div>
-                  <label className="block font-medium text-stone-700 mb-1">Mobile Number (WhatsApp) *</label>
+                  <label className="block text-[11px] font-medium uppercase tracking-[0.1em] text-[#191919] mb-1.5">
+                    Mobile Number (WhatsApp) *
+                  </label>
                   <input
                     type="tel"
                     required
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+91 94965 90984"
-                    className="w-full px-3 py-2 border border-stone-300 focus:outline-none focus:border-black rounded-none font-mono"
+                    placeholder="Mobile number"
+                    className="w-full px-3.5 py-2.5 border border-[#E7E7E7] bg-white text-[13px] font-sans text-[#191919] placeholder:text-[#9A9A9A] focus:outline-none focus:border-[#58111A] rounded-none transition-colors"
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="block font-medium text-stone-700 mb-1">Email Address (For Invoices) *</label>
+                  <label className="block text-[11px] font-medium uppercase tracking-[0.1em] text-[#191919] mb-1.5">
+                    Email Address (For Invoices) *
+                  </label>
                   <input
                     type="email"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="ananya@example.com"
-                    className="w-full px-3 py-2 border border-stone-300 focus:outline-none focus:border-black rounded-none"
+                    placeholder="Email address"
+                    className="w-full px-3.5 py-2.5 border border-[#E7E7E7] bg-white text-[13px] font-sans text-[#191919] placeholder:text-[#9A9A9A] focus:outline-none focus:border-[#58111A] rounded-none transition-colors"
                   />
                 </div>
               </div>
             </div>
 
             {/* 2. Shipping Address */}
-            <div className="space-y-3 pt-3 border-t border-[#F0F0F0]">
-              <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-[#222222]">
+            <div className="space-y-3.5 pt-4 border-t border-[#E7E7E7]">
+              <h3 className="text-xs font-medium uppercase tracking-[0.16em] text-[#191919]">
                 2. Doorstep Delivery Address
               </h3>
-              <div className="space-y-3 text-xs">
+              <div className="space-y-3.5 text-xs">
                 <div>
-                  <label className="block font-medium text-stone-700 mb-1">Flat / Villa / Street Address *</label>
+                  <label className="block text-[11px] font-medium uppercase tracking-[0.1em] text-[#191919] mb-1.5">
+                    Flat / Villa / Street Address *
+                  </label>
                   <input
                     type="text"
                     required
                     value={addressLine1}
                     onChange={(e) => setAddressLine1(e.target.value)}
-                    placeholder="e.g. 4B, Emerald Woods, Marine Drive"
-                    className="w-full px-3 py-2 border border-stone-300 focus:outline-none focus:border-black rounded-none"
+                    placeholder="House / flat no., building, street address"
+                    className="w-full px-3.5 py-2.5 border border-[#E7E7E7] bg-white text-[13px] font-sans text-[#191919] placeholder:text-[#9A9A9A] focus:outline-none focus:border-[#58111A] rounded-none transition-colors"
                   />
                 </div>
                 <div>
-                  <label className="block font-medium text-stone-700 mb-1">Landmark / Locality</label>
+                  <label className="block text-[11px] font-medium uppercase tracking-[0.1em] text-[#191919] mb-1.5">
+                    Landmark / Locality
+                  </label>
                   <input
                     type="text"
                     value={addressLine2}
                     onChange={(e) => setAddressLine2(e.target.value)}
-                    placeholder="Near High Court Junction"
-                    className="w-full px-3 py-2 border border-stone-300 focus:outline-none focus:border-black rounded-none"
+                    placeholder="Landmark / locality (optional)"
+                    className="w-full px-3.5 py-2.5 border border-[#E7E7E7] bg-white text-[13px] font-sans text-[#191919] placeholder:text-[#9A9A9A] focus:outline-none focus:border-[#58111A] rounded-none transition-colors"
                   />
                 </div>
                 <div className="grid grid-cols-3 gap-3">
                   <div>
-                    <label className="block font-medium text-stone-700 mb-1">City *</label>
+                    <label className="block text-[11px] font-medium uppercase tracking-[0.1em] text-[#191919] mb-1.5">
+                      City *
+                    </label>
                     <input
                       type="text"
                       required
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
-                      placeholder="Kochi"
-                      className="w-full px-3 py-2 border border-stone-300 focus:outline-none focus:border-black rounded-none"
+                      placeholder="City"
+                      className="w-full px-3.5 py-2.5 border border-[#E7E7E7] bg-white text-[13px] font-sans text-[#191919] placeholder:text-[#9A9A9A] focus:outline-none focus:border-[#58111A] rounded-none transition-colors"
                     />
                   </div>
                   <div>
-                    <label className="block font-medium text-stone-700 mb-1">State *</label>
+                    <label className="block text-[11px] font-medium uppercase tracking-[0.1em] text-[#191919] mb-1.5">
+                      State *
+                    </label>
                     <input
                       type="text"
                       required
                       value={state}
                       onChange={(e) => setState(e.target.value)}
-                      placeholder="Kerala"
-                      className="w-full px-3 py-2 border border-stone-300 focus:outline-none focus:border-black rounded-none"
+                      placeholder="State"
+                      className="w-full px-3.5 py-2.5 border border-[#E7E7E7] bg-white text-[13px] font-sans text-[#191919] placeholder:text-[#9A9A9A] focus:outline-none focus:border-[#58111A] rounded-none transition-colors"
                     />
                   </div>
                   <div>
-                    <label className="block font-medium text-stone-700 mb-1">PIN Code *</label>
+                    <label className="block text-[11px] font-medium uppercase tracking-[0.1em] text-[#191919] mb-1.5">
+                      PIN Code *
+                    </label>
                     <input
                       type="text"
                       required
                       value={postalCode}
                       onChange={(e) => setPostalCode(e.target.value)}
-                      placeholder="682031"
-                      className="w-full px-3 py-2 border border-stone-300 focus:outline-none focus:border-black rounded-none font-mono"
+                      placeholder="PIN Code"
+                      className="w-full px-3.5 py-2.5 border border-[#E7E7E7] bg-white text-[13px] font-sans text-[#191919] placeholder:text-[#9A9A9A] focus:outline-none focus:border-[#58111A] rounded-none transition-colors"
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="block font-medium text-stone-700 mb-1">Order Notes / Custom Blouse Stitching Requests</label>
+                  <label className="block text-[11px] font-medium uppercase tracking-[0.1em] text-[#191919] mb-1.5">
+                    Order Notes / Custom Blouse Stitching Requests
+                  </label>
                   <textarea
                     rows={2}
                     value={customerNotes}
                     onChange={(e) => setCustomerNotes(e.target.value)}
-                    placeholder="Any special notes or tailoring requests for our concierge team..."
-                    className="w-full px-3 py-2 border border-stone-300 focus:outline-none focus:border-black rounded-none text-xs"
+                    placeholder="Order notes or custom requests (optional)"
+                    className="w-full px-3.5 py-2.5 border border-[#E7E7E7] bg-white text-[13px] font-sans text-[#191919] placeholder:text-[#9A9A9A] focus:outline-none focus:border-[#58111A] rounded-none transition-colors"
                   />
                 </div>
               </div>
             </div>
 
             {/* 3. Payment Method Selection */}
-            <div className="space-y-3 pt-3 border-t border-[#F0F0F0]">
-              <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-[#222222]">
+            <div className="space-y-3.5 pt-4 border-t border-[#E7E7E7]">
+              <h3 className="text-xs font-medium uppercase tracking-[0.16em] text-[#191919]">
                 3. Choose Payment Method
               </h3>
               <div className="space-y-2.5 text-xs">
                 {availableGateways.map((gw) => (
                   <label
                     key={gw.provider}
-                    className={`flex items-start justify-between p-3.5 border cursor-pointer transition-all ${
+                    className={`flex items-start justify-between p-4 border cursor-pointer transition-all rounded-none ${
                       selectedGateway === gw.provider
-                        ? "border-black bg-[#FAF7F5] ring-1 ring-black"
-                        : "border-[#E5E5E5] hover:border-black"
+                        ? "border-[#58111A] bg-[#FAF8F6] ring-1 ring-[#58111A]"
+                        : "border-[#E7E7E7] bg-white hover:border-[#191919]"
                     }`}
                   >
                     <div className="flex items-start gap-3">
@@ -509,33 +530,35 @@ export default function StoreCheckoutPage() {
                         value={gw.provider}
                         checked={selectedGateway === gw.provider}
                         onChange={(e) => setSelectedGateway(e.target.value)}
-                        className="mt-0.5 accent-black"
+                        className="mt-0.5 accent-[#58111A]"
                       />
                       <div>
-                        <strong className="text-[#222222] font-sans font-bold block">{gw.title}</strong>
+                        <strong className="text-[#191919] font-sans font-medium tracking-wide block">
+                          {gw.title}
+                        </strong>
                         {gw.description && (
-                          <span className="text-[11px] text-stone-500 block mt-0.5 leading-snug">
+                          <span className="text-[11px] text-[#878787] block mt-0.5 leading-snug">
                             {gw.description}
                           </span>
                         )}
 
                         {/* Special Details for Bank Transfer */}
                         {gw.provider === "BANK_TRANSFER" && selectedGateway === "BANK_TRANSFER" && (
-                          <div className="mt-2.5 p-3 bg-white border border-stone-200 text-[11px] space-y-1">
-                            <span className="font-bold text-[#DEB660] block uppercase tracking-wider text-[10px]">
+                          <div className="mt-2.5 p-3 bg-white border border-[#E7E7E7] text-[11px] space-y-1">
+                            <span className="font-medium text-[#58111A] block uppercase tracking-[0.12em] text-[10px]">
                               Boutique Bank Account Details:
                             </span>
-                            <div className="grid grid-cols-2 gap-1 text-stone-700">
+                            <div className="grid grid-cols-2 gap-1 text-[#878787]">
                               <span>Account Name:</span>
-                              <strong className="text-black font-mono">Aithrithi Designer Store</strong>
+                              <strong className="text-[#191919] font-medium">Aithrithi Designer Store</strong>
                               <span>Account Number:</span>
-                              <strong className="text-black font-mono">50200088991122</strong>
+                              <strong className="text-[#191919] font-medium tabular-nums">50200088991122</strong>
                               <span>IFSC Code:</span>
-                              <strong className="text-black font-mono">HDFC0001234</strong>
-                              <span>Bank & Branch:</span>
-                              <strong className="text-black">HDFC Bank Ltd, MG Road</strong>
+                              <strong className="text-[#191919] font-medium">HDFC0001234</strong>
+                              <span>Bank &amp; Branch:</span>
+                              <strong className="text-[#191919] font-medium">HDFC Bank Ltd, MG Road</strong>
                             </div>
-                            <span className="text-[10px] text-stone-400 block pt-1">
+                            <span className="text-[10px] text-[#878787] block pt-1">
                               * After transferring, WhatsApp payment screenshot to our helpline for instant dispatch confirmation.
                             </span>
                           </div>
@@ -544,7 +567,7 @@ export default function StoreCheckoutPage() {
                     </div>
 
                     {gw.isTestMode && gw.provider !== "COD" && gw.provider !== "BANK_TRANSFER" && (
-                      <span className="text-[9px] font-bold text-amber-700 bg-amber-100 px-2 py-0.5 uppercase tracking-wider shrink-0">
+                      <span className="text-[9px] font-medium text-amber-700 bg-amber-100 px-2 py-0.5 uppercase tracking-wider shrink-0">
                         Sandboxed
                       </span>
                     )}
@@ -556,7 +579,7 @@ export default function StoreCheckoutPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-4 bg-[#222222] hover:bg-[#DEB660] text-white hover:text-black text-xs font-sans font-bold uppercase tracking-[0.18em] flex items-center justify-center gap-2 transition-colors shadow-md rounded-none cursor-pointer"
+              className="w-full py-4 bg-[#191919] hover:bg-[#58111A] text-white text-xs font-sans font-medium uppercase tracking-[0.2em] flex items-center justify-center gap-2 transition-colors shadow-sm rounded-none cursor-pointer"
             >
               {loading ? (
                 <>
@@ -575,66 +598,63 @@ export default function StoreCheckoutPage() {
 
         {/* Right Summary: Selected Items & Totals */}
         <div className="lg:col-span-5 space-y-4">
-          <div className="bg-white border border-[#EDEDED] p-6 shadow-xs space-y-4">
-            <h3 className="text-sm font-bold uppercase tracking-[0.14em] text-[#222222] border-b border-[#F0F0F0] pb-3">
+          <div className="bg-white border border-[#E7E7E7] p-6 shadow-2xs space-y-4 rounded-none">
+            <h3 className="text-xs font-medium uppercase tracking-[0.16em] text-[#191919] border-b border-[#E7E7E7] pb-3">
               Order Summary ({items.length} {items.length === 1 ? "Piece" : "Pieces"})
             </h3>
 
-            <div className="divide-y divide-[#F0F0F0] max-h-72 overflow-y-auto no-scrollbar text-xs">
+            <div className="divide-y divide-[#E7E7E7] max-h-72 overflow-y-auto no-scrollbar text-xs">
               {items.map((it) => (
                 <div key={it.id} className="py-3 flex items-center gap-3">
                   {it.image && (
                     <img
                       src={it.image}
                       alt={it.title}
-                      className="w-12 h-16 object-cover object-top border border-stone-200 shrink-0"
+                      className="w-12 h-16 object-cover object-top border border-[#E7E7E7] shrink-0"
                     />
                   )}
                   <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-black truncate">{it.title}</p>
+                    <p className="font-medium text-[#191919] truncate">{it.title}</p>
                     {it.variantTitle && (
-                      <p className="text-[11px] text-stone-500">{it.variantTitle}</p>
+                      <p className="text-[11px] text-[#878787]">{it.variantTitle}</p>
                     )}
-                    <span className="text-stone-400 text-[10px]">Qty: {it.quantity}</span>
+                    <span className="text-[#878787] text-[10px]">Qty: {it.quantity}</span>
                   </div>
-                  <span className="font-mono font-bold text-black text-xs shrink-0">
+                  <span className="font-sans font-medium text-[#191919] text-xs shrink-0 tabular-nums">
                     ₹{(it.price * it.quantity).toLocaleString("en-IN")}
                   </span>
                 </div>
               ))}
             </div>
 
-            <div className="border-t border-[#F0F0F0] pt-3 space-y-1.5 text-xs">
-              <div className="flex justify-between text-stone-600">
+            <div className="border-t border-[#E7E7E7] pt-3 space-y-1.5 text-xs">
+              <div className="flex justify-between text-[#878787]">
                 <span>Subtotal</span>
-                <span className="font-mono">₹{subtotal.toLocaleString("en-IN")}</span>
+                <span className="font-sans font-medium text-[#191919] tabular-nums">
+                  ₹{subtotal.toLocaleString("en-IN")}
+                </span>
               </div>
               {discount > 0 && (
                 <div className="flex justify-between text-emerald-700">
                   <span>Coupon Discount</span>
-                  <span className="font-mono">-₹{discount.toLocaleString("en-IN")}</span>
+                  <span className="font-sans font-medium tabular-nums">
+                    -₹{discount.toLocaleString("en-IN")}
+                  </span>
                 </div>
               )}
-              <div className="flex justify-between text-stone-600">
+              <div className="flex justify-between text-[#878787]">
                 <span>Express Courier Shipping</span>
-                <span>{shippingFee === 0 ? "COMPLIMENTARY" : `₹${shippingFee.toLocaleString("en-IN")}`}</span>
+                <span className="font-medium text-[#191919] tabular-nums">
+                  {shippingFee === 0 ? "COMPLIMENTARY" : `₹${shippingFee.toLocaleString("en-IN")}`}
+                </span>
               </div>
-              <div className="flex justify-between font-bold text-base text-[#222222] pt-2 border-t border-stone-200">
+              <div className="flex justify-between font-medium text-base text-[#191919] pt-2 border-t border-[#E7E7E7]">
                 <span>Total Amount</span>
-                <span className="font-mono">₹{total.toLocaleString("en-IN")}</span>
+                <span className="font-sans font-semibold tabular-nums">
+                  ₹{total.toLocaleString("en-IN")}
+                </span>
               </div>
             </div>
-          </div>
-
-          {/* Luxury Assurances */}
-          <div className="p-4 bg-[#FAF7F5] border border-[#E5E5E5] space-y-2 text-xs text-stone-600">
-            <div className="flex items-center gap-2 text-stone-800 font-semibold text-[11px] uppercase tracking-wider">
-              <Lock className="w-3.5 h-3.5 text-[#DEB660]" />
-              <span>Direct Atelier Dispatch</span>
-            </div>
-            <p className="text-[11px] leading-relaxed">
-              Every garment is steam-pressed and packaged in protective cotton wrapping before express dispatch.
-            </p>
           </div>
         </div>
       </div>

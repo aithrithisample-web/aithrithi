@@ -784,70 +784,69 @@ export function ProductViewClient({
       </div>
 
       {/* =====================================================
-          FREQUENTLY BOUGHT TOGETHER / COMBO DEAL (Vedhika Luxury Bundle)
+          FREQUENTLY BOUGHT TOGETHER / COMBO DEAL (Vedhika.in Minimalist Style)
           ===================================================== */}
       {comboData && comboData.bundledProducts && comboData.bundledProducts.length > 0 && (
-        <section className="border-t border-[#EDEDED] pt-12 sm:pt-16">
-          <div className="bg-[#FAF8F5] border border-[#E8E4DF] p-6 sm:p-8 md:p-10">
+        <section className="border-t border-[#E7E7E7] pt-12 sm:pt-16 font-sans">
+          <div className="bg-white border border-[#E7E7E7] p-5 sm:p-8 lg:p-10 rounded-none">
             {/* Header */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E8E4DF] pb-5 mb-6 sm:mb-8">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-full bg-[#222222] text-[#DEB660] flex items-center justify-center shrink-0">
-                  <PackagePlus className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="font-serif text-lg sm:text-2xl font-semibold tracking-tight text-[#222222]">
-                    {comboData.comboTitle || "Frequently Bought Together · Luxury Ensemble"}
-                  </h3>
-                  <p className="text-xs text-stone-500 font-sans mt-0.5">
-                    Pair these complementary handcrafts and unlock an instant {comboDiscountPercent}% styling privilege.
-                  </p>
-                </div>
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-[#E7E7E7] pb-5 mb-6 sm:mb-8">
+              <div className="space-y-1">
+                <span className="text-[10px] sm:text-[11px] font-medium uppercase tracking-[0.2em] text-[#58111A] block">
+                  Curated Pairing · Save {comboDiscountPercent}%
+                </span>
+                <h3 className="font-sans text-lg sm:text-xl lg:text-[22px] font-medium uppercase tracking-[0.1em] text-[#191919]">
+                  {comboData.comboTitle || "Frequently Bought Together"}
+                </h3>
+                <p className="text-xs text-[#878787] font-sans tracking-wide">
+                  Pair these complementary handloom silhouettes to unlock {comboDiscountPercent}% off the ensemble.
+                </p>
               </div>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#222222] text-[#DEB660] text-xs font-bold uppercase tracking-[0.14em]">
-                <Zap className="w-3.5 h-3.5 fill-[#DEB660]" />
-                <span>SAVE {comboDiscountPercent}% BUNDLE OFFER</span>
-              </div>
+              <span className="self-start sm:self-auto inline-flex items-center px-3 py-1 border border-[#58111A] bg-[#58111A] text-[#DEB660] text-[10px] font-medium uppercase tracking-[0.16em] rounded-none shrink-0">
+                Save {comboDiscountPercent}% Bundle
+              </span>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-              {/* Left Column: Visual Stacking Carousel / Product Thumbnails (lg:col-span-7) */}
-              <div className="lg:col-span-7">
-                <div className="flex items-center gap-3 sm:gap-4 overflow-x-auto pb-4 no-scrollbar">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+              {/* Left Column: Minimal Vedhika Product Cards & Itemized Checklist */}
+              <div className="lg:col-span-8 space-y-6">
+                <div className="flex items-stretch gap-3 sm:gap-4 overflow-x-auto pb-2 no-scrollbar">
                   {allComboItems.map((item, idx) => {
                     const isSelected = selectedComboIds.includes(item.id);
                     return (
                       <div key={item.id} className="flex items-center gap-3 sm:gap-4 shrink-0">
                         {idx > 0 && (
-                          <div className="w-7 h-7 rounded-full bg-white border border-[#E0DCD6] flex items-center justify-center text-stone-500 shadow-xs">
-                            <Plus className="w-4 h-4" />
+                          <div className="w-7 h-7 bg-[#FAFAFA] border border-[#E7E7E7] flex items-center justify-center text-[#878787] rounded-none shrink-0">
+                            <Plus className="w-3.5 h-3.5" />
                           </div>
                         )}
                         <div
-                          className={`relative w-28 sm:w-36 bg-white border transition-all duration-300 p-2 cursor-pointer ${
+                          className={`group relative w-32 sm:w-40 bg-white border transition-all duration-300 p-2 cursor-pointer rounded-none flex flex-col ${
                             isSelected
-                              ? "border-[#222222] shadow-sm ring-1 ring-[#222222]"
-                              : "border-[#E0DCD6] opacity-60 hover:opacity-100"
+                              ? "border-[#191919] ring-1 ring-[#191919]"
+                              : "border-[#E7E7E7] opacity-55 hover:opacity-100"
                           }`}
                           onClick={() => toggleComboProduct(item.id)}
                         >
-                          <div className="relative aspect-[2/3] overflow-hidden bg-stone-100 mb-2">
+                          <div className="relative aspect-[2/3] overflow-hidden bg-[#F7F7F7] mb-2.5">
                             <img
                               src={item.image}
                               alt={item.title}
-                              className="w-full h-full object-cover"
+                              loading="lazy"
+                              decoding="async"
+                              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                             />
                             {item.isMain && (
-                              <span className="absolute top-1 left-1 bg-[#222222] text-[#DEB660] text-[8px] font-bold uppercase px-1.5 py-0.5 tracking-wider">
+                              <span className="absolute top-1.5 left-1.5 bg-[#58111A] text-[#DEB660] text-[8px] font-medium uppercase px-1.5 py-0.5 tracking-[0.14em] rounded-none">
                                 Current
                               </span>
                             )}
                           </div>
-                          <p className="text-[11px] font-medium text-[#222222] line-clamp-2 leading-tight">
+                          <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#191919] line-clamp-2 leading-[1.45]">
                             {item.title}
                           </p>
-                          <p className="text-xs font-bold text-[#222222] mt-1">
-                            Rs. {item.price.toLocaleString("en-IN")}
+                          <p className="text-xs font-medium text-[#191919] mt-1 tabular-nums">
+                            Rs. {item.price.toLocaleString("en-IN")}.00
                           </p>
                         </div>
                       </div>
@@ -856,26 +855,27 @@ export function ProductViewClient({
                 </div>
 
                 {/* Checkbox itemized list */}
-                <div className="space-y-3 mt-4 pt-4 border-t border-[#E8E4DF]">
+                <div className="space-y-2.5 pt-4 border-t border-[#E7E7E7]">
                   {allComboItems.map((item) => {
                     const isSelected = selectedComboIds.includes(item.id);
                     return (
                       <label
                         key={item.id}
-                        className="flex items-center gap-3 text-xs text-[#222222] cursor-pointer group"
+                        className="flex items-center gap-3 text-xs text-[#191919] cursor-pointer group"
                       >
                         <input
                           type="checkbox"
                           checked={isSelected}
                           onChange={() => toggleComboProduct(item.id)}
-                          className="w-4 h-4 accent-[#222222] rounded-none border-[#D0CCC6] cursor-pointer"
+                          className="w-4 h-4 accent-[#58111A] rounded-none border-[#E7E7E7] cursor-pointer"
                         />
-                        <span className="group-hover:text-[#DEB660] transition-colors leading-relaxed">
+                        <span className="group-hover:text-[#58111A] transition-colors leading-relaxed">
                           {item.isMain ? (
-                            <strong className="font-semibold text-black">This item: </strong>
+                            <strong className="font-semibold text-[#191919]">This item: </strong>
                           ) : null}
-                          {item.title} —{" "}
-                          <strong className="font-semibold">
+                          <span className="uppercase tracking-[0.04em] text-[11px]">{item.title}</span>
+                          {" — "}
+                          <strong className="font-medium tabular-nums">
                             Rs. {item.price.toLocaleString("en-IN")}.00
                           </strong>
                         </span>
@@ -885,30 +885,30 @@ export function ProductViewClient({
                 </div>
               </div>
 
-              {/* Right Column: Pricing Summary & CTA Box (lg:col-span-5) */}
-              <div className="lg:col-span-5 bg-white border border-[#E0DCD6] p-6 sm:p-7 shadow-xs">
-                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-stone-500 mb-1">
-                  Combo Price Summary
+              {/* Right Column: Minimal Vedhika Pricing Summary & CTA Box */}
+              <div className="lg:col-span-4 bg-[#FAFAFA] border border-[#E7E7E7] p-6 rounded-none">
+                <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-[#878787] mb-1.5">
+                  Ensemble Total
                 </p>
-                <div className="flex items-baseline gap-3 mb-2">
-                  <span className="text-2xl sm:text-3xl font-bold font-sans text-[#222222]">
+                <div className="flex items-baseline gap-2.5 mb-2.5">
+                  <span className="text-2xl font-medium font-sans text-[#191919] tabular-nums">
                     Rs. {discountedComboTotal.toLocaleString("en-IN")}.00
                   </span>
                   {isBundleDiscountEligible && comboSavings > 0 && (
-                    <span className="text-sm sm:text-base text-stone-400 line-through font-sans">
+                    <span className="text-xs sm:text-sm text-[#878787] line-through font-sans tabular-nums">
                       Rs. {rawComboTotal.toLocaleString("en-IN")}.00
                     </span>
                   )}
                 </div>
 
                 {isBundleDiscountEligible && comboSavings > 0 ? (
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-emerald-50 text-emerald-800 text-[11px] font-bold uppercase tracking-wider mb-5 border border-emerald-200">
-                    <Check className="w-3.5 h-3.5" />
-                    You save Rs. {comboSavings.toLocaleString("en-IN")}.00 ({comboDiscountPercent}% OFF)
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white text-[#58111A] text-[10px] font-medium uppercase tracking-[0.12em] mb-5 border border-[#DEB660] rounded-none">
+                    <Check className="w-3 h-3 text-[#58111A]" />
+                    <span>Save Rs. {comboSavings.toLocaleString("en-IN")}.00 ({comboDiscountPercent}% Off)</span>
                   </div>
                 ) : (
-                  <p className="text-xs text-stone-500 mb-5">
-                    Select 2 or more pieces to activate your {comboDiscountPercent}% ensemble discount.
+                  <p className="text-xs text-[#878787] mb-5 leading-relaxed">
+                    Select 2 or more pieces to unlock {comboDiscountPercent}% off your curated ensemble.
                   </p>
                 )}
 
@@ -916,16 +916,16 @@ export function ProductViewClient({
                   type="button"
                   onClick={handleAddComboToCart}
                   disabled={selectedComboIds.length === 0}
-                  className={`w-full py-3.5 px-6 rounded-none font-sans font-bold text-xs uppercase tracking-[0.16em] transition-all duration-300 flex items-center justify-center shadow-sm active:scale-98 ${
+                  className={`w-full py-3.5 px-6 rounded-none font-sans font-medium text-xs uppercase tracking-[0.18em] transition-all duration-300 flex items-center justify-center active:scale-98 ${
                     comboAdded
                       ? "bg-emerald-700 text-white"
-                      : "bg-[#222222] hover:bg-[#DEB660] text-white hover:text-black cursor-pointer"
+                      : "bg-[#191919] hover:bg-[#58111A] text-white cursor-pointer"
                   }`}
                 >
                   {comboAdded ? (
                     <span className="flex items-center gap-2">
                       <Check className="w-4 h-4" />
-                      Ensemble Added to Bag!
+                      Added to Bag
                     </span>
                   ) : (
                     <span className="flex items-center gap-2">
@@ -934,10 +934,6 @@ export function ProductViewClient({
                     </span>
                   )}
                 </button>
-
-                <p className="text-[10px] text-center text-stone-400 uppercase tracking-widest mt-3">
-                  All items packaged in premium Aithrithi boutique boxes
-                </p>
               </div>
             </div>
           </div>
