@@ -309,15 +309,15 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
           showTitle={customOverrides.showHeroTitle !== false && customOverrides.heroTitlePosition !== "hidden"}
         />
 
-        {/* Quick Category Navigation Strip — Imperial Maroon */}
-        <div className="w-full border-t border-white/15 bg-[#580D07]">
-          <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-4">
+        {/* Quick Category Chips — Clean White Navigation Strip */}
+        <div className="w-full border-t border-[#F0F0F0] bg-white">
+          <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3.5 sm:py-5">
             <div className="flex items-center sm:justify-center gap-2 sm:gap-3 overflow-x-auto no-scrollbar py-1 px-0.5 touch-pan-x">
               {heroQuickChips.map((item) => (
                 <Link
                   key={item.label}
                   href={item.href}
-                  className="px-4 py-2 sm:px-6 sm:py-2.5 text-[11px] sm:text-xs font-sans font-medium tracking-[0.14em] uppercase border border-white/25 bg-[#6b140d]/60 text-white shadow-2xs transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md flex-shrink-0 whitespace-nowrap active:scale-95 hover:border-[#DEB660] hover:bg-[#DEB660] hover:text-black rounded-none"
+                  className="px-4 py-2 sm:px-6 sm:py-2.5 text-[11px] sm:text-xs font-sans font-medium tracking-[0.14em] uppercase border border-[#E5E5E5] bg-white text-[#222222] shadow-2xs transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md flex-shrink-0 whitespace-nowrap active:scale-95 hover:border-[#DEB660] hover:bg-[#DEB660] hover:text-black rounded-none"
                 >
                   {item.label}
                 </Link>
