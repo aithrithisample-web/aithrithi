@@ -227,9 +227,20 @@ export default function StoreFooter({ theme, customPages = [], categories = [] }
         className="w-full text-[#FFFFFF] py-4 sm:py-5 px-4 text-center"
         style={{ backgroundColor: customOverrides?.footerBg || "#222222" }}
       >
-        <div className="max-w-7xl mx-auto text-xs font-sans text-center">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs font-sans text-center">
           <p className="tracking-wide text-white/90">
             {theme?.footerText?.trim() || `Copyright © ${currentYear} ${brandName}. All rights reserved.`}
+          </p>
+          <p className="tracking-wide text-white/75 text-[11px]">
+            Powered by{" "}
+            <a
+              href="https://technexttechnologies.in"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-[#DEB660] hover:text-white underline-offset-4 hover:underline transition-colors"
+            >
+              AVRO CART
+            </a>
           </p>
         </div>
       </div>
