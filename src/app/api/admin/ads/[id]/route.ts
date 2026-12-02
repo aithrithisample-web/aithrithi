@@ -59,7 +59,7 @@ export async function PUT(
         found = true;
         return {
           ...item,
-          title: title || item.title,
+          title: title !== undefined ? String(title).trim() : (item.title || ""),
           link: link !== undefined ? link : item.link,
           description: description !== undefined ? description : item.description,
           imageUrl: imageUrl || item.imageUrl,
@@ -73,7 +73,7 @@ export async function PUT(
     if (!found) {
       items.unshift({
         id,
-        title: title || "Promotional Banner",
+        title: typeof title === "string" ? title.trim() : "",
         link: link || "/shop",
         description: description || "",
         imageUrl: imageUrl || "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1200&q=80",
