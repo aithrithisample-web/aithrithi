@@ -1,11 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import { MessageCircle, X } from "lucide-react";
-
 export function WhatsAppFloatingWidget({ theme }: { theme?: any }) {
-  const [showTooltip, setShowTooltip] = useState(true);
-
   let customOverrides: any = {};
   try {
     if (theme?.socialLinksJson) {
@@ -19,7 +14,6 @@ export function WhatsAppFloatingWidget({ theme }: { theme?: any }) {
   const message =
     customOverrides.whatsappMessage ||
     "Hello Aithrithi! I would like to inquire about your handcrafted collection.";
-  const tooltipText = customOverrides.whatsappTooltip || "Chat with Style Concierge";
   const position = customOverrides.whatsappPosition || "bottom-left";
 
   if (!enabled) return null;
@@ -40,36 +34,13 @@ export function WhatsAppFloatingWidget({ theme }: { theme?: any }) {
         isLeft ? "items-start" : "items-end"
       } pointer-events-none select-none`}
     >
-      {/* Tooltip greeting pill */}
-      {showTooltip && (
-        <div
-          className={`pointer-events-auto mb-2 flex items-center gap-2 px-3 py-1.5 rounded-full bg-white text-slate-800 shadow-lg border border-slate-200/80 text-[11px] font-sans font-medium animate-in fade-in slide-in-from-bottom-2 duration-300 transition-all hover:shadow-xl`}
-        >
-          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse flex-shrink-0" />
-          <span className="truncate max-w-[180px] sm:max-w-[220px] cursor-pointer" onClick={handleClick}>
-            {tooltipText}
-          </span>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setShowTooltip(false);
-            }}
-            className="text-slate-400 hover:text-slate-600 p-0.5 rounded-full"
-            aria-label="Dismiss tooltip"
-          >
-            <X className="w-3 h-3" />
-          </button>
-        </div>
-      )}
-
       {/* Floating WhatsApp Action Button */}
       <button
         type="button"
         onClick={handleClick}
         aria-label="Chat on WhatsApp"
         className="pointer-events-auto relative group flex items-center justify-center w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#25D366] hover:bg-[#20BD5A] text-white shadow-[0_10px_25px_-5px_rgba(37,211,102,0.5)] hover:shadow-[0_15px_30px_-5px_rgba(37,211,102,0.6)] transition-all duration-300 hover:scale-105 active:scale-95 focus:outline-none focus:ring-4 focus:ring-[#25D366]/40 cursor-pointer"
-        title={`${tooltipText} (${rawNumber})`}
+        title="Chat on WhatsApp"
       >
         {/* Soft pulse ring */}
         <span className="absolute inset-0 rounded-full bg-[#25D366] opacity-30 animate-ping pointer-events-none" />

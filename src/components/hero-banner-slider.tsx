@@ -53,7 +53,13 @@ export function HeroBannerSlider({
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
+  const [hasMounted, setHasMounted] = useState(false);
   const videoRefs = useRef<{ [key: number]: HTMLVideoElement | null }>({});
+
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setHasMounted(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
 
   const activeSlides = Array.isArray(slides) && slides.length > 0 ? slides : [];
   const totalSlides = activeSlides.length;
@@ -168,7 +174,9 @@ export function HeroBannerSlider({
           onError={(e) => {
             (e.target as HTMLImageElement).src = "/aithrithi-hero.jpg";
           }}
-          className="absolute inset-0 w-full h-full object-cover object-center"
+          className={`absolute inset-0 w-full h-full object-cover object-center will-change-transform transition-transform duration-[6000ms] ease-out ${
+            hasMounted ? "scale-[1.04]" : "scale-100"
+          }`}
         />
 
         {/* Subtle Bottom Vignette Only — Keeps hero photography bright, crisp & vibrant */}
@@ -242,53 +250,64 @@ export function HeroBannerSlider({
       onMouseLeave={() => setIsPaused(false)}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      className="relative w-full overflow-hidden h-[58vh] min-h-[380px] max-h-[540px] sm:h-auto sm:aspect-[16/9] md:aspect-[16/8.2] lg:aspect-[16/7.6] sm:max-h-[680px] flex items-center justify-center select-none touch-pan-y bg-[#FAF7F5]"
+      className="relative w-full overflow-hidden h-[58vh] min-h-[380px] max-h-[540px] sm:h-auto sm:aspect-[16/9] md:aspect-[16/8.2] lg:aspect-[16/7.6] sm:max-h-[680px] flex items-center justify-center select-none touch-pan-y bg-[#FAF7F5] group"
     >
-      {/* Background Slides Container */}
-      <div
-        className="flex w-full h-full absolute inset-0 transition-transform duration-700 ease-out"
-        style={{ transform: `translateX(-${currentIndex * 100}%)` }}
-      >
-        {activeSlides.map((slide, idx) => (
-          <div key={slide.id || idx} className="w-full h-full flex-shrink-0 relative bg-stone-900">
-            {slide.mediaType === "video" ? (
-              <video
-                ref={(el) => {
-                  videoRefs.current[idx] = el;
-                }}
-                src={slide.mediaUrl}
-                autoPlay
-                loop
-                muted
-                playsInline
-                className="w-full h-full object-cover object-center"
-              />
-            ) : (
-              <img
-                src={getCrispHeroUrl(slide.mediaUrl)}
-                alt={hasMeaningfulText(slide.title) ? slide.title! : "Hero Banner"}
-                className="w-full h-full object-cover object-center"
-                loading={idx === 0 ? "eager" : "lazy"}
-                fetchPriority={idx === 0 ? "high" : "auto"}
-                decoding="sync"
-              />
-            )}
-
-            {/* Minimal Bottom Vignette Only — Preserves full hero image sharpness & brightness */}
+      {/* Animated Crossfade + Ken Burns Slow-Zoom Slides */}
+      <div className="absolute inset-0 w-full h-full">
+        {activeSlides.map((slide, idx) => {
+          const isActive = idx === currentIndex;
+          return (
             <div
-              className={`absolute inset-0 pointer-events-none ${
-                isSlideTitleVisible
-                  ? "bg-gradient-to-t from-black/45 via-black/15 to-black/5"
-                  : "bg-gradient-to-t from-black/20 via-transparent to-transparent"
+              key={slide.id || idx}
+              aria-hidden={!isActive}
+              className={`absolute inset-0 w-full h-full transition-opacity duration-[1000ms] ease-in-out ${
+                isActive ? "opacity-100 z-10" : "opacity-0 z-0 pointer-events-none"
               }`}
-            />
-          </div>
-        ))}
+            >
+              {slide.mediaType === "video" ? (
+                <video
+                  ref={(el) => {
+                    videoRefs.current[idx] = el;
+                  }}
+                  src={slide.mediaUrl}
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                  className="w-full h-full object-cover object-center"
+                />
+              ) : (
+                <img
+                  src={getCrispHeroUrl(slide.mediaUrl)}
+                  alt={hasMeaningfulText(slide.title) ? slide.title! : "Hero Banner"}
+                  className={`w-full h-full object-cover object-center will-change-transform transition-transform duration-[6000ms] ease-out ${
+                    isActive && hasMounted ? "scale-[1.04]" : "scale-100"
+                  }`}
+                  loading={idx === 0 ? "eager" : "lazy"}
+                  fetchPriority={idx === 0 ? "high" : "auto"}
+                  decoding="sync"
+                />
+              )}
+
+              {/* Minimal Bottom Vignette Only — Preserves full hero image sharpness & brightness */}
+              <div
+                className={`absolute inset-0 pointer-events-none transition-opacity duration-700 ${
+                  isSlideTitleVisible
+                    ? "bg-gradient-to-t from-black/45 via-black/15 to-black/5"
+                    : "bg-gradient-to-t from-black/20 via-transparent to-transparent"
+                }`}
+              />
+            </div>
+          );
+        })}
       </div>
 
-      {/* Floating Content Over Background (With Configurable Title Position) */}
+      {/* Floating Content Over Background (Animated Entrance on Slide Change) */}
       {isSlideTitleVisible && (slideTitle || slideSubtitle) && (
-        <div className={getPositionClasses(effectiveTitlePosition)}>
+        <div
+          key={`content-${currentSlide?.id || currentIndex}`}
+          className={`${getPositionClasses(effectiveTitlePosition)} animate-in fade-in slide-in-from-bottom-4 duration-700`}
+        >
           {slideTitle && (
             <h1 className="text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-sans font-medium text-white tracking-tight leading-snug drop-shadow-md max-w-2xl">
               {slideTitle}
@@ -304,7 +323,10 @@ export function HeroBannerSlider({
       )}
 
       {/* SHOP NOW / SHOP COLLECTION BUTTON — Anchored to the Bottom of Hero Section */}
-      <div className="absolute bottom-7 sm:bottom-10 inset-x-0 flex justify-center z-20 pointer-events-auto px-4">
+      <div
+        key={`cta-${currentSlide?.id || currentIndex}`}
+        className="absolute bottom-7 sm:bottom-10 inset-x-0 flex justify-center z-20 pointer-events-auto px-4 animate-in fade-in slide-in-from-bottom-2 duration-700"
+      >
         <Link
           href={ctaLink}
           className="inline-block px-7 py-3 sm:px-9 sm:py-3.5 text-xs sm:text-[13px] font-sans font-bold uppercase tracking-[0.2em] bg-white text-black hover:bg-[#DEB660] hover:text-black transition-all duration-300 rounded-none shadow-xl active:scale-95 border border-black/10"
