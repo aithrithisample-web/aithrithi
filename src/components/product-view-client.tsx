@@ -8,17 +8,13 @@ import { useWishlist } from "@/context/wishlist-context";
 import {
   ShoppingBag,
   Check,
-  Zap,
   Heart,
   Play,
   Film,
   Star,
   ChevronDown,
   ChevronUp,
-  Ruler,
-  X,
   MessageCircle,
-  PackagePlus,
   Plus,
   ArrowRight,
 } from "lucide-react";
@@ -61,7 +57,6 @@ export function ProductViewClient({
 
   const [selectedImg, setSelectedImg] = useState<string>(initialImage);
   const [activeMediaType, setActiveMediaType] = useState<"image" | "video">("image");
-  const [isSizeChartOpen, setIsSizeChartOpen] = useState(false);
 
   // Accordion state
   const [openAccordions, setOpenAccordions] = useState<{ [key: string]: boolean }>({
@@ -528,21 +523,13 @@ export function ProductViewClient({
             </p>
           </div>
 
-          {/* Size Selector with Size Chart Link (Vedhika Style) */}
+          {/* Size Selector */}
           {availableSizes.length > 0 && (
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold uppercase tracking-[0.14em] text-[#222222]">
                   Size: <span className="font-extrabold text-black">{selectedSize || "Select"}</span>
                 </span>
-                <button
-                  type="button"
-                  onClick={() => setIsSizeChartOpen(true)}
-                  className="inline-flex items-center gap-1.5 text-xs text-[#222222] hover:text-[#DEB660] underline underline-offset-4 tracking-wider cursor-pointer"
-                >
-                  <Ruler className="w-3.5 h-3.5 text-[#DEB660]" />
-                  <span>Size Chart</span>
-                </button>
               </div>
 
               <div className="flex flex-wrap gap-2">
@@ -982,97 +969,6 @@ export function ProductViewClient({
             productTitle={product.title}
             initialReviews={reviewsList}
           />
-        </div>
-      )}
-
-      {/* SIZE CHART MODAL (Vedhika Standard Measurements) */}
-      {isSizeChartOpen && (
-        <div className="fixed inset-0 z-[100010] flex items-center justify-center p-4">
-          <div
-            onClick={() => setIsSizeChartOpen(false)}
-            className="fixed inset-0 bg-black/60 backdrop-blur-xs animate-in fade-in"
-            aria-hidden="true"
-          />
-          <div className="relative bg-white max-w-lg w-full p-6 shadow-2xl z-10 animate-in zoom-in-95 duration-200 font-sans border border-[#EDEDED]">
-            <div className="flex items-center justify-between border-b border-[#F0F0F0] pb-3 mb-4">
-              <div className="flex items-center gap-2">
-                <Ruler className="w-4 h-4 text-[#DEB660]" />
-                <h3 className="font-bold text-sm uppercase tracking-[0.16em] text-[#222222]">
-                  Standard Size Guide (Inches)
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsSizeChartOpen(false)}
-                className="w-8 h-8 rounded-full border border-stone-200 flex items-center justify-center hover:bg-stone-100 transition-colors"
-                aria-label="Close size chart"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="overflow-x-auto text-xs">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="bg-[#FAF7F5] border-b border-stone-200 text-stone-700">
-                    <th className="py-2.5 px-3 font-bold uppercase tracking-wider">Size</th>
-                    <th className="py-2.5 px-3 font-bold uppercase tracking-wider">Bust</th>
-                    <th className="py-2.5 px-3 font-bold uppercase tracking-wider">Waist</th>
-                    <th className="py-2.5 px-3 font-bold uppercase tracking-wider">Hip</th>
-                    <th className="py-2.5 px-3 font-bold uppercase tracking-wider">Length</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-stone-100 text-stone-800">
-                  <tr>
-                    <td className="py-2 px-3 font-bold">XS</td>
-                    <td className="py-2 px-3">32"</td>
-                    <td className="py-2 px-3">26"</td>
-                    <td className="py-2 px-3">36"</td>
-                    <td className="py-2 px-3">44"</td>
-                  </tr>
-                  <tr>
-                    <td className="py-2 px-3 font-bold">S</td>
-                    <td className="py-2 px-3">34"</td>
-                    <td className="py-2 px-3">28"</td>
-                    <td className="py-2 px-3">38"</td>
-                    <td className="py-2 px-3">45"</td>
-                  </tr>
-                  <tr>
-                    <td className="py-2 px-3 font-bold">M</td>
-                    <td className="py-2 px-3">36"</td>
-                    <td className="py-2 px-3">30"</td>
-                    <td className="py-2 px-3">40"</td>
-                    <td className="py-2 px-3">45"</td>
-                  </tr>
-                  <tr>
-                    <td className="py-2 px-3 font-bold">L</td>
-                    <td className="py-2 px-3">38"</td>
-                    <td className="py-2 px-3">32"</td>
-                    <td className="py-2 px-3">42"</td>
-                    <td className="py-2 px-3">46"</td>
-                  </tr>
-                  <tr>
-                    <td className="py-2 px-3 font-bold">XL</td>
-                    <td className="py-2 px-3">40"</td>
-                    <td className="py-2 px-3">34"</td>
-                    <td className="py-2 px-3">44"</td>
-                    <td className="py-2 px-3">46"</td>
-                  </tr>
-                  <tr>
-                    <td className="py-2 px-3 font-bold">XXL</td>
-                    <td className="py-2 px-3">42"</td>
-                    <td className="py-2 px-3">36"</td>
-                    <td className="py-2 px-3">46"</td>
-                    <td className="py-2 px-3">47"</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            <p className="text-[11px] text-stone-500 mt-4 leading-relaxed">
-              * Note: Saree lengths are standard 5.5 meters with 0.8 meter unstitched blouse piece. For tailored fit inquiries, connect with our master tailors directly via WhatsApp.
-            </p>
-          </div>
         </div>
       )}
     </div>
