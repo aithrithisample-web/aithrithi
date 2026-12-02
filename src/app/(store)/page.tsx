@@ -234,10 +234,14 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
       ? dbProducts.filter((p) => !dbFeaturedProducts.some((fp) => fp.id === p.id))
       : dbProducts.slice(4);
 
+  // Top-level main categories (subcategories remain accessible in nav dropdowns and shop filters)
+  const topLevelDbCategories = dbCategories.filter((c) => !c.parentId);
+  const homepageCategories = topLevelDbCategories.length > 0 ? topLevelDbCategories : dbCategories;
+
   // Categories for showcase: Live DB categories from Admin Panel or theme defaults
   const categoriesToDisplay =
-    dbCategories.length > 0
-      ? dbCategories.map((c) => ({
+    homepageCategories.length > 0
+      ? homepageCategories.map((c) => ({
           slug: c.slug,
           name: c.name,
           imageUrl:
@@ -247,10 +251,10 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
         }))
       : themeDef.sampleCategories;
 
-  // Hero Quick Chips: Live DB categories if available, else curated keywords
+  // Hero Quick Chips: Live DB top-level categories if available, else curated keywords
   const heroQuickChips =
-    dbCategories.length > 0
-      ? dbCategories.slice(0, 6).map((c) => ({
+    homepageCategories.length > 0
+      ? homepageCategories.slice(0, 6).map((c) => ({
           label: c.name,
           href: `/shop?category=${encodeURIComponent(c.slug)}`,
         }))

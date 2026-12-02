@@ -35,7 +35,13 @@ interface CustomerUser {
   wishlistCount?: number;
 }
 
-export function StoreNav({ theme }: { theme?: any }) {
+export function StoreNav({
+  theme,
+  categories = [],
+}: {
+  theme?: any;
+  categories?: Array<{ id: string; name: string; slug: string; parentId?: string | null }>;
+}) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -385,21 +391,56 @@ export function StoreNav({ theme }: { theme?: any }) {
           </div>
         </div>
 
-        {/* ROW 2: Imperial Maroon Boutique Navigation Menu (Live Synced with Admin Panel) */}
-        <div className="border-t border-[#420b12] bg-[#58111A] overflow-x-auto no-scrollbar">
+        {/* ROW 2: Imperial Maroon Boutique Navigation Menu (With Sub-Category Hover Dropdowns) */}
+        <div className="border-t border-[#420b12] bg-[#58111A] overflow-x-auto md:overflow-visible no-scrollbar">
           <nav className="max-w-7xl mx-auto px-3 sm:px-6 flex items-center justify-start md:justify-center gap-4 sm:gap-6 lg:gap-8 h-[48px] sm:h-[52px] text-[12px] sm:text-[13px] font-medium tracking-[0.12em] uppercase font-sans text-white whitespace-nowrap">
             {dynamicHeaderLinks.map((item) => {
               const isActive = item.href === "/" ? pathname === "/" : pathname === item.href;
+              const catSlugMatch = item.href.match(/[?&]category=([^&]+)/);
+              const targetSlug = catSlugMatch ? decodeURIComponent(catSlugMatch[1]) : null;
+              const matchedCat = targetSlug
+                ? categories.find((c) => c.slug?.toLowerCase() === targetSlug.toLowerCase())
+                : null;
+              const subCats = matchedCat
+                ? categories.filter((c) => c.parentId === matchedCat.id)
+                : [];
+
               return (
-                <Link
-                  key={item.label}
-                  href={item.href}
-                  className={`py-1 shrink-0 relative flex items-center transition-colors ${
-                    isActive ? "text-[#DEB660] font-semibold" : "text-white/95 hover:text-[#DEB660]"
-                  }`}
-                >
-                  <span>{item.label}</span>
-                </Link>
+                <div key={item.label} className="relative group h-full flex items-center shrink-0">
+                  <Link
+                    href={item.href}
+                    className={`py-1 shrink-0 relative flex items-center gap-1 transition-colors ${
+                      isActive ? "text-[#DEB660] font-semibold" : "text-white/95 hover:text-[#DEB660]"
+                    }`}
+                  >
+                    <span>{item.label}</span>
+                    {subCats.length > 0 && (
+                      <ChevronDown className="hidden md:inline w-3.5 h-3.5 opacity-80 group-hover:rotate-180 transition-transform duration-200" />
+                    )}
+                  </Link>
+
+                  {subCats.length > 0 && (
+                    <div className="hidden md:group-hover:block absolute left-0 top-full pt-0 z-50 min-w-[210px]">
+                      <div className="bg-white border border-[#E7E7E7] shadow-xl py-2 text-[#191919] normal-case tracking-normal">
+                        <Link
+                          href={item.href}
+                          className="block px-4 py-2 text-xs font-semibold uppercase tracking-[0.1em] text-[#58111A] hover:bg-[#FAF7F5] border-b border-[#F0F0F0]"
+                        >
+                          All {item.label}
+                        </Link>
+                        {subCats.map((sub) => (
+                          <Link
+                            key={sub.id}
+                            href={`/shop?category=${encodeURIComponent(sub.slug)}`}
+                            className="block px-4 py-2 text-xs font-medium text-[#222222] hover:bg-[#FAF7F5] hover:text-[#58111A] transition-colors"
+                          >
+                            {sub.name}
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
               );
             })}
           </nav>
@@ -451,22 +492,48 @@ export function StoreNav({ theme }: { theme?: any }) {
                 </Link>
               </div>
 
-              {/* Primary Boutique Navigation Menu (Live Synced with Admin Panel) */}
+              {/* Primary Boutique Navigation Menu (Live Synced with Admin Panel & Sub-Categories) */}
               <div className="py-2 px-3 space-y-0.5 text-xs font-semibold uppercase tracking-[0.12em] font-sans">
-                {dynamicHeaderLinks.map((item) => (
-                  <Link
-                    key={item.label}
-                    href={item.href}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className={`flex items-center justify-between py-2.5 px-3 rounded-none transition-colors border-b border-[#F7F7F7] ${
-                      pathname === item.href
-                        ? "text-[#58111A] font-bold bg-[#FAF7F5]"
-                        : "text-[#222222] hover:text-[#58111A] hover:bg-[#FAF7F5]"
-                    }`}
-                  >
-                    <span>{item.label}</span>
-                  </Link>
-                ))}
+                {dynamicHeaderLinks.map((item) => {
+                  const catSlugMatch = item.href.match(/[?&]category=([^&]+)/);
+                  const targetSlug = catSlugMatch ? decodeURIComponent(catSlugMatch[1]) : null;
+                  const matchedCat = targetSlug
+                    ? categories.find((c) => c.slug?.toLowerCase() === targetSlug.toLowerCase())
+                    : null;
+                  const subCats = matchedCat
+                    ? categories.filter((c) => c.parentId === matchedCat.id)
+                    : [];
+
+                  return (
+                    <div key={item.label} className="border-b border-[#F7F7F7]">
+                      <Link
+                        href={item.href}
+                        onClick={() => setMobileMenuOpen(false)}
+                        className={`flex items-center justify-between py-2.5 px-3 rounded-none transition-colors ${
+                          pathname === item.href
+                            ? "text-[#58111A] font-bold bg-[#FAF7F5]"
+                            : "text-[#222222] hover:text-[#58111A] hover:bg-[#FAF7F5]"
+                        }`}
+                      >
+                        <span>{item.label}</span>
+                      </Link>
+                      {subCats.length > 0 && (
+                        <div className="pl-5 pb-2 space-y-1">
+                          {subCats.map((sub) => (
+                            <Link
+                              key={sub.id}
+                              href={`/shop?category=${encodeURIComponent(sub.slug)}`}
+                              onClick={() => setMobileMenuOpen(false)}
+                              className="block py-1.5 px-3 text-[11px] font-medium normal-case tracking-wide text-stone-600 hover:text-[#58111A]"
+                            >
+                              ↳ {sub.name}
+                            </Link>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </div>
 

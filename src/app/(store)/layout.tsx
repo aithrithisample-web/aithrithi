@@ -19,6 +19,7 @@ export default async function StoreLayout({
 }) {
   let theme: any = null;
   let customPages: any[] = [];
+  let allCategories: any[] = [];
   let footerCategories: any[] = [];
   try {
     const [t, p, c] = await Promise.all([
@@ -29,14 +30,15 @@ export default async function StoreLayout({
         orderBy: { createdAt: "asc" },
       }),
       prisma.category.findMany({
-        take: 6,
-        orderBy: { sortOrder: "asc" },
-        select: { id: true, name: true, slug: true },
+        where: { isActive: true },
+        orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+        select: { id: true, name: true, slug: true, parentId: true },
       }),
     ]);
     theme = t;
     customPages = p;
-    footerCategories = c;
+    allCategories = c;
+    footerCategories = c.filter((cat: any) => !cat.parentId).slice(0, 6);
   } catch (e) {
     // Database unseeded or unreachable
   }
@@ -126,7 +128,7 @@ export default async function StoreLayout({
             ["--color-accent" as any]: theme?.accentColor || "#C5A880",
           }}
         >
-          <StoreNav theme={theme} />
+          <StoreNav theme={theme} categories={allCategories} />
           <main className="flex-grow w-full max-w-full overflow-x-hidden">{children}</main>
           <StoreFooter theme={theme} customPages={customPages} categories={footerCategories} />
           <WhatsAppFloatingWidget theme={theme} />

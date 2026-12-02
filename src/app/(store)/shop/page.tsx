@@ -57,6 +57,9 @@ export default async function ShopCatalogPage({
   }
 
   const activeCategoryObj = categories.find((c) => c.slug === category);
+  const parentCategoryObj = activeCategoryObj?.parentId
+    ? categories.find((c) => c.id === activeCategoryObj.parentId)
+    : null;
   const pageTitle = activeCategoryObj?.name || (searchTerm ? `Search: "${searchTerm}"` : "All Collections");
 
   return (
@@ -68,6 +71,17 @@ export default async function ShopCatalogPage({
             Home
           </Link>
           <span>/</span>
+          {parentCategoryObj && (
+            <>
+              <Link
+                href={`/shop?category=${encodeURIComponent(parentCategoryObj.slug)}`}
+                className="hover:text-black transition-colors"
+              >
+                {parentCategoryObj.name}
+              </Link>
+              <span>/</span>
+            </>
+          )}
           <span className="text-black font-semibold">
             {pageTitle}
           </span>

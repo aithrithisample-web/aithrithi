@@ -17,6 +17,7 @@ export default function CategoriesAdminPage() {
     name: "",
     slug: "",
     description: "",
+    parentId: "",
     image: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80",
   });
 
@@ -39,12 +40,22 @@ export default function CategoriesAdminPage() {
     loadCategories();
   }, []);
 
-  const openAddModal = () => {
+  const topLevelCategories = categories.filter((c) => !c.parentId);
+  const subCategoriesByParent = categories.reduce<Record<string, any[]>>((acc, cat) => {
+    if (cat.parentId) {
+      if (!acc[cat.parentId]) acc[cat.parentId] = [];
+      acc[cat.parentId].push(cat);
+    }
+    return acc;
+  }, {});
+
+  const openAddModal = (presetParentId = "") => {
     setEditingId(null);
     setFormCat({
       name: "",
       slug: "",
       description: "",
+      parentId: presetParentId,
       image: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80",
     });
     setIsModalOpen(true);
@@ -56,6 +67,7 @@ export default function CategoriesAdminPage() {
       name: c.name || "",
       slug: c.slug || "",
       description: c.description || "",
+      parentId: c.parentId || "",
       image: c.image || "",
     });
     setIsModalOpen(true);
@@ -164,13 +176,23 @@ export default function CategoriesAdminPage() {
             Organize catalog products into collections, banners, and storefront navigation menus. Fully synced with Storefront homepage.
           </p>
         </div>
-        <button
-          onClick={openAddModal}
-          className="px-4 py-2 rounded-xl bg-[#0A192F] hover:bg-[#1E293B] text-white text-xs font-bold transition-all shadow-sm flex items-center gap-2"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          Add Category
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => openAddModal(topLevelCategories[0]?.id || "")}
+            disabled={topLevelCategories.length === 0}
+            className="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-50 text-slate-800 text-xs font-bold transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer"
+          >
+            <FolderTree className="w-3.5 h-3.5 text-amber-600" />
+            Add Sub-Category
+          </button>
+          <button
+            onClick={() => openAddModal("")}
+            className="px-4 py-2 rounded-xl bg-[#0A192F] hover:bg-[#1E293B] text-white text-xs font-bold transition-all shadow-sm flex items-center gap-2 cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            Add Category
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -182,60 +204,124 @@ export default function CategoriesAdminPage() {
             <h3 className="font-bold text-slate-800 text-sm">No categories yet</h3>
             <p className="text-xs text-slate-500 mt-1">Create categories to showcase collections on your storefront.</p>
             <button
-              onClick={openAddModal}
+              onClick={() => openAddModal("")}
               className="mt-4 px-4 py-2 rounded-xl bg-[#0A192F] text-white text-xs font-bold inline-flex items-center gap-1.5"
             >
               <Plus className="w-3.5 h-3.5" /> Add Category
             </button>
           </div>
         ) : (
-          categories.map((c) => (
-            <div
-              key={c.id}
-              className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4 flex flex-col justify-between hover:shadow-md transition"
-            >
-              <div className="space-y-3">
-                <div className="h-36 bg-slate-100 rounded-xl overflow-hidden relative border border-slate-100">
-                  {c.image ? (
-                    <img src={c.image} alt={c.name} className="w-full h-full object-cover" />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center text-slate-300">
-                      <FolderTree className="w-8 h-8" />
+          topLevelCategories.map((c) => {
+            const subcats = subCategoriesByParent[c.id] || [];
+            return (
+              <div
+                key={c.id}
+                className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4 flex flex-col justify-between hover:shadow-md transition"
+              >
+                <div className="space-y-3">
+                  <div className="h-36 bg-slate-100 rounded-xl overflow-hidden relative border border-slate-100">
+                    {c.image ? (
+                      <img src={c.image} alt={c.name} className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-slate-300">
+                        <FolderTree className="w-8 h-8" />
+                      </div>
+                    )}
+                    <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/90 text-slate-800 shadow-xs">
+                      Main Category
+                    </span>
+                    <span className="absolute bottom-2 right-2 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-[#0A192F]/80 text-white backdrop-blur-sm">
+                      {c._count?.products || 0} Products
+                    </span>
+                  </div>
+
+                  <div>
+                    <h3 className="text-base font-extrabold text-slate-900">{c.name}</h3>
+                    <code className="text-[10.5px] text-slate-400 block mt-0.5 font-mono">/{c.slug}</code>
+                    {c.description && <p className="text-xs text-slate-500 mt-2 line-clamp-2">{c.description}</p>}
+                  </div>
+
+                  {/* Subcategories Tree Inside Parent Card */}
+                  <div className="pt-2 border-t border-slate-100 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1">
+                        <FolderTree className="w-3 h-3 text-amber-600" />
+                        Sub-Categories ({subcats.length})
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => openAddModal(c.id)}
+                        className="text-[10.5px] font-bold text-[#0A192F] hover:text-amber-700 hover:underline flex items-center gap-0.5 cursor-pointer"
+                      >
+                        <Plus className="w-3 h-3" /> Add Sub
+                      </button>
                     </div>
-                  )}
-                  <span className="absolute bottom-2 right-2 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-[#0A192F]/80 text-white backdrop-blur-sm">
-                    {c._count?.products || 0} Products
-                  </span>
+
+                    {subcats.length > 0 ? (
+                      <div className="space-y-1.5">
+                        {subcats.map((sub) => (
+                          <div
+                            key={sub.id}
+                            className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200/80 text-xs"
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              {sub.image && (
+                                <img src={sub.image} alt={sub.name} className="w-6 h-6 rounded object-cover flex-shrink-0 border border-slate-200" />
+                              )}
+                              <div className="min-w-0">
+                                <span className="font-bold text-slate-800 block truncate">{sub.name}</span>
+                                <span className="text-[10px] text-slate-400 font-mono block truncate">
+                                  /{sub.slug} · {sub._count?.products || 0} items
+                                </span>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-0.5 flex-shrink-0">
+                              <button
+                                onClick={() => openEditModal(sub)}
+                                className="p-1 rounded text-slate-500 hover:text-slate-900 hover:bg-white transition cursor-pointer"
+                                title="Edit Sub-Category"
+                              >
+                                <Edit2 className="w-3 h-3" />
+                              </button>
+                              <button
+                                onClick={() => handleDelete(sub.id, sub.name)}
+                                className="p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+                                title="Delete Sub-Category"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-[11px] text-slate-400 italic">No sub-categories yet.</p>
+                    )}
+                  </div>
                 </div>
 
-                <div>
-                  <h3 className="text-base font-extrabold text-slate-900">{c.name}</h3>
-                  <code className="text-[10.5px] text-slate-400 block mt-0.5 font-mono">/{c.slug}</code>
-                  {c.description && <p className="text-xs text-slate-500 mt-2 line-clamp-2">{c.description}</p>}
+                <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
+                  <span className="text-[11px] text-emerald-600 font-bold">● Active on Store</span>
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={() => openEditModal(c)}
+                      className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition cursor-pointer"
+                      title="Edit Category"
+                    >
+                      <Edit2 className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      onClick={() => handleDelete(c.id, c.name)}
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+                      title="Delete Category"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
               </div>
-
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-                <span className="text-[11px] text-emerald-600 font-bold">● Active on Store</span>
-                <div className="flex items-center gap-1">
-                  <button
-                    onClick={() => openEditModal(c)}
-                    className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition"
-                    title="Edit Category"
-                  >
-                    <Edit2 className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    onClick={() => handleDelete(c.id, c.name)}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
-                    title="Delete Category"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-            </div>
-          ))
+            );
+          })
         )}
       </div>
 
@@ -244,7 +330,13 @@ export default function CategoriesAdminPage() {
           <div className="bg-white rounded-2xl border max-w-md w-full p-6 shadow-2xl space-y-4 animate-in fade-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between border-b pb-3">
               <h3 className="text-base font-extrabold text-[#0A192F]">
-                {editingId ? "Edit Category" : "Add Store Category"}
+                {editingId
+                  ? formCat.parentId
+                    ? "Edit Sub-Category"
+                    : "Edit Category"
+                  : formCat.parentId
+                  ? "Add Sub-Category"
+                  : "Add Store Category"}
               </h3>
               <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-slate-600">
                 <X className="w-4 h-4" />
@@ -253,7 +345,27 @@ export default function CategoriesAdminPage() {
 
             <form onSubmit={handleSubmit} className="space-y-3.5 text-xs">
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Category Name *</label>
+                <label className="block font-bold text-slate-700 mb-1">Parent Category (Optional for Sub-Category)</label>
+                <select
+                  value={formCat.parentId}
+                  onChange={(e) => setFormCat({ ...formCat, parentId: e.target.value })}
+                  className="w-full px-3 py-2 border rounded-xl font-semibold text-slate-900 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#0A192F]"
+                >
+                  <option value="">None — Top-Level Main Category</option>
+                  {topLevelCategories
+                    .filter((parent) => parent.id !== editingId)
+                    .map((parent) => (
+                      <option key={parent.id} value={parent.id}>
+                        Sub-Category of: {parent.name}
+                      </option>
+                    ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">
+                  {formCat.parentId ? "Sub-Category Name *" : "Category Name *"}
+                </label>
                 <input
                   type="text"
                   required

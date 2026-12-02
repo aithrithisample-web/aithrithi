@@ -72,26 +72,66 @@ export function ShopFilterLayout({
     };
   }, [isFilterOpen]);
 
-  // Category counts
+  // Build hierarchy for parent categories & subcategories
+  const topLevelCategories = useMemo(
+    () => categories.filter((c) => !c.parentId),
+    [categories]
+  );
+
+  // Category counts (parent includes direct items + all subcategory items)
   const categoryCounts = useMemo(() => {
-    const counts: { [key: string]: number } = {};
+    const directCounts: { [key: string]: number } = {};
     initialProducts.forEach((p) => {
       const slug = p.category?.slug;
       if (slug) {
-        counts[slug] = (counts[slug] || 0) + 1;
+        directCounts[slug] = (directCounts[slug] || 0) + 1;
       }
     });
-    return counts;
-  }, [initialProducts]);
+
+    const totalCounts: { [key: string]: number } = { ...directCounts };
+    categories.forEach((c) => {
+      if (!c.parentId) {
+        const subs = categories.filter((sub) => sub.parentId === c.id);
+        totalCounts[c.slug] =
+          (directCounts[c.slug] || 0) +
+          subs.reduce((sum, sub) => sum + (directCounts[sub.slug] || 0), 0);
+      }
+    });
+    return totalCounts;
+  }, [initialProducts, categories]);
+
+  // Determine active parent & its subcategories for the quick sub-category strip
+  const activeCategoryContext = useMemo(() => {
+    if (!selectedCategory) return null;
+    const current = categories.find(
+      (c) => c.slug?.toLowerCase() === selectedCategory.toLowerCase()
+    );
+    if (!current) return null;
+    const parent = current.parentId
+      ? categories.find((c) => c.id === current.parentId) || current
+      : current;
+    const subCats = categories.filter((c) => c.parentId === parent.id);
+    if (subCats.length === 0) return null;
+    return { parent, subCats };
+  }, [selectedCategory, categories]);
 
   // Filter & Sort Logic
   const filteredProducts = useMemo(() => {
     let result = [...initialProducts];
 
-    // Filter by Category
+    // Filter by Category (includes matching child subcategories when a parent category is selected)
     if (selectedCategory) {
+      const selectedCatObj = categories.find(
+        (c) => c.slug?.toLowerCase() === selectedCategory.toLowerCase()
+      );
+      const childSlugs = selectedCatObj
+        ? categories
+            .filter((c) => c.parentId === selectedCatObj.id)
+            .map((c) => c.slug?.toLowerCase())
+        : [];
+      const targetSlugs = [selectedCategory.toLowerCase(), ...childSlugs];
       result = result.filter(
-        (p) => p.category?.slug?.toLowerCase() === selectedCategory.toLowerCase()
+        (p) => p.category?.slug && targetSlugs.includes(p.category.slug.toLowerCase())
       );
     }
 
@@ -268,6 +308,40 @@ export function ShopFilterLayout({
           </div>
         </div>
       </div>
+
+      {/* Sub-Category Quick Pills Strip when browsing a Parent Category or Sub-Category */}
+      {activeCategoryContext && (
+        <div className="flex flex-wrap items-center gap-2 pb-1">
+          <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#878787] mr-1">
+            {activeCategoryContext.parent.name}:
+          </span>
+          <button
+            type="button"
+            onClick={() => setSelectedCategory(activeCategoryContext.parent.slug)}
+            className={`px-3.5 py-1.5 text-xs font-medium uppercase tracking-[0.1em] border rounded-none transition-colors cursor-pointer ${
+              selectedCategory.toLowerCase() === activeCategoryContext.parent.slug.toLowerCase()
+                ? "bg-[#58111A] text-white border-[#58111A]"
+                : "bg-white text-[#222222] border-[#E5E5E5] hover:border-[#DEB660]"
+            }`}
+          >
+            All {activeCategoryContext.parent.name}
+          </button>
+          {activeCategoryContext.subCats.map((sub: any) => (
+            <button
+              key={sub.id}
+              type="button"
+              onClick={() => setSelectedCategory(sub.slug)}
+              className={`px-3.5 py-1.5 text-xs font-medium uppercase tracking-[0.1em] border rounded-none transition-colors cursor-pointer ${
+                selectedCategory.toLowerCase() === sub.slug.toLowerCase()
+                  ? "bg-[#58111A] text-white border-[#58111A]"
+                  : "bg-white text-[#222222] border-[#E5E5E5] hover:border-[#DEB660]"
+              }`}
+            >
+              {sub.name}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Active Filter Pills Strip */}
       {activeFilterCount > 0 && (
@@ -487,37 +561,76 @@ export function ShopFilterLayout({
                         <span className="text-[10px] text-slate-400">({initialProducts.length})</span>
                       </button>
                     </li>
-                    {categories.map((c) => (
-                      <li key={c.id}>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setSelectedCategory(selectedCategory === c.slug ? "" : c.slug)
-                          }
-                          className={`flex items-center justify-between w-full text-left py-1 transition-colors ${
-                            selectedCategory === c.slug
-                              ? "text-[#DEB660] font-bold"
-                              : "text-slate-700 hover:text-black"
-                          }`}
-                        >
-                          <span className="flex items-center gap-2">
-                            <span
-                              className={`w-3.5 h-3.5 border flex items-center justify-center ${
-                                selectedCategory === c.slug
-                                  ? "bg-black border-black text-white"
-                                  : "border-slate-300"
-                              }`}
-                            >
-                              {selectedCategory === c.slug && <Check className="w-2.5 h-2.5" />}
+                    {topLevelCategories.map((c) => {
+                      const subCats = categories.filter((sub) => sub.parentId === c.id);
+                      return (
+                        <li key={c.id} className="space-y-1.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSelectedCategory(selectedCategory === c.slug ? "" : c.slug)
+                            }
+                            className={`flex items-center justify-between w-full text-left py-1 transition-colors ${
+                              selectedCategory === c.slug
+                                ? "text-[#DEB660] font-bold"
+                                : "text-slate-700 hover:text-black"
+                            }`}
+                          >
+                            <span className="flex items-center gap-2">
+                              <span
+                                className={`w-3.5 h-3.5 border flex items-center justify-center ${
+                                  selectedCategory === c.slug
+                                    ? "bg-black border-black text-white"
+                                    : "border-slate-300"
+                                }`}
+                              >
+                                {selectedCategory === c.slug && <Check className="w-2.5 h-2.5" />}
+                              </span>
+                              {c.name}
                             </span>
-                            {c.name}
-                          </span>
-                          <span className="text-[10px] text-slate-400">
-                            ({categoryCounts[c.slug] || 0})
-                          </span>
-                        </button>
-                      </li>
-                    ))}
+                            <span className="text-[10px] text-slate-400">
+                              ({categoryCounts[c.slug] || 0})
+                            </span>
+                          </button>
+
+                          {subCats.length > 0 && (
+                            <ul className="pl-5 space-y-1 border-l border-[#EDEDED] ml-1.5">
+                              {subCats.map((sub) => (
+                                <li key={sub.id}>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setSelectedCategory(selectedCategory === sub.slug ? c.slug : sub.slug)
+                                    }
+                                    className={`flex items-center justify-between w-full text-left py-0.5 text-[11px] transition-colors ${
+                                      selectedCategory === sub.slug
+                                        ? "text-[#58111A] font-bold"
+                                        : "text-stone-500 hover:text-black"
+                                    }`}
+                                  >
+                                    <span className="flex items-center gap-2">
+                                      <span
+                                        className={`w-3 h-3 border flex items-center justify-center ${
+                                          selectedCategory === sub.slug
+                                            ? "bg-[#58111A] border-[#58111A] text-white"
+                                            : "border-slate-300"
+                                        }`}
+                                      >
+                                        {selectedCategory === sub.slug && <Check className="w-2 h-2" />}
+                                      </span>
+                                      {sub.name}
+                                    </span>
+                                    <span className="text-[10px] text-slate-400">
+                                      ({categoryCounts[sub.slug] || 0})
+                                    </span>
+                                  </button>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </li>
+                      );
+                    })}
                   </ul>
                 </div>
 

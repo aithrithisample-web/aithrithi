@@ -625,9 +625,32 @@ export default function ProductsAdminPage() {
     }
   };
 
-  // Filter products by search, category, and featured / best seller status
+  // Build hierarchical category list (Parent -> Subcategories)
+  const hierarchicalCategories = (() => {
+    const parents = categories.filter((c) => !c.parentId);
+    const ordered: Array<any> = [];
+    parents.forEach((p) => {
+      ordered.push({ ...p, displayLabel: p.name });
+      categories
+        .filter((sub) => sub.parentId === p.id)
+        .forEach((sub) => {
+          ordered.push({ ...sub, displayLabel: `${p.name} › ${sub.name}` });
+        });
+    });
+    // Include any orphans if present
+    categories
+      .filter((c) => c.parentId && !parents.some((p) => p.id === c.parentId))
+      .forEach((o) => ordered.push({ ...o, displayLabel: o.name }));
+    return ordered;
+  })();
+
+  // Filter products by search, category (including subcategories of selected parent), and featured / best seller status
   const filteredProducts = products.filter((p) => {
-    const matchesCat = selectedCategory === "ALL" || p.categoryId === selectedCategory;
+    const childIds = categories.filter((c) => c.parentId === selectedCategory).map((c) => c.id);
+    const matchesCat =
+      selectedCategory === "ALL" ||
+      p.categoryId === selectedCategory ||
+      childIds.includes(p.categoryId);
     const matchesFeatured =
       featuredFilter === "ALL"
         ? true
@@ -773,9 +796,9 @@ export default function ProductsAdminPage() {
             className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
           >
             <option value="ALL">All Categories</option>
-            {categories.map((c) => (
+            {hierarchicalCategories.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.name}
+                {c.displayLabel}
               </option>
             ))}
           </select>
@@ -835,7 +858,15 @@ export default function ProductsAdminPage() {
 
                       {/* Category & SKU */}
                       <td className="py-3.5 px-4">
-                        <span className="font-semibold text-slate-700 block">{p.category?.name || "Uncategorized"}</span>
+                        <span className="font-semibold text-slate-700 block">
+                          {(() => {
+                            if (!p.category) return "Uncategorized";
+                            const parent = p.category.parentId
+                              ? categories.find((c) => c.id === p.category.parentId)
+                              : null;
+                            return parent ? `${parent.name} › ${p.category.name}` : p.category.name;
+                          })()}
+                        </span>
                         <span className="text-[10px] font-mono text-slate-400 block">{p.sku}</span>
                       </td>
 
@@ -1112,15 +1143,15 @@ export default function ProductsAdminPage() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div className="space-y-1">
-                      <label className="font-bold text-slate-700">Category *</label>
+                      <label className="font-bold text-slate-700">Category / Sub-Category *</label>
                       <select
                         value={categoryId}
                         onChange={(e) => setCategoryId(e.target.value)}
                         className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
                       >
-                        {categories.map((c) => (
+                        {hierarchicalCategories.map((c) => (
                           <option key={c.id} value={c.id}>
-                            {c.name}
+                            {c.displayLabel}
                           </option>
                         ))}
                       </select>
