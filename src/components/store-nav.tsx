@@ -181,7 +181,11 @@ export function StoreNav({ theme }: { theme?: any }) {
     <>
       <header
         ref={headerRef}
-        className="fixed top-0 left-0 right-0 z-50 transition-all duration-300 border-b backdrop-blur-md shadow-sm bg-[#580D07] border-[#420905]"
+        className="fixed top-0 left-0 right-0 z-50 transition-all duration-300 border-b backdrop-blur-md shadow-2xs"
+        style={{
+          backgroundColor: isDarkNav ? "rgba(15, 23, 42, 0.98)" : "rgba(255, 255, 255, 0.98)",
+          borderColor: isDarkNav ? "rgba(255, 255, 255, 0.08)" : "rgba(0, 0, 0, 0.06)",
+        }}
       >
         {/* Sleek Announcement Bar */}
         {showAnnouncement && (
@@ -205,14 +209,14 @@ export function StoreNav({ theme }: { theme?: any }) {
           </div>
         )}
 
-        {/* ROW 1: Centered Logo + Utility Action Icons (Imperial Maroon Top Bar) */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 sm:py-3 flex items-center justify-between gap-4 relative bg-[#580D07]">
+        {/* ROW 1: Centered Logo + Utility Action Icons (Vedhika Style) */}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 sm:py-3.5 flex items-center justify-between gap-4 relative">
           {/* Mobile Hamburger Toggle (Left on Mobile, hidden on Desktop) */}
           <div className="flex md:hidden items-center z-10">
             <button
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
-              className="w-10 h-10 rounded-full flex items-center justify-center text-white hover:bg-white/10 transition-colors cursor-pointer active:scale-95"
+              className="w-10 h-10 rounded-full flex items-center justify-center text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer active:scale-95"
               aria-label="Toggle Navigation Menu"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -223,42 +227,42 @@ export function StoreNav({ theme }: { theme?: any }) {
           <div className="hidden md:flex items-center gap-3 flex-1">
             <Link
               href="/shop"
-              className="inline-flex items-center gap-2 text-xs text-white/90 hover:text-[#DEB660] transition-colors uppercase tracking-wider font-sans font-medium"
+              className="inline-flex items-center gap-2 text-xs text-slate-500 hover:text-[#DEB660] transition-colors uppercase tracking-wider font-sans font-medium"
             >
-              <Search className="w-4 h-4 text-white/90" />
+              <Search className="w-4 h-4 text-slate-700" />
               <span>Search Catalog</span>
             </Link>
           </div>
 
-          {/* Centered Brand Emblem & Wordmark (Seamless on #580D07 Maroon) */}
+          {/* Centered Brand Emblem & Wordmark (Vedhika Style — Dead-Center on Mobile Viewports) */}
           <div className="absolute left-1/2 -translate-x-1/2 top-1/2 -translate-y-1/2 md:relative md:left-auto md:top-auto md:translate-x-0 md:translate-y-0 flex-shrink-0 text-center flex flex-col items-center pointer-events-auto z-10">
             <Link href="/" className="inline-flex flex-col items-center group py-0.5" title={brandName}>
               <img
-                src={theme?.logoUrl || "/aithrithi-nav-logo.png"}
+                src={theme?.logoUrl || "/aithrithi-footer-logo.jpg"}
                 alt={brandName}
-                className="h-8.5 sm:h-12 md:h-13 w-auto max-w-[145px] sm:max-w-[200px] md:max-w-[220px] object-contain transition-transform group-hover:scale-105"
+                className="h-9 sm:h-12 md:h-14 w-auto max-w-[160px] sm:max-w-[215px] md:max-w-[230px] object-contain transition-transform group-hover:scale-105"
                 onError={(e) => {
-                  (e.target as HTMLImageElement).src = "/aithrithi-nav-logo.png";
+                  (e.target as HTMLImageElement).src = "/aithrithi-footer-logo.jpg";
                 }}
               />
             </Link>
           </div>
 
-          {/* Right-Aligned Utility Icons (Search, Track, Wishlist, Account, Cart) */}
+          {/* Right-Aligned Utility Icons (Search, Track, Wishlist, Account, Cart) — Vedhika 3-Icon Row on Mobile */}
           <div className="flex items-center justify-end gap-0.5 sm:gap-2.5 flex-1 z-10">
             {/* Search Button */}
             <Link
               href="/shop"
-              className="w-8.5 h-8.5 rounded-full flex items-center justify-center text-white/95 hover:text-[#DEB660] hover:bg-white/10 transition-colors"
+              className="w-8.5 h-8.5 rounded-full flex items-center justify-center text-slate-800 hover:text-[#DEB660] hover:bg-slate-50 transition-colors"
               title="Search"
             >
               <Search className="w-4.5 h-4.5" />
             </Link>
 
-            {/* Track Order Icon (Visible on Mobile & Desktop) */}
+            {/* Track Order Icon (Visible on Mobile & Desktop — Vedhika Style) */}
             <Link
               href="/track"
-              className="relative w-8.5 h-8.5 rounded-full flex items-center justify-center text-white/95 hover:text-[#DEB660] hover:bg-white/10 transition-colors"
+              className="relative w-8.5 h-8.5 rounded-full flex items-center justify-center text-slate-800 hover:text-[#DEB660] hover:bg-slate-50 transition-colors"
               title="Track Order"
             >
               <Truck className="w-4.5 h-4.5" />
@@ -267,12 +271,12 @@ export function StoreNav({ theme }: { theme?: any }) {
             {/* Wishlist Icon (Desktop only — on mobile accessible via Drawer & Bottom Nav) */}
             <Link
               href="/wishlist"
-              className="hidden sm:flex relative w-8.5 h-8.5 rounded-full items-center justify-center text-white/95 hover:text-[#DEB660] hover:bg-white/10 transition-colors"
+              className="hidden sm:flex relative w-8.5 h-8.5 rounded-full items-center justify-center text-slate-700 hover:text-[#DEB660] hover:bg-slate-50 transition-colors"
               title="Wishlist"
             >
-              <Heart className={`w-4 h-4 ${wishlistCount > 0 ? "fill-[#DEB660] text-[#DEB660]" : ""}`} />
+              <Heart className={`w-4 h-4 ${wishlistCount > 0 ? "fill-rose-500 text-rose-500" : ""}`} />
               {wishlistCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#DEB660] text-black text-[9px] font-bold flex items-center justify-center">
+                <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center">
                   {wishlistCount}
                 </span>
               )}
@@ -282,14 +286,18 @@ export function StoreNav({ theme }: { theme?: any }) {
             <div className="hidden sm:block relative" ref={dropdownRef}>
               <button
                 onClick={() => setUserDropdownOpen(!userDropdownOpen)}
-                className="flex items-center gap-1.5 h-8.5 px-2.5 rounded-full transition-colors text-xs font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/15 cursor-pointer"
+                className={`flex items-center gap-1.5 h-8.5 px-2.5 rounded-full transition-colors text-xs font-semibold ${
+                  isDarkNav
+                    ? "bg-white/10 hover:bg-white/15 text-white"
+                    : "bg-slate-100 hover:bg-slate-200 text-slate-800"
+                }`}
                 aria-label="User Account"
               >
                 <User className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline max-w-[90px] truncate text-[11px]">
                   {customer ? (customer.isGuest ? "Guest" : customer.name.split(" ")[0]) : "Account"}
                 </span>
-                <ChevronDown className="w-3 h-3 opacity-80" />
+                <ChevronDown className="w-3 h-3 opacity-60" />
               </button>
 
               {/* Dropdown Menu */}
@@ -360,16 +368,16 @@ export function StoreNav({ theme }: { theme?: any }) {
               )}
             </div>
 
-            {/* Cart Link with Gold Circular Badge on Maroon */}
+            {/* Cart Link with Maroon Circular Badge */}
             <Link
               href="/cart"
-              className="relative w-8.5 h-8.5 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-white/95 hover:text-[#DEB660] hover:bg-white/10 transition-colors"
+              className="relative w-8.5 h-8.5 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-slate-800 hover:text-[#58111A] hover:bg-slate-50 transition-colors"
               title="Cart"
               aria-label="Shopping Cart"
             >
               <ShoppingBag className="w-4 h-4" />
               {itemCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#DEB660] text-black text-[9px] font-bold flex items-center justify-center shadow-xs">
+                <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#58111A] text-white text-[9px] font-bold flex items-center justify-center shadow-xs">
                   {itemCount}
                 </span>
               )}
@@ -377,8 +385,8 @@ export function StoreNav({ theme }: { theme?: any }) {
           </div>
         </div>
 
-        {/* ROW 2: Imperial Maroon Category Navigation Menu (Live Synced with Admin Panel) */}
-        <div className="border-t border-white/15 bg-[#580D07] overflow-x-auto no-scrollbar">
+        {/* ROW 2: Imperial Maroon Boutique Navigation Menu (Live Synced with Admin Panel) */}
+        <div className="border-t border-[#420b12] bg-[#58111A] overflow-x-auto no-scrollbar">
           <nav className="max-w-7xl mx-auto px-3 sm:px-6 flex items-center justify-start md:justify-center gap-4 sm:gap-6 lg:gap-8 h-[48px] sm:h-[52px] text-[12px] sm:text-[13px] font-medium tracking-[0.12em] uppercase font-sans text-white whitespace-nowrap">
             {dynamicHeaderLinks.map((item) => {
               const isActive = item.href === "/" ? pathname === "/" : pathname === item.href;
@@ -412,7 +420,7 @@ export function StoreNav({ theme }: { theme?: any }) {
           <div className="fixed top-0 left-0 bottom-0 h-full w-[85vw] max-w-[320px] bg-white text-[#222222] shadow-2xl z-[100000] flex flex-col justify-between overflow-y-auto font-sans">
             {/* Drawer Top Header */}
             <div>
-              <div className="p-4 border-b border-[#420905] flex items-center justify-between bg-[#580D07]">
+              <div className="p-4 border-b border-[#420b12] flex items-center justify-between bg-[#58111A]">
                 <div className="flex flex-col">
                   <span className="font-extrabold text-sm tracking-tight text-white">
                     {brandName || "Aithrithi.in"}
@@ -436,7 +444,7 @@ export function StoreNav({ theme }: { theme?: any }) {
                 <Link
                   href="/shop"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center gap-2 px-3 py-2.5 rounded-none border border-[#EDEDED] bg-[#F9F9F9] text-xs text-slate-500 hover:border-[#580D07] transition-colors"
+                  className="flex items-center gap-2 px-3 py-2.5 rounded-none border border-[#EDEDED] bg-[#F9F9F9] text-xs text-slate-500 hover:border-[#58111A] transition-colors"
                 >
                   <Search className="w-3.5 h-3.5 text-slate-400" />
                   <span className="text-[11px] font-sans">Search sarees, kurtis, silks...</span>
@@ -452,8 +460,8 @@ export function StoreNav({ theme }: { theme?: any }) {
                     onClick={() => setMobileMenuOpen(false)}
                     className={`flex items-center justify-between py-2.5 px-3 rounded-none transition-colors border-b border-[#F7F7F7] ${
                       pathname === item.href
-                        ? "text-[#580D07] font-bold bg-[#FAF7F5]"
-                        : "text-[#222222] hover:text-[#580D07] hover:bg-[#FAF7F5]"
+                        ? "text-[#58111A] font-bold bg-[#FAF7F5]"
+                        : "text-[#222222] hover:text-[#58111A] hover:bg-[#FAF7F5]"
                     }`}
                   >
                     <span>{item.label}</span>
@@ -549,7 +557,7 @@ export function StoreNav({ theme }: { theme?: any }) {
 
       {/* NATIVE MOBILE BOTTOM NAVIGATION BAR (Maroon 55px Toolbar: Home, Cart, Account) */}
       <nav
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#580D07] border-t border-[#420905] shadow-xl transition-all"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#58111A] border-t border-[#420b12] shadow-xl transition-all"
         style={{
           paddingBottom: "max(0.25rem, env(safe-area-inset-bottom))",
         }}

@@ -30,7 +30,7 @@ export default function StoreFooter({ theme, customPages = [], categories = [] }
 
   const supportEmail = customOverrides.supportEmail || theme?.supportEmail || "info@aithrithi.in";
   const supportPhone = customOverrides.whatsappNumber || theme?.supportPhone || "+91 94965 90984";
-  const logoUrl = customOverrides.footerLogoUrl || "/aithrithi-footer-logo.jpg";
+  const logoUrl = customOverrides.footerLogoUrl || theme?.logoUrl || "/aithrithi-footer-logo.jpg";
 
   // System standard slugs that have dedicated top-level pages
   const standardSlugs = ["about", "contact", "terms", "privacy-policy", "shipping-policy", "return-policy", "disclaimer"];
