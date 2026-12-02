@@ -53,13 +53,7 @@ export function HeroBannerSlider({
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
-  const [hasMounted, setHasMounted] = useState(false);
   const videoRefs = useRef<{ [key: number]: HTMLVideoElement | null }>({});
-
-  useEffect(() => {
-    const id = requestAnimationFrame(() => setHasMounted(true));
-    return () => cancelAnimationFrame(id);
-  }, []);
 
   const activeSlides = Array.isArray(slides) && slides.length > 0 ? slides : [];
   const totalSlides = activeSlides.length;
@@ -174,9 +168,7 @@ export function HeroBannerSlider({
           onError={(e) => {
             (e.target as HTMLImageElement).src = "/aithrithi-hero.jpg";
           }}
-          className={`absolute inset-0 w-full h-full object-cover object-center will-change-transform transition-transform duration-[6000ms] ease-out ${
-            hasMounted ? "scale-[1.04]" : "scale-100"
-          }`}
+          className="absolute inset-0 w-full h-full object-cover object-center"
         />
 
         {/* Subtle Bottom Vignette Only — Keeps hero photography bright, crisp & vibrant */}
@@ -252,7 +244,7 @@ export function HeroBannerSlider({
       onTouchEnd={handleTouchEnd}
       className="relative w-full overflow-hidden h-[58vh] min-h-[380px] max-h-[540px] sm:h-auto sm:aspect-[16/9] md:aspect-[16/8.2] lg:aspect-[16/7.6] sm:max-h-[680px] flex items-center justify-center select-none touch-pan-y bg-[#FAF7F5] group"
     >
-      {/* Animated Crossfade + Ken Burns Slow-Zoom Slides */}
+      {/* Animated Crossfade Slideshow */}
       <div className="absolute inset-0 w-full h-full">
         {activeSlides.map((slide, idx) => {
           const isActive = idx === currentIndex;
@@ -280,9 +272,7 @@ export function HeroBannerSlider({
                 <img
                   src={getCrispHeroUrl(slide.mediaUrl)}
                   alt={hasMeaningfulText(slide.title) ? slide.title! : "Hero Banner"}
-                  className={`w-full h-full object-cover object-center will-change-transform transition-transform duration-[6000ms] ease-out ${
-                    isActive && hasMounted ? "scale-[1.04]" : "scale-100"
-                  }`}
+                  className="w-full h-full object-cover object-center"
                   loading={idx === 0 ? "eager" : "lazy"}
                   fetchPriority={idx === 0 ? "high" : "auto"}
                   decoding="sync"
