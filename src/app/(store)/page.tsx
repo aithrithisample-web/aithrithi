@@ -104,8 +104,8 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
     id: ad.id,
     mediaType: "image",
     mediaUrl: ad.imageUrl,
-    title: ad.title,
-    subtitle: ad.description,
+    title: ad.title || "",
+    subtitle: ad.description || "",
     ctaText: "Shop Collection",
     ctaLink: ad.link || "/shop",
     titlePosition: ad.titlePosition || customOverrides.heroTitlePosition,
@@ -424,40 +424,57 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
       {activeAds.length > 0 && (
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 sm:mt-16">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
-            {(promoAds.length > 0 ? promoAds : activeAds.slice(0, 2)).map((ad: any) => (
-              <Link
-                key={ad.id}
-                href={ad.link || "/shop"}
-                className="group relative overflow-hidden rounded-none min-h-[220px] sm:min-h-[280px] flex items-end p-6 sm:p-8 border border-[#E7E7E7] shadow-2xs transition-all duration-300 hover:shadow-md"
-              >
-                <img
-                  src={ad.imageUrl}
-                  alt={ad.title}
-                  className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                />
-                <div className="absolute inset-0 bg-black/40 group-hover:bg-black/50 transition-colors duration-300" />
+            {(promoAds.length > 0 ? promoAds : activeAds.slice(0, 2)).map((ad: any) => {
+              const hasBannerTitle = Boolean(ad.title && String(ad.title).replace(/[\s.,\-_]+/g, "").length > 0);
+              const hasBannerDescription = Boolean(
+                ad.description && String(ad.description).replace(/[\s.,\-_]+/g, "").length > 0
+              );
 
-                <div className="relative z-10 space-y-2 text-white max-w-md">
-                  <span className="text-[10px] sm:text-[11px] font-['Poppins',sans-serif] font-medium uppercase tracking-[0.2em] text-[#DEB660] block">
-                    {ad.position === "HERO_BANNER" ? "Curated Campaign" : "Special Edit"}
-                  </span>
-                  <h3 className="text-xl sm:text-2xl font-['Poppins',sans-serif] font-normal tracking-wide text-white line-clamp-1">
-                    {ad.title}
-                  </h3>
-                  {ad.description && (
-                    <p className="text-xs text-white/80 line-clamp-2 leading-relaxed font-['Poppins',sans-serif] font-light">
-                      {ad.description}
-                    </p>
-                  )}
-                  <div className="pt-1">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-['Poppins',sans-serif] font-medium uppercase tracking-[0.16em] text-white border-b border-white/60 group-hover:border-white pb-0.5 transition-colors">
-                      <span>Explore Collection</span>
-                      <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
-                    </span>
+              return (
+                <Link
+                  key={ad.id}
+                  href={ad.link || "/shop"}
+                  className="group relative overflow-hidden rounded-none min-h-[220px] sm:min-h-[280px] flex items-end p-6 sm:p-8 border border-[#E7E7E7] shadow-2xs transition-all duration-300 hover:shadow-md"
+                >
+                  <img
+                    src={ad.imageUrl}
+                    alt={hasBannerTitle ? ad.title : "Promotional Banner"}
+                    className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  />
+                  <div
+                    className={`absolute inset-0 transition-colors duration-300 ${
+                      hasBannerTitle || hasBannerDescription
+                        ? "bg-black/40 group-hover:bg-black/50"
+                        : "bg-black/10 group-hover:bg-black/25"
+                    }`}
+                  />
+
+                  <div className="relative z-10 space-y-2 text-white max-w-md">
+                    {(hasBannerTitle || hasBannerDescription) && (
+                      <span className="text-[10px] sm:text-[11px] font-['Poppins',sans-serif] font-medium uppercase tracking-[0.2em] text-[#DEB660] block">
+                        {ad.position === "HERO_BANNER" ? "Curated Campaign" : "Special Edit"}
+                      </span>
+                    )}
+                    {hasBannerTitle && (
+                      <h3 className="text-xl sm:text-2xl font-['Poppins',sans-serif] font-normal tracking-wide text-white line-clamp-1">
+                        {ad.title}
+                      </h3>
+                    )}
+                    {hasBannerDescription && (
+                      <p className="text-xs text-white/80 line-clamp-2 leading-relaxed font-['Poppins',sans-serif] font-light">
+                        {ad.description}
+                      </p>
+                    )}
+                    <div className="pt-1">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-['Poppins',sans-serif] font-medium uppercase tracking-[0.16em] text-white border-b border-white/60 group-hover:border-white pb-0.5 transition-colors">
+                        <span>Explore Collection</span>
+                        <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
+                      </span>
+                    </div>
                   </div>
-                </div>
-              </Link>
-            ))}
+                </Link>
+              );
+            })}
           </div>
         </section>
       )}

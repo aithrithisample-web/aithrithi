@@ -56,10 +56,7 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const { id, title, link, description, imageUrl, position, isActive } = body;
-
-    if (!title) {
-      return NextResponse.json({ success: false, error: "Banner title is required" }, { status: 400 });
-    }
+    const normalizedTitle = typeof title === "string" ? title.trim() : "";
 
     const setting = await prisma.storeSetting.findUnique({
       where: { key: "ads_banners_json" },
@@ -77,7 +74,7 @@ export async function POST(req: NextRequest) {
         item.id === id
           ? {
               ...item,
-              title,
+              title: title !== undefined ? normalizedTitle : (item.title || ""),
               link: link || "/shop",
               description: description || "",
               imageUrl: imageUrl || item.imageUrl,
@@ -89,7 +86,7 @@ export async function POST(req: NextRequest) {
     } else {
       const newItem = {
         id: `ad-${Date.now()}`,
-        title,
+        title: normalizedTitle,
         link: link || "/shop",
         description: description || "",
         imageUrl: imageUrl || "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1200&q=80",

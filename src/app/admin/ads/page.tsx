@@ -96,7 +96,7 @@ export default function AdsAdminPage() {
   const openEditModal = (item: AdBanner) => {
     setEditingItem(item);
     setFormState({
-      title: item.title,
+      title: item.title || "",
       link: item.link || "/shop",
       description: item.description || "",
       imageUrl: item.imageUrl,
@@ -226,10 +226,6 @@ export default function AdsAdminPage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formState.title.trim()) {
-      showToast("error", "Banner title is required");
-      return;
-    }
     if (!formState.imageUrl.trim()) {
       showToast("error", "Banner image is required");
       return;
@@ -282,9 +278,9 @@ export default function AdsAdminPage() {
 
   const filteredAds = ads.filter(
     (a) =>
-      a.title.toLowerCase().includes(search.toLowerCase()) ||
-      a.description?.toLowerCase().includes(search.toLowerCase()) ||
-      a.position.toLowerCase().includes(search.toLowerCase())
+      (a.title || "").toLowerCase().includes(search.toLowerCase()) ||
+      (a.description || "").toLowerCase().includes(search.toLowerCase()) ||
+      (a.position || "").toLowerCase().includes(search.toLowerCase())
   );
 
   return (
@@ -381,7 +377,7 @@ export default function AdsAdminPage() {
                       <div className="w-24 h-14 rounded-xl bg-slate-100 overflow-hidden border border-slate-200 relative shrink-0 group">
                         <img
                           src={item.imageUrl}
-                          alt={item.title}
+                          alt={item.title || "Promotional Banner"}
                           className="w-full h-full object-cover"
                           onError={(e) => {
                             (e.target as HTMLElement).style.display = "none";
@@ -402,7 +398,9 @@ export default function AdsAdminPage() {
                       </div>
                     </td>
                     <td className="py-3.5 px-4">
-                      <div className="font-bold text-slate-900">{item.title}</div>
+                      <div className="font-bold text-slate-900">
+                        {item.title ? item.title : <span className="text-slate-400 italic font-normal">Untitled Banner</span>}
+                      </div>
                       {item.description && (
                         <div className="text-[11px] text-slate-500 truncate max-w-xs">{item.description}</div>
                       )}
@@ -436,7 +434,7 @@ export default function AdsAdminPage() {
                           <Edit2 className="w-3.5 h-3.5" />
                         </button>
                         <button
-                          onClick={() => handleDelete(item.id, item.title)}
+                          onClick={() => handleDelete(item.id, item.title || "Untitled Banner")}
                           className="p-1.5 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition cursor-pointer"
                           title="Delete Banner"
                         >
@@ -474,12 +472,11 @@ export default function AdsAdminPage() {
             <form onSubmit={handleSave} className="p-6 space-y-4 overflow-y-auto flex-1">
               <div>
                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                  Campaign / Banner Title *
+                  Campaign / Banner Title <span className="text-slate-400 font-normal normal-case">(Optional)</span>
                 </label>
                 <input
                   type="text"
-                  required
-                  placeholder="e.g. Festive Exclusive Collection 2026"
+                  placeholder="e.g. Festive Exclusive Collection 2026 (optional)"
                   value={formState.title}
                   onChange={(e) => setFormState({ ...formState, title: e.target.value })}
                   className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500"

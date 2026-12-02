@@ -326,9 +326,9 @@ export default function ThemesAdminPage() {
       id: `slide-${Date.now()}`,
       mediaType: "image",
       mediaUrl: "https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1200&q=85",
-      badge: "FEATURED AD",
-      title: "Special Summer Promotion",
-      subtitle: "Discover exclusive discounts on top items.",
+      badge: "",
+      title: "",
+      subtitle: "",
       ctaText: "Shop Offer",
       ctaLink: "/shop",
     };
@@ -1672,7 +1672,7 @@ export default function ThemesAdminPage() {
                                 type="text"
                                 value={slide.title || ""}
                                 onChange={(e) => handleUpdateThemeSlide(idx, "title", e.target.value)}
-                                placeholder="Slide title"
+                                placeholder="Slide title (optional)"
                                 className="px-2 py-1 border border-slate-200 rounded bg-white text-[11px] font-bold"
                               />
                             </div>
