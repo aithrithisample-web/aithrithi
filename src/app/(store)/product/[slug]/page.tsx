@@ -161,6 +161,32 @@ export default async function ProductDetailPage({
     console.error("Error fetching combo deals:", err);
   }
 
+  // 3. Fetch Fabric & Care Instructions (per-product override or store default)
+  let fabricCareInstructions: string | null = null;
+  try {
+    const careSettings = await prisma.storeSetting.findMany({
+      where: {
+        key: { in: ["product_care_instructions_map", "default_fabric_care_instructions"] },
+      },
+    });
+    const mapSetting = careSettings.find((s) => s.key === "product_care_instructions_map");
+    const defaultSetting = careSettings.find((s) => s.key === "default_fabric_care_instructions");
+
+    if (mapSetting?.value) {
+      try {
+        const careMap = JSON.parse(mapSetting.value);
+        if (careMap && typeof careMap[product.id] === "string" && careMap[product.id].trim()) {
+          fabricCareInstructions = careMap[product.id];
+        }
+      } catch {}
+    }
+    if (!fabricCareInstructions && defaultSetting?.value?.trim()) {
+      fabricCareInstructions = defaultSetting.value;
+    }
+  } catch (err) {
+    console.error("Error fetching fabric care instructions:", err);
+  }
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
       <ProductViewClient
@@ -168,6 +194,7 @@ export default async function ProductDetailPage({
         allowReviews={allowReviews}
         similarProducts={similarProducts}
         comboData={comboData}
+        fabricCareInstructions={fabricCareInstructions}
       />
     </div>
   );
