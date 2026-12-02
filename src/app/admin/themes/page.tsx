@@ -228,10 +228,13 @@ export default function ThemesAdminPage() {
 
     setActivatingCode(preset.code);
     const newOverrides = {
+      ...customOverrides,
       backgroundColor: preset.palette.background,
       cardBg: preset.palette.cardBg,
       textColor: preset.palette.text,
       textMuted: preset.palette.textMuted,
+      headerBg: preset.palette.headerBg || "#FFFFFF",
+      footerBg: preset.palette.footerBg || "#222222",
       buttonRadius: preset.typography.buttonRadius,
       badgeRadius: preset.typography.badgeRadius,
       heroBadge: preset.hero.badge,
@@ -241,6 +244,7 @@ export default function ThemesAdminPage() {
       announcementBg: preset.announcementBar.bg,
       announcementTextColor: preset.announcementBar.textColor,
       trustBadges: preset.trustBadges,
+      customThemes,
     };
 
     const newConfig = {
@@ -250,12 +254,13 @@ export default function ThemesAdminPage() {
       primaryColor: preset.palette.primary,
       accentColor: preset.palette.accent,
       fontFamily: preset.typography.fontFamily,
-      bannerHeadline: preset.hero.headline,
-      bannerSubheadline: preset.hero.subheadline,
-      bannerImageUrl: preset.hero.imageUrl,
+      bannerHeadline: themeConfig?.bannerHeadline || preset.hero.headline,
+      bannerSubheadline: themeConfig?.bannerSubheadline || preset.hero.subheadline,
+      bannerImageUrl: themeConfig?.bannerImageUrl || preset.hero.imageUrl,
       announcementBarText: preset.announcementBar.text,
-      showAnnouncementBar: true,
+      showAnnouncementBar: themeConfig?.showAnnouncementBar ?? false,
       socialLinksJson: JSON.stringify(newOverrides),
+      customThemes,
     };
 
     setThemeConfig(newConfig);
@@ -1209,6 +1214,42 @@ export default function ThemesAdminPage() {
                       />
                     </div>
                   </div>
+
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">Top Logo Bar Bg</label>
+                    <div className="flex items-center gap-2 border border-slate-200 rounded-lg p-1 bg-slate-50">
+                      <input
+                        type="color"
+                        value={customOverrides.headerBg || "#FFFFFF"}
+                        onChange={(e) => setCustomOverrides({ ...customOverrides, headerBg: e.target.value })}
+                        className="w-7 h-7 rounded border-none cursor-pointer p-0 bg-transparent"
+                      />
+                      <input
+                        type="text"
+                        value={customOverrides.headerBg || "#FFFFFF"}
+                        onChange={(e) => setCustomOverrides({ ...customOverrides, headerBg: e.target.value })}
+                        className="w-full text-xs font-mono bg-transparent outline-none uppercase"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">Footer Bar Bg</label>
+                    <div className="flex items-center gap-2 border border-slate-200 rounded-lg p-1 bg-slate-50">
+                      <input
+                        type="color"
+                        value={customOverrides.footerBg || "#222222"}
+                        onChange={(e) => setCustomOverrides({ ...customOverrides, footerBg: e.target.value })}
+                        className="w-7 h-7 rounded border-none cursor-pointer p-0 bg-transparent"
+                      />
+                      <input
+                        type="text"
+                        value={customOverrides.footerBg || "#222222"}
+                        onChange={(e) => setCustomOverrides({ ...customOverrides, footerBg: e.target.value })}
+                        className="w-full text-xs font-mono bg-transparent outline-none uppercase"
+                      />
+                    </div>
+                  </div>
                 </div>
 
                 {/* Quick Swatch Presets */}
@@ -1216,12 +1257,12 @@ export default function ThemesAdminPage() {
                   <label className="block font-bold text-slate-700 mb-2">Popular Color Harmonies</label>
                   <div className="grid grid-cols-3 gap-2">
                     {[
-                      { name: "Navy & Blue", p: "#0A192F", a: "#2563EB", bg: "#F8FAFC", card: "#FFFFFF", text: "#0F172A" },
-                      { name: "Monochrome Dark", p: "#09090B", a: "#18181B", bg: "#FAFAFA", card: "#FFFFFF", text: "#09090B" },
-                      { name: "Organic Forest", p: "#064E3B", a: "#059669", bg: "#F0FDF4", card: "#FFFFFF", text: "#064E3B" },
-                      { name: "Royal Gold", p: "#451A03", a: "#D97706", bg: "#FFFBEB", card: "#FFFFFF", text: "#451A03" },
-                      { name: "Berry Rose", p: "#4C0519", a: "#BE123C", bg: "#FFF1F2", card: "#FFFFFF", text: "#4C0519" },
-                      { name: "Cyber Volt", p: "#0B0F19", a: "#3B82F6", bg: "#090D16", card: "#111827", text: "#F8FAFC" },
+                      { name: "Aithrithi Maroon Pro", p: "#58111A", a: "#DEB660", bg: "#FFFFFF", card: "#FFFFFF", text: "#191919", header: "#FFFFFF", footer: "#222222" },
+                      { name: "Navy & Blue", p: "#0A192F", a: "#2563EB", bg: "#F8FAFC", card: "#FFFFFF", text: "#0F172A", header: "#FFFFFF", footer: "#0A192F" },
+                      { name: "Monochrome Dark", p: "#09090B", a: "#18181B", bg: "#FAFAFA", card: "#FFFFFF", text: "#09090B", header: "#FFFFFF", footer: "#09090B" },
+                      { name: "Organic Forest", p: "#064E3B", a: "#059669", bg: "#F0FDF4", card: "#FFFFFF", text: "#064E3B", header: "#FFFFFF", footer: "#064E3B" },
+                      { name: "Royal Gold", p: "#451A03", a: "#D97706", bg: "#FFFBEB", card: "#FFFFFF", text: "#451A03", header: "#FFFFFF", footer: "#451A03" },
+                      { name: "Berry Rose", p: "#4C0519", a: "#BE123C", bg: "#FFF1F2", card: "#FFFFFF", text: "#4C0519", header: "#FFFFFF", footer: "#4C0519" },
                     ].map((sw, i) => (
                       <button
                         key={i}
@@ -1233,6 +1274,8 @@ export default function ThemesAdminPage() {
                             backgroundColor: sw.bg,
                             cardBg: sw.card,
                             textColor: sw.text,
+                            headerBg: sw.header,
+                            footerBg: sw.footer,
                           });
                         }}
                         className="p-2 border border-slate-200 rounded-lg hover:border-blue-400 text-left transition-all bg-white"
@@ -2495,11 +2538,11 @@ export default function ThemesAdminPage() {
                   </div>
                 )}
 
-                {/* 2. Preview Header / Nav (Vedhika Dual-Row Centered Header) */}
+                {/* 2. Preview Header / Nav (Dual-Row Centered Header Synced to Editor) */}
                 <div
                   className="border-b"
                   style={{
-                    backgroundColor: customOverrides.cardBg || "#FFFFFF",
+                    backgroundColor: customOverrides.headerBg || customOverrides.cardBg || "#FFFFFF",
                     borderColor: "rgba(0,0,0,0.06)",
                   }}
                 >
@@ -2511,12 +2554,22 @@ export default function ThemesAdminPage() {
                     </div>
 
                     <div className="text-center flex flex-col items-center">
-                      <span className="font-extrabold text-sm sm:text-base tracking-tight" style={{ color: customOverrides.textColor }}>
-                        {themeConfig.brandName || "Aithrithi.in"}
-                      </span>
-                      <span className="text-[8px] uppercase tracking-[0.2em] font-serif text-[#C5A880]">
-                        The First Designer Fashion Store from Kerala
-                      </span>
+                      {themeConfig.logoUrl ? (
+                        <img
+                          src={themeConfig.logoUrl}
+                          alt={themeConfig.brandName || "Store"}
+                          className="h-8 w-auto object-contain"
+                        />
+                      ) : (
+                        <>
+                          <span className="font-extrabold text-sm sm:text-base tracking-tight" style={{ color: customOverrides.textColor }}>
+                            {themeConfig.brandName || "Aithrithi.in"}
+                          </span>
+                          <span className="text-[8px] uppercase tracking-[0.2em] font-serif text-[#C5A880]">
+                            The First Designer Fashion Store from Kerala
+                          </span>
+                        </>
+                      )}
                     </div>
 
                     <div className="flex items-center gap-2 text-slate-700">
@@ -2526,14 +2579,22 @@ export default function ThemesAdminPage() {
                       </div>
                       <div className="relative">
                         <ShoppingBag className="w-3.5 h-3.5" />
-                        <span className="absolute -top-1 -right-1.5 w-3 h-3 bg-black text-white rounded-full text-[7px] flex items-center justify-center font-bold">2</span>
+                        <span
+                          className="absolute -top-1 -right-1.5 w-3 h-3 text-white rounded-full text-[7px] flex items-center justify-center font-bold"
+                          style={{ backgroundColor: themeConfig.primaryColor || "#58111A" }}
+                        >
+                          2
+                        </span>
                       </div>
                     </div>
                   </div>
 
                   {/* Second Row: Centered Navigation Menu */}
-                  <div className="hidden sm:flex items-center justify-center gap-4 py-1.5 border-t border-[#EDEDED] text-[9.5px] uppercase font-bold tracking-[0.14em] text-[#222222]">
-                    <span className="text-[#DEB660]">Home</span>
+                  <div
+                    className="hidden sm:flex items-center justify-center gap-4 py-2 text-[9.5px] uppercase font-medium tracking-[0.12em] text-white"
+                    style={{ backgroundColor: themeConfig.primaryColor || "#58111A" }}
+                  >
+                    <span style={{ color: themeConfig.accentColor || "#DEB660" }}>Home</span>
                     <span>Sarees</span>
                     <span>Kurtis</span>
                     <span>Aithrithi Lite</span>
@@ -3086,19 +3147,26 @@ export default function ThemesAdminPage() {
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
 
-                      <div className="absolute top-3 left-3 right-3 flex items-center justify-between">
+                      <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
                         <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-black/70 text-white backdrop-blur-sm">
                           {th.industry}
                         </span>
-                        {isActive ? (
-                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#2563EB] text-white flex items-center gap-1 shadow-sm">
-                            <Check className="w-3 h-3" /> ACTIVE
-                          </span>
-                        ) : isThemeLocked ? (
-                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/90 text-white flex items-center gap-1 shadow-sm">
-                            <Lock className="w-3 h-3" /> GROW / PLUS
-                          </span>
-                        ) : null}
+                        <div className="flex items-center gap-1.5">
+                          {!th.isIncludedInFree && (
+                            <span className="px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-gradient-to-r from-[#58111A] to-[#8C1D2B] text-[#DEB660] border border-[#DEB660]/50 shadow-sm uppercase tracking-wider">
+                              AVRO PRO
+                            </span>
+                          )}
+                          {isActive ? (
+                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#2563EB] text-white flex items-center gap-1 shadow-sm">
+                              <Check className="w-3 h-3" /> ACTIVE
+                            </span>
+                          ) : isThemeLocked ? (
+                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/90 text-white flex items-center gap-1 shadow-sm">
+                              <Lock className="w-3 h-3" /> GROW / PLUS
+                            </span>
+                          ) : null}
+                        </div>
                       </div>
 
                       <div className="absolute bottom-3 left-4 right-4 text-white">

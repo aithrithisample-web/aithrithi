@@ -221,12 +221,15 @@ export default function StoreFooter({ theme, customPages = [], categories = [] }
       </div>
 
       {/* =====================================================
-          FOOTER BOTTOM — Solid #222222 Charcoal Bar (Vedhika Style)
+          FOOTER BOTTOM — Theme-Synced Bottom Bar
           ===================================================== */}
-      <div className="w-full bg-[#222222] text-[#FFFFFF] py-4 sm:py-5 px-4 text-center">
+      <div
+        className="w-full text-[#FFFFFF] py-4 sm:py-5 px-4 text-center"
+        style={{ backgroundColor: customOverrides?.footerBg || "#222222" }}
+      >
         <div className="max-w-7xl mx-auto text-xs font-sans text-center">
           <p className="tracking-wide text-white/90">
-            Copyright © {currentYear} {brandName}. All rights reserved.
+            {theme?.footerText?.trim() || `Copyright © ${currentYear} ${brandName}. All rights reserved.`}
           </p>
         </div>
       </div>

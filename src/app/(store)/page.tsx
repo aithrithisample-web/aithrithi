@@ -68,7 +68,7 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
   }
 
   // Find theme definition matching query param OR db setting (supports both presets and custom merchant themes)
-  const activeCode = themeParam || dbTheme?.activeTheme || "VEDHIKA_BOUTIQUE";
+  const activeCode = themeParam || dbTheme?.activeTheme || "AITHRITHI_PRO_COUTURE";
   const themeDef: AvroThemeDefinition = resolveStoreTheme(activeCode, dbTheme);
 
   // Check if DB customizer has overrides
@@ -313,15 +313,16 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
           showTitle={customOverrides.showHeroTitle !== false && customOverrides.heroTitlePosition !== "hidden"}
         />
 
-        {/* Quick Category Chips — Clean White Navigation Strip */}
-        <div className="w-full border-t border-[#F0F0F0] bg-white">
+        {/* Quick Category Chips — Clean Navigation Strip Synced with Theme Editor */}
+        <div className="w-full border-t border-[#F0F0F0] bg-white" style={{ backgroundColor: cardBgColor }}>
           <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3.5 sm:py-5">
             <div className="flex items-center sm:justify-center gap-2 sm:gap-3 overflow-x-auto no-scrollbar py-1 px-0.5 touch-pan-x">
               {heroQuickChips.map((item) => (
                 <Link
                   key={item.label}
                   href={item.href}
-                  className="px-4 py-2 sm:px-6 sm:py-2.5 text-[11px] sm:text-xs font-sans font-medium tracking-[0.14em] uppercase border border-[#E5E5E5] bg-white text-[#222222] shadow-2xs transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md flex-shrink-0 whitespace-nowrap active:scale-95 hover:border-[#DEB660] hover:bg-[#DEB660] hover:text-black rounded-none"
+                  style={{ borderRadius: btnBorderRadius }}
+                  className="px-4 py-2 sm:px-6 sm:py-2.5 text-[11px] sm:text-xs font-sans font-medium tracking-[0.14em] uppercase border border-[#E5E5E5] bg-white text-[#222222] shadow-2xs transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md flex-shrink-0 whitespace-nowrap active:scale-95 hover:border-[#DEB660] hover:bg-[#DEB660] hover:text-black"
                 >
                   {item.label}
                 </Link>
@@ -520,11 +521,12 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
           </div>
         </div>
 
-        {/* Centered Sharp Rectangular View More Button (Vedhika Style) */}
+        {/* Centered Sharp Rectangular View More Button (Theme-Synced Curvature) */}
         <div className="text-center pt-4 sm:pt-6">
           <Link
             href="/shop"
-            className="inline-block px-12 py-3.5 border-2 border-[#222222] bg-white text-[#222222] hover:bg-[#DEB660] hover:border-[#DEB660] hover:text-white rounded-none font-sans font-bold text-xs uppercase tracking-[0.16em] transition-all duration-300 active:scale-95 shadow-xs"
+            style={{ borderRadius: btnBorderRadius }}
+            className="inline-block px-12 py-3.5 border-2 border-[#222222] bg-white text-[#222222] hover:bg-[#DEB660] hover:border-[#DEB660] hover:text-white font-sans font-bold text-xs uppercase tracking-[0.16em] transition-all duration-300 active:scale-95 shadow-xs"
           >
             View More
           </Link>
@@ -606,12 +608,14 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
           ===================================================== */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 sm:mt-16 mb-12">
         <div
-          className="rounded-none p-6 sm:p-12 relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-xl border border-[#DEB660]/40"
+          className="p-6 sm:p-12 relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-xl border border-[#DEB660]/40"
           style={{
+            borderRadius: btnBorderRadius,
             backgroundColor:
-              themeDef.palette.footerBg && themeDef.palette.footerBg !== "#F5F5F7" && themeDef.palette.footerBg !== "#FFFFFF"
+              (!themeParam && customOverrides.footerBg) ||
+              (themeDef.palette.footerBg && themeDef.palette.footerBg !== "#F5F5F7" && themeDef.palette.footerBg !== "#FFFFFF"
                 ? themeDef.palette.footerBg
-                : "#222222",
+                : "#222222"),
           }}
         >
           <div className="max-w-xl space-y-3 relative z-10 text-left">

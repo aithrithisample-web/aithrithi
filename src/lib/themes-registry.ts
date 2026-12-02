@@ -68,7 +68,148 @@ export interface AvroThemeDefinition {
 }
 
 export const AVRO_THEMES: AvroThemeDefinition[] = [
-  // 0. AITHRITHI ROYALE MAROON — Haute Couture & Minimal Luxury (aithirithi.in)
+  // 0. AITHRITHI COUTURE PRO — AVRO PRO Theme (Live Aithrithi.in Boutique Aesthetic)
+  {
+    id: "aithrithi-pro-couture",
+    code: "AITHRITHI_PRO_COUTURE",
+    name: "Aithrithi Couture Pro",
+    industry: "Luxury Couture & Artisanal Living",
+    referenceUrl: "https://aithrithi.vercel.app",
+    referenceDisplay: "aithrithi.in · AVRO PRO",
+    tagline: "AVRO Pro · Imperial Maroon Nav, Crisp Gallery & Boutique Typography",
+    description: "Signature AVRO Pro boutique theme built for Aithrithi.in. Combines a clean white top branding bar, Imperial Maroon navigation strip, single-row 4:5 centered fashion categories, 2:3 tall portrait product cards, Poppins editorial banners, and zero-radius luxury framing.",
+    isIncludedInFree: false,
+    palette: {
+      primary: "#58111A",        // Imperial Velvet Maroon
+      accent: "#DEB660",         // Warm Boutique Gold
+      background: "#FFFFFF",     // Crisp Pure White Canvas
+      cardBg: "#FFFFFF",         // Studio White Surface
+      text: "#191919",           // Editorial Charcoal Typography
+      textMuted: "#878787",      // Refined Muted Gray
+      border: "#E7E7E7",         // Crisp Hairline Divider
+      badgeBg: "#222222",        // Boutique Charcoal Badge
+      badgeText: "#DEB660",      // Gold Badge Text
+      headerBg: "#FFFFFF",       // Clean White Top Logo Bar
+      footerBg: "#222222",       // Charcoal Callout & Copyright Bar
+      accentGlow: "rgba(88, 17, 26, 0.08)",
+    },
+    typography: {
+      fontFamily: "'Poppins', 'Jost', sans-serif",
+      headingClass: "font-sans tracking-tight font-medium",
+      bodyClass: "font-sans",
+      buttonRadius: "rounded-none",
+      badgeRadius: "rounded-none",
+    },
+    hero: {
+      badge: "AITHRITHI.IN · BY DEVIKA",
+      headline: "The Art of Kerala Designer Couture",
+      headlineHighlight: "By Devika",
+      subheadline: "Handcrafted pure tussar silks, artisanal sarees, and festive designer kurtis tailored for timeless royalty.",
+      ctaPrimary: "SHOP NOW",
+      ctaSecondary: "EXPLORE COLLECTIONS",
+      imageUrl: "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=2400&q=95",
+      style: "editorial-split",
+    },
+    announcementBar: {
+      text: "✦ Complimentary Express Shipping Across India · 100% Authentic Handcrafted Designer Couture ✦",
+      bg: "#58111A",
+      textColor: "#FFFFFF",
+    },
+    trustBadges: [
+      {
+        title: "Artisanal Heritage",
+        subtitle: "Handcrafted by generational master artisans",
+        icon: "award",
+      },
+      {
+        title: "Pure Handloom Luxury",
+        subtitle: "Finest silk, mulmul & handcrafted weaves",
+        icon: "heart",
+      },
+      {
+        title: "Priority Express Shipping",
+        subtitle: "Safe doorstep delivery across India",
+        icon: "truck",
+      },
+      {
+        title: "Concierge Support",
+        subtitle: "Direct WhatsApp styling assistance",
+        icon: "check",
+      },
+    ],
+    sampleCategories: [
+      {
+        name: "Sarees",
+        slug: "sarees",
+        imageUrl: "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=800&q=80",
+        itemCount: "Exquisite Handloom",
+      },
+      {
+        name: "Kurtis",
+        slug: "kurtis",
+        imageUrl: "https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=800&q=80",
+        itemCount: "Designer Tunics",
+      },
+      {
+        name: "Aithrithi Lite",
+        slug: "aithrithi-lite",
+        imageUrl: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=800&q=80",
+        itemCount: "Daily Luxury",
+      },
+      {
+        name: "Kanjivaram",
+        slug: "kanjivaram",
+        imageUrl: "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=800&q=80",
+        itemCount: "Artisanal Weaves",
+      },
+      {
+        name: "Festive Couture",
+        slug: "festive-couture",
+        imageUrl: "https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=800&q=80",
+        itemCount: "Wedding Couture",
+      },
+    ],
+    sampleProducts: [
+      {
+        title: "Pure Kanjivaram Silk Saree With Hand Cutwork",
+        slug: "pure-kanjivaram-silk-saree-hand-cutwork",
+        price: 58600,
+        compareAtPrice: 65000,
+        badge: "SALE",
+        category: "Sarees",
+        rating: 5,
+        imageUrl: "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=800&q=85",
+      },
+      {
+        title: "Artisanal Chanderi Designer Kurti Ensemble",
+        slug: "artisanal-chanderi-designer-kurti",
+        price: 8900,
+        compareAtPrice: 10500,
+        badge: "SALE",
+        category: "Kurtis",
+        rating: 5,
+        imageUrl: "https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=800&q=85",
+      },
+      {
+        title: "Handloom Tussar Silk Saree in Antique Gold",
+        slug: "handloom-tussar-silk-saree-antique-gold",
+        price: 24500,
+        category: "Sarees",
+        rating: 5,
+        imageUrl: "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=800&q=85",
+      },
+      {
+        title: "Organza Festive Kurti with Zari Accents",
+        slug: "organza-festive-kurti-zari",
+        price: 6400,
+        category: "Aithrithi Lite",
+        rating: 5,
+        imageUrl: "https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?auto=format&fit=crop&w=800&q=85",
+      },
+    ],
+  },
+
+  // 0b. AITHRITHI ROYALE MAROON — Haute Couture & Minimal Luxury (aithirithi.in)
   {
     id: "aithrithi-maroon",
     code: "AITHRITHI_MAROON",

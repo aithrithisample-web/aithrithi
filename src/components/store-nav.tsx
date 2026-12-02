@@ -99,6 +99,19 @@ export function StoreNav({
     matchingThemeDef.palette.headerBg === "#58111A" ||
     matchingThemeDef.palette.headerBg === "#1C1917";
 
+  const navPrimaryColor =
+    (!previewParam && theme?.primaryColor) || matchingThemeDef.palette.primary || "#58111A";
+  const navAccentColor =
+    (!previewParam && theme?.accentColor) || matchingThemeDef.palette.accent || "#DEB660";
+  const headerTopBg =
+    (!previewParam && customOverrides?.headerBg) || matchingThemeDef.palette.headerBg || "#FFFFFF";
+  const announcementBgColor =
+    (!previewParam && customOverrides?.announcementBg) || matchingThemeDef.announcementBar.bg || "#58111A";
+  const announcementTxtColor =
+    (!previewParam && customOverrides?.announcementTextColor) || matchingThemeDef.announcementBar.textColor || "#FFFFFF";
+  const navFontFamily =
+    (!previewParam && theme?.fontFamily) || matchingThemeDef.typography.fontFamily || "'Poppins', 'Jost', sans-serif";
+
   // Check customer login status
   const checkAuth = async () => {
     try {
@@ -189,8 +202,9 @@ export function StoreNav({
         ref={headerRef}
         className="fixed top-0 left-0 right-0 z-50 transition-all duration-300 border-b backdrop-blur-md shadow-2xs"
         style={{
-          backgroundColor: isDarkNav ? "rgba(15, 23, 42, 0.98)" : "rgba(255, 255, 255, 0.98)",
+          backgroundColor: isDarkNav ? "rgba(15, 23, 42, 0.98)" : headerTopBg,
           borderColor: isDarkNav ? "rgba(255, 255, 255, 0.08)" : "rgba(0, 0, 0, 0.06)",
+          fontFamily: navFontFamily,
         }}
       >
         {/* Sleek Announcement Bar */}
@@ -198,8 +212,8 @@ export function StoreNav({
           <div
             className="py-1 px-4 overflow-hidden transition-colors"
             style={{
-              backgroundColor: matchingThemeDef.announcementBar.bg,
-              color: matchingThemeDef.announcementBar.textColor,
+              backgroundColor: announcementBgColor,
+              color: announcementTxtColor,
             }}
           >
             <div className="avro-marquee text-[11px] font-medium tracking-wider select-none">
@@ -374,7 +388,7 @@ export function StoreNav({
               )}
             </div>
 
-            {/* Cart Link with Maroon Circular Badge */}
+            {/* Cart Link with Primary Brand Circular Badge */}
             <Link
               href="/cart"
               className="relative w-8.5 h-8.5 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-slate-800 hover:text-[#58111A] hover:bg-slate-50 transition-colors"
@@ -383,7 +397,10 @@ export function StoreNav({
             >
               <ShoppingBag className="w-4 h-4" />
               {itemCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#58111A] text-white text-[9px] font-bold flex items-center justify-center shadow-xs">
+                <span
+                  className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full text-white text-[9px] font-bold flex items-center justify-center shadow-xs"
+                  style={{ backgroundColor: navPrimaryColor }}
+                >
                   {itemCount}
                 </span>
               )}
@@ -391,8 +408,11 @@ export function StoreNav({
           </div>
         </div>
 
-        {/* ROW 2: Imperial Maroon Boutique Navigation Menu (With Sub-Category Hover Dropdowns) */}
-        <div className="border-t border-[#420b12] bg-[#58111A] overflow-x-auto md:overflow-visible no-scrollbar">
+        {/* ROW 2: Imperial Maroon Boutique Navigation Menu (Synced with Theme Editor & Sub-Categories) */}
+        <div
+          className="border-t border-black/15 overflow-x-auto md:overflow-visible no-scrollbar"
+          style={{ backgroundColor: navPrimaryColor }}
+        >
           <nav className="max-w-7xl mx-auto px-3 sm:px-6 flex items-center justify-start md:justify-center gap-4 sm:gap-6 lg:gap-8 h-[48px] sm:h-[52px] text-[12px] sm:text-[13px] font-medium tracking-[0.12em] uppercase font-sans text-white whitespace-nowrap">
             {dynamicHeaderLinks.map((item) => {
               const isActive = item.href === "/" ? pathname === "/" : pathname === item.href;
@@ -410,8 +430,9 @@ export function StoreNav({
                   <Link
                     href={item.href}
                     className={`py-1 shrink-0 relative flex items-center gap-1 transition-colors ${
-                      isActive ? "text-[#DEB660] font-semibold" : "text-white/95 hover:text-[#DEB660]"
+                      isActive ? "font-semibold" : "text-white/95 hover:opacity-85"
                     }`}
+                    style={isActive ? { color: navAccentColor } : undefined}
                   >
                     <span>{item.label}</span>
                     {subCats.length > 0 && (
