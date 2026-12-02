@@ -124,36 +124,72 @@ export function HeroBannerSlider({
     }
   };
 
-  // 1. Single Fallback Hero Banner (No Slides) — Full Screen Viewport Height
+  // Ignore placeholder punctuation-only strings (e.g., ".", "..", ".,") so clean photography isn't covered by dots
+  const hasMeaningfulText = (val?: string | null) => {
+    if (!val) return false;
+    const stripped = val.replace(/[\s.,\-_]+/g, "");
+    return stripped.length > 0;
+  };
+
+  // Upgrade Unsplash CDN parameters for Retina/4K hero crispness
+  const getCrispHeroUrl = (url: string) => {
+    if (!url) return url;
+    if (url.includes("images.unsplash.com")) {
+      try {
+        const u = new URL(url);
+        u.searchParams.set("w", "2400");
+        u.searchParams.set("q", "95");
+        u.searchParams.set("auto", "format");
+        u.searchParams.set("fit", "crop");
+        return u.toString();
+      } catch {
+        return url;
+      }
+    }
+    return url;
+  };
+
+  // 1. Single Fallback Hero Banner (No Slides) — Crisp Proportional Framing (Vedhika Style)
   if (totalSlides === 0) {
-    const shouldShowTitle =
+    const showTitleBlock =
       globalShowTitle !== false &&
       globalTitlePosition !== "hidden" &&
-      globalTitlePosition !== "none";
+      globalTitlePosition !== "none" &&
+      (hasMeaningfulText(fallbackTitle) || hasMeaningfulText(fallbackTagline));
 
     return (
-      <div className="relative w-full overflow-hidden h-[calc(100svh-54px)] sm:h-[calc(100dvh-68px)] min-h-[560px] lg:min-h-[700px] flex items-center justify-center select-none">
-        {/* Background Ad Image - Full bleed, no frame */}
+      <div className="relative w-full overflow-hidden h-[58vh] min-h-[380px] max-h-[540px] sm:h-auto sm:aspect-[16/9] md:aspect-[16/8.2] lg:aspect-[16/7.6] sm:max-h-[680px] flex items-center justify-center select-none bg-[#FAF7F5]">
+        {/* Background Ad Image - Full bleed, razor sharp */}
         <img
-          src={fallbackImage}
-          alt={fallbackTitle}
+          src={getCrispHeroUrl(fallbackImage)}
+          alt={hasMeaningfulText(fallbackTitle) ? fallbackTitle : "Featured Hero Banner"}
+          fetchPriority="high"
+          decoding="sync"
           onError={(e) => {
             (e.target as HTMLImageElement).src = "/aithrithi-hero.jpg";
           }}
-          className="absolute inset-0 w-full h-full object-cover object-center scale-[1.01]"
+          className="absolute inset-0 w-full h-full object-cover object-center"
         />
 
-        {/* Subtle Vignette Overlay for Readability (Vedhika Mobile Style) */}
-        <div className="absolute inset-0 bg-black/40 sm:bg-black/35 pointer-events-none" />
+        {/* Subtle Bottom Vignette Only — Keeps hero photography bright, crisp & vibrant */}
+        <div
+          className={`absolute inset-0 pointer-events-none ${
+            showTitleBlock
+              ? "bg-gradient-to-t from-black/45 via-black/15 to-black/5"
+              : "bg-gradient-to-t from-black/20 via-transparent to-transparent"
+          }`}
+        />
 
         {/* Optional Title Block with Position Controls */}
-        {shouldShowTitle && (
+        {showTitleBlock && (
           <div className={getPositionClasses(globalTitlePosition)}>
-            <h1 className="text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-sans font-medium text-white tracking-tight leading-snug drop-shadow-md max-w-2xl">
-              {fallbackTitle || "Celebrate all day, every day."}
-            </h1>
+            {hasMeaningfulText(fallbackTitle) && (
+              <h1 className="text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-sans font-medium text-white tracking-tight leading-snug drop-shadow-md max-w-2xl">
+                {fallbackTitle}
+              </h1>
+            )}
 
-            {fallbackTagline && (
+            {hasMeaningfulText(fallbackTagline) && (
               <p className="text-xs sm:text-sm text-slate-100 max-w-md font-sans font-normal leading-relaxed drop-shadow-sm mt-2">
                 {fallbackTagline}
               </p>
@@ -162,7 +198,7 @@ export function HeroBannerSlider({
         )}
 
         {/* SHOP NOW / SHOP COLLECTION BUTTON — Anchored Gracefully to Bottom */}
-        <div className="absolute bottom-9 sm:bottom-12 inset-x-0 flex justify-center z-20 pointer-events-auto px-4">
+        <div className="absolute bottom-7 sm:bottom-10 inset-x-0 flex justify-center z-20 pointer-events-auto px-4">
           <Link
             href="/shop"
             className="inline-block px-7 py-3 sm:px-9 sm:py-3.5 text-xs sm:text-[13px] font-sans font-bold uppercase tracking-[0.2em] bg-white text-black hover:bg-[#DEB660] hover:text-black transition-all duration-300 rounded-none shadow-xl active:scale-95 border border-black/10"
@@ -186,14 +222,17 @@ export function HeroBannerSlider({
   const currentSlide = activeSlides[currentIndex];
   const effectiveTitlePosition: HeroTitlePosition =
     currentSlide?.titlePosition || globalTitlePosition;
+  const rawTitle = currentSlide?.title;
+  const rawSubtitle = currentSlide?.subtitle;
+  const slideTitle = hasMeaningfulText(rawTitle) ? rawTitle : "";
+  const slideSubtitle = hasMeaningfulText(rawSubtitle) ? rawSubtitle : "";
   const isSlideTitleVisible =
     currentSlide?.showTitle !== false &&
     globalShowTitle !== false &&
     effectiveTitlePosition !== "hidden" &&
-    effectiveTitlePosition !== "none";
+    effectiveTitlePosition !== "none" &&
+    Boolean(slideTitle || slideSubtitle);
 
-  const slideTitle = currentSlide?.title || fallbackTitle;
-  const slideSubtitle = currentSlide?.subtitle || fallbackTagline;
   const ctaText = currentSlide?.ctaText || "Shop Collection";
   const ctaLink = currentSlide?.ctaLink || "/shop";
 
@@ -203,7 +242,7 @@ export function HeroBannerSlider({
       onMouseLeave={() => setIsPaused(false)}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      className="relative w-full overflow-hidden h-[calc(100svh-54px)] sm:h-[calc(100dvh-68px)] min-h-[560px] lg:min-h-[700px] flex items-center justify-center select-none touch-pan-y"
+      className="relative w-full overflow-hidden h-[58vh] min-h-[380px] max-h-[540px] sm:h-auto sm:aspect-[16/9] md:aspect-[16/8.2] lg:aspect-[16/7.6] sm:max-h-[680px] flex items-center justify-center select-none touch-pan-y bg-[#FAF7F5]"
     >
       {/* Background Slides Container */}
       <div
@@ -211,7 +250,7 @@ export function HeroBannerSlider({
         style={{ transform: `translateX(-${currentIndex * 100}%)` }}
       >
         {activeSlides.map((slide, idx) => (
-          <div key={slide.id || idx} className="w-full h-full flex-shrink-0 relative bg-slate-950">
+          <div key={slide.id || idx} className="w-full h-full flex-shrink-0 relative bg-stone-900">
             {slide.mediaType === "video" ? (
               <video
                 ref={(el) => {
@@ -226,15 +265,23 @@ export function HeroBannerSlider({
               />
             ) : (
               <img
-                src={slide.mediaUrl}
-                alt={slide.title || "Banner Ad"}
+                src={getCrispHeroUrl(slide.mediaUrl)}
+                alt={hasMeaningfulText(slide.title) ? slide.title! : "Hero Banner"}
                 className="w-full h-full object-cover object-center"
                 loading={idx === 0 ? "eager" : "lazy"}
+                fetchPriority={idx === 0 ? "high" : "auto"}
+                decoding="sync"
               />
             )}
 
-            {/* Seamless Vignette Overlay */}
-            <div className="absolute inset-0 bg-black/40 sm:bg-black/35 pointer-events-none" />
+            {/* Minimal Bottom Vignette Only — Preserves full hero image sharpness & brightness */}
+            <div
+              className={`absolute inset-0 pointer-events-none ${
+                isSlideTitleVisible
+                  ? "bg-gradient-to-t from-black/45 via-black/15 to-black/5"
+                  : "bg-gradient-to-t from-black/20 via-transparent to-transparent"
+              }`}
+            />
           </div>
         ))}
       </div>
@@ -257,7 +304,7 @@ export function HeroBannerSlider({
       )}
 
       {/* SHOP NOW / SHOP COLLECTION BUTTON — Anchored to the Bottom of Hero Section */}
-      <div className="absolute bottom-9 sm:bottom-12 inset-x-0 flex justify-center z-20 pointer-events-auto px-4">
+      <div className="absolute bottom-7 sm:bottom-10 inset-x-0 flex justify-center z-20 pointer-events-auto px-4">
         <Link
           href={ctaLink}
           className="inline-block px-7 py-3 sm:px-9 sm:py-3.5 text-xs sm:text-[13px] font-sans font-bold uppercase tracking-[0.2em] bg-white text-black hover:bg-[#DEB660] hover:text-black transition-all duration-300 rounded-none shadow-xl active:scale-95 border border-black/10"

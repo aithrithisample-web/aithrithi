@@ -134,22 +134,26 @@ export default function ImageCropResizeModal({
       const ratio = getAspectNumeric(aspect);
 
       if (!ratio || nw === 0 || nh === 0) {
-        setCropBox({ x: 0.05, y: 0.05, w: 0.9, h: 0.9 });
+        setCropBox({ x: 0, y: 0, w: 1, h: 1 });
+        if (nw > 0 && nh > 0) {
+          setTargetWidth(nw);
+          setTargetHeight(nh);
+        }
         return;
       }
 
       const imgRatio = nw / nh;
-      let newW = 0.85;
-      let newH = 0.85;
+      let newW = 1;
+      let newH = 1;
 
       if (ratio > imgRatio) {
-        // Crop box is wider than image
-        newW = 0.9;
-        newH = (0.9 * imgRatio) / ratio;
+        // Crop box is wider than image: span full 100% width so zero horizontal pixels are wasted
+        newW = 1;
+        newH = imgRatio / ratio;
       } else {
-        // Crop box is taller than image
-        newH = 0.9;
-        newW = (0.9 * ratio) / imgRatio;
+        // Crop box is taller than image: span full 100% height
+        newH = 1;
+        newW = ratio / imgRatio;
       }
 
       // Center crop box
@@ -163,8 +167,10 @@ export default function ImageCropResizeModal({
         h: Math.min(1, newH),
       });
 
-      // Update target width and height according to aspect ratio
-      const computedWidth = Math.round(nw * newW);
+      // Preserve crisp HD dimensions (minimum 1920px wide for widescreen hero/ad ratios)
+      const rawCropWidth = Math.round(nw * newW);
+      const isBannerAspect = aspect === "16:9" || aspect === "21:9";
+      const computedWidth = isBannerAspect ? Math.max(1920, rawCropWidth) : Math.max(1080, rawCropWidth);
       const computedHeight = Math.round(computedWidth / ratio);
       setTargetWidth(computedWidth);
       setTargetHeight(computedHeight);
@@ -384,11 +390,11 @@ export default function ImageCropResizeModal({
       );
       ctx.restore();
 
-      // Convert Canvas to Blob & upload to /api/admin/media
+      // Convert Canvas to Blob & upload to /api/admin/media (0.96 high-fidelity JPEG)
       let blob: Blob | null = null;
       try {
         blob = await new Promise<Blob | null>((resolve) =>
-          offscreenCanvas.toBlob((b) => resolve(b), "image/jpeg", 0.92)
+          offscreenCanvas.toBlob((b) => resolve(b), "image/jpeg", 0.96)
         );
       } catch (blobErr) {
         console.warn("Canvas toBlob error:", blobErr);
@@ -425,7 +431,7 @@ export default function ImageCropResizeModal({
 
       // Safe Fallback: return dataURL directly if server storage failed
       try {
-        const fallbackDataUrl = offscreenCanvas.toDataURL("image/jpeg", 0.92);
+        const fallbackDataUrl = offscreenCanvas.toDataURL("image/jpeg", 0.96);
         onSave(fallbackDataUrl, {
           width: finalW,
           height: finalH,
@@ -630,6 +636,13 @@ export default function ImageCropResizeModal({
           {activeTab === "presets" && (
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-bold text-slate-600 text-[11px]">Popular Sizes:</span>
+              <button
+                type="button"
+                onClick={() => applyPreset(2560, 1080, "21:9")}
+                className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-800 text-[11px] font-bold hover:bg-blue-50"
+              >
+                2560 × 1080 (2K Ultra-HD Hero Banner)
+              </button>
               <button
                 type="button"
                 onClick={() => applyPreset(1920, 1080, "16:9")}

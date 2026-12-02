@@ -51,7 +51,7 @@ export default function AdsAdminPage() {
     title: "",
     link: "/shop",
     description: "",
-    imageUrl: "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1200&q=80",
+    imageUrl: "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=2400&q=95",
     position: "HERO_BANNER",
     isActive: true,
   });
@@ -86,7 +86,7 @@ export default function AdsAdminPage() {
       title: "",
       link: "/shop",
       description: "",
-      imageUrl: "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1200&q=80",
+      imageUrl: "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=2400&q=95",
       position: "HERO_BANNER",
       isActive: true,
     });
@@ -106,14 +106,14 @@ export default function AdsAdminPage() {
     setIsModalOpen(true);
   };
 
-  // Helper to compress high-resolution system images in-browser before upload to avoid Vercel 4.5MB limit
+  // Helper to compress only oversized system images (>3.5MB) in-browser while keeping up to 2560px crisp HD quality
   const compressImageForWeb = async (file: File): Promise<Blob> => {
     return new Promise((resolve) => {
       const reader = new FileReader();
       reader.onload = (e) => {
         const img = new Image();
         img.onload = () => {
-          const maxDim = 1920;
+          const maxDim = 2560;
           let width = img.width;
           let height = img.height;
 
@@ -138,7 +138,7 @@ export default function AdsAdminPage() {
             canvas.toBlob(
               (blob) => resolve(blob || file),
               "image/jpeg",
-              0.88
+              0.95
             );
           } else {
             resolve(file);
@@ -163,11 +163,12 @@ export default function AdsAdminPage() {
       const localPreviewUrl = URL.createObjectURL(file);
       setFormState((prev) => ({ ...prev, imageUrl: localPreviewUrl }));
 
-      // 2. Compress image in browser if needed
-      const compressedBlob = file.size > 1024 * 1024 ? await compressImageForWeb(file) : file;
-      const uploadFile = new File([compressedBlob], file.name.replace(/\.[^/.]+$/, "") + ".jpg", {
-        type: "image/jpeg",
-      });
+      // 2. Preserve original uncompressed quality for files under 3.5MB
+      const shouldCompress = file.size > 3.5 * 1024 * 1024;
+      const uploadBlob = shouldCompress ? await compressImageForWeb(file) : file;
+      const uploadFile = shouldCompress
+        ? new File([uploadBlob], file.name.replace(/\.[^/.]+$/, "") + ".jpg", { type: "image/jpeg" })
+        : file;
 
       const formData = new FormData();
       formData.append("file", uploadFile);
@@ -191,7 +192,7 @@ export default function AdsAdminPage() {
             showToast("success", "Ad image loaded from system ready to save!");
           }
         };
-        reader.readAsDataURL(compressedBlob);
+        reader.readAsDataURL(uploadBlob);
       }
     } catch (err: any) {
       try {

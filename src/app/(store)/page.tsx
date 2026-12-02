@@ -297,7 +297,7 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
         {/* Full-bleed Background Hero Slider without bulky frames or borders */}
         <HeroBannerSlider
           slides={effectiveHeroSlides}
-          fallbackImage={activeAds[0]?.imageUrl || heroImage || "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1920&q=85"}
+          fallbackImage={activeAds[0]?.imageUrl || heroImage || "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=2400&q=95"}
           fallbackTitle={themeDef.name}
           fallbackTagline={themeDef.tagline}
           themeDef={themeDef}
@@ -535,11 +535,11 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
           ===================================================== */}
       <section className="w-full relative overflow-hidden min-h-[360px] sm:min-h-[440px] flex items-center justify-center my-12 sm:my-20">
         <img
-          src="https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1600&q=80"
+          src="https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=2400&q=95"
           alt="Aithrithi Lite Editorial"
           className="absolute inset-0 w-full h-full object-cover object-center"
         />
-        <div className="absolute inset-0 bg-black/40 pointer-events-none" />
+        <div className="absolute inset-0 bg-black/25 pointer-events-none" />
 
         <div className="relative z-10 max-w-2xl mx-auto px-4 text-center text-white space-y-3 sm:space-y-4">
           <span className="text-[11px] sm:text-xs font-['Poppins',sans-serif] font-medium uppercase tracking-[0.24em] text-[#DEB660] block">
