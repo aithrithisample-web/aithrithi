@@ -31,7 +31,7 @@ export default function StoreFooter({ theme, customPages = [], categories = [] }
 
   const supportEmail = customOverrides.supportEmail || theme?.supportEmail || "info@aithrithi.in";
   const supportPhone = customOverrides.whatsappNumber || theme?.supportPhone || "+91 94965 90984";
-  const logoUrl = theme?.logoUrl || "/aithrithi-nav-logo-maroon.png";
+  const logoUrl = customOverrides.footerLogoUrl || "/aithrithi-footer-logo.jpg";
 
   // System standard slugs that have dedicated top-level pages
   const standardSlugs = ["about", "contact", "terms", "privacy-policy", "shipping-policy", "return-policy", "disclaimer"];
@@ -92,9 +92,9 @@ export default function StoreFooter({ theme, customPages = [], categories = [] }
               <img
                 src={logoUrl}
                 alt={brandName}
-                className="h-10 sm:h-12 w-auto max-w-[200px] object-contain"
+                className="h-12 sm:h-14 w-auto max-w-[230px] object-contain"
                 onError={(e) => {
-                  (e.target as HTMLImageElement).src = "/aithrithi-nav-logo-maroon.png";
+                  (e.target as HTMLImageElement).src = "/aithrithi-footer-logo.jpg";
                 }}
               />
             </Link>
