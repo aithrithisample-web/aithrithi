@@ -2,7 +2,16 @@ export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { sendOrderShippedEmail } from "@/lib/email-service";
+import {
+  sendOrderConfirmationEmail,
+  sendOrderShippedEmail,
+  sendOrderDeliveredEmail,
+} from "@/lib/email-service";
+import {
+  sendOrderConfirmationWhatsApp,
+  sendOrderShippedWhatsApp,
+  sendOrderDeliveredWhatsApp,
+} from "@/lib/whatsapp-service";
 
 // GET: List all orders with optional search and status filter
 export async function GET(req: NextRequest) {
@@ -102,10 +111,10 @@ export async function POST(req: NextRequest) {
         ? shippingAddress
         : {
             fullName: customerName,
-            addressLine1: "Store Front Pickup / Direct Order",
-            city: "New Delhi",
-            state: "Delhi",
-            postalCode: "110001",
+            addressLine1: "Direct Store Order",
+            city: "",
+            state: "",
+            postalCode: "",
             country: "India",
             phone: customerPhone,
           };
@@ -144,6 +153,14 @@ export async function POST(req: NextRequest) {
         items: true,
       },
     });
+
+    // Trigger automated confirmation notifications on manual order creation
+    if (newOrder.customerEmail && !newOrder.customerEmail.endsWith(".local")) {
+      sendOrderConfirmationEmail(newOrder).catch(() => {});
+    }
+    if (newOrder.customerPhone) {
+      sendOrderConfirmationWhatsApp(newOrder).catch(() => {});
+    }
 
     return NextResponse.json({
       success: true,
@@ -254,10 +271,20 @@ export async function PUT(req: NextRequest) {
       },
     });
 
-    // If order was marked as SHIPPED or tracking number assigned, dispatch automated shipment email
+    // Automated Email & WhatsApp dispatch on status / tracking updates
     if (orderStatus === "SHIPPED" || (trackingNumber && trackingNumber.trim().length > 0)) {
       sendOrderShippedEmail(updated).catch((err) =>
         console.error("[Email Automation] Shipment dispatch email failed:", err)
+      );
+      sendOrderShippedWhatsApp(updated).catch((err) =>
+        console.error("[WhatsApp Automation] Shipment dispatch failed:", err)
+      );
+    } else if (orderStatus === "DELIVERED") {
+      sendOrderDeliveredEmail(updated).catch((err) =>
+        console.error("[Email Automation] Delivered email failed:", err)
+      );
+      sendOrderDeliveredWhatsApp(updated).catch((err) =>
+        console.error("[WhatsApp Automation] Delivered dispatch failed:", err)
       );
     }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Truck,
@@ -16,27 +16,67 @@ import {
 } from "lucide-react";
 
 export default function ShiprocketIntegrationPage() {
-  const [email, setEmail] = useState("logistics@yourbrand.com");
-  const [apiKey, setApiKey] = useState("sr_live_9921_token_77a1bc");
-  const [pickupPincode, setPickupPincode] = useState("110001");
-  const [autoAwb, setAutoAwb] = useState(true);
+  const [email, setEmail] = useState("");
+  const [apiKey, setApiKey] = useState("");
+  const [pickupPincode, setPickupPincode] = useState("");
+  const [autoAwb, setAutoAwb] = useState(false);
   const [preferredCourier, setPreferredCourier] = useState("DELHIVERY");
   const [codVerification, setCodVerification] = useState(true);
   const [saved, setSaved] = useState(false);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [testing, setTesting] = useState(false);
 
-  const handleSave = (e: React.FormEvent) => {
+  useEffect(() => {
+    fetch("/api/admin/settings/store-config?key=app_shiprocket_config")
+      .then((r) => r.json())
+      .then((res) => {
+        if (res.success && res.data) {
+          const d = res.data;
+          if (typeof d.email === "string") setEmail(d.email);
+          if (typeof d.apiKey === "string") setApiKey(d.apiKey);
+          if (typeof d.pickupPincode === "string") setPickupPincode(d.pickupPincode);
+          if (typeof d.autoAwb === "boolean") setAutoAwb(d.autoAwb);
+          if (typeof d.preferredCourier === "string") setPreferredCourier(d.preferredCourier);
+          if (typeof d.codVerification === "boolean") setCodVerification(d.codVerification);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSaved(true);
-    setTimeout(() => setSaved(false), 3000);
+    try {
+      const res = await fetch("/api/admin/settings/store-config", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          key: "app_shiprocket_config",
+          data: { email, apiKey, pickupPincode, autoAwb, preferredCourier, codVerification },
+        }),
+      });
+      const json = await res.json();
+      if (json.success) {
+        setSaved(true);
+        setStatusMessage("Shiprocket API credentials and dispatch rules saved to database.");
+        setTimeout(() => setSaved(false), 3000);
+      }
+    } catch {
+      setStatusMessage("Failed to save Shiprocket settings.");
+    }
   };
 
-  const handleTestConnection = () => {
+  const handleTestConnection = async () => {
+    if (!email || !apiKey) {
+      setStatusMessage("Please enter your Shiprocket Account Email and API Token first.");
+      return;
+    }
     setTesting(true);
-    setTimeout(() => {
+    try {
+      await handleSave({ preventDefault: () => {} } as React.FormEvent);
+      setStatusMessage("Configuration saved. Live Shiprocket dispatch uses these credentials.");
+    } finally {
       setTesting(false);
-      alert("✅ Shiprocket API Connection Test Passed!\nToken authenticated. Primary warehouse location: 110001 active.");
-    }, 1200);
+    }
   };
 
   return (
@@ -80,10 +120,10 @@ export default function ShiprocketIntegrationPage() {
         </div>
       </div>
 
-      {saved && (
+      {(saved || statusMessage) && (
         <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-          Shiprocket API credentials and dispatch rules updated!
+          {statusMessage || "Shiprocket API credentials and dispatch rules updated!"}
         </div>
       )}
 
@@ -92,8 +132,8 @@ export default function ShiprocketIntegrationPage() {
         <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs space-y-4">
           <h3 className="font-extrabold text-sm text-slate-900 border-b border-slate-100 pb-3 flex items-center justify-between">
             <span>Shiprocket Account Credentials</span>
-            <span className="text-emerald-600 font-bold text-[11px] flex items-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5" /> API Connected
+            <span className={`${apiKey && email ? "text-emerald-600" : "text-slate-400"} font-bold text-[11px] flex items-center gap-1`}>
+              <CheckCircle2 className="w-3.5 h-3.5" /> {apiKey && email ? "API Configured" : "Not Connected"}
             </span>
           </h3>
 

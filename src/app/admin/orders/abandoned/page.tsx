@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
   ShoppingCart,
@@ -16,6 +16,7 @@ import {
   AlertCircle,
   Eye,
   RefreshCw,
+  ExternalLink,
 } from "lucide-react";
 
 interface AbandonedCheckout {
@@ -31,67 +32,54 @@ interface AbandonedCheckout {
   recoveryUrl: string;
 }
 
-const SAMPLE_ABANDONED: AbandonedCheckout[] = [
-  {
-    id: "abn_01",
-    checkoutToken: "CHK-91823",
-    customerName: "Rohan Varma",
-    customerEmail: "rohan.varma@example.com",
-    customerPhone: "+91 98450 11234",
-    items: [
-      { title: "Aerodynamic Performance Jacket", quantity: 1, price: 4499 },
-      { title: "Pro Running Cap", quantity: 1, price: 899 },
-    ],
-    totalValue: 5398,
-    abandonedAt: "2026-11-06T11:20:00Z",
-    recoveryStatus: "NOT_SENT",
-    recoveryUrl: "https://avrostore.com/checkout?recover=CHK-91823",
-  },
-  {
-    id: "abn_02",
-    checkoutToken: "CHK-91824",
-    customerName: "Sneha Nair",
-    customerEmail: "sneha.nair@example.com",
-    customerPhone: "+91 97412 88990",
-    items: [
-      { title: "Magnetic Wireless Power Bank 10000mAh", quantity: 2, price: 2199 },
-    ],
-    totalValue: 4398,
-    abandonedAt: "2026-11-06T09:40:00Z",
-    recoveryStatus: "EMAIL_SENT",
-    recoveryUrl: "https://avrostore.com/checkout?recover=CHK-91824",
-  },
-  {
-    id: "abn_03",
-    checkoutToken: "CHK-91825",
-    customerName: "Deepak Mehta",
-    customerEmail: "deepak.mehta@example.com",
-    customerPhone: "+91 99200 33411",
-    items: [
-      { title: "Minimalist Italian Leather Cardholder", quantity: 1, price: 1499 },
-    ],
-    totalValue: 1499,
-    abandonedAt: "2026-11-05T18:15:00Z",
-    recoveryStatus: "RECOVERED",
-    recoveryUrl: "https://avrostore.com/checkout?recover=CHK-91825",
-  },
-];
-
 export default function AbandonedCheckoutsPage() {
-  const [checkouts, setCheckouts] = useState<AbandonedCheckout[]>(SAMPLE_ABANDONED);
+  const [checkouts, setCheckouts] = useState<AbandonedCheckout[]>([]);
+  const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState<"ALL" | "NOT_SENT" | "EMAIL_SENT" | "RECOVERED">("ALL");
+  const [toastMsg, setToastMsg] = useState("");
+
+  useEffect(() => {
+    fetch("/api/admin/orders/abandoned")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && Array.isArray(data.checkouts)) {
+          setCheckouts(data.checkouts);
+        }
+      })
+      .finally(() => setLoading(false));
+  }, []);
 
   const totalAbandonedAmount = checkouts.reduce((acc, c) => acc + c.totalValue, 0);
   const recoveredAmount = checkouts
     .filter((c) => c.recoveryStatus === "RECOVERED")
     .reduce((acc, c) => acc + c.totalValue, 0);
+  const recoveryRate = checkouts.length > 0
+    ? Math.round((checkouts.filter((c) => c.recoveryStatus === "RECOVERED").length / checkouts.length) * 100)
+    : 0;
 
-  const handleSendRecovery = (id: string, channel: "EMAIL" | "WHATSAPP") => {
-    setCheckouts(
-      checkouts.map((c) => (c.id === id ? { ...c, recoveryStatus: "EMAIL_SENT" } : c))
-    );
-    alert(`Personalized abandoned cart recovery link sent via ${channel}!`);
+  const handleSendRecovery = async (id: string, channel: "EMAIL" | "WHATSAPP", manual = false) => {
+    try {
+      const res = await fetch("/api/admin/orders/abandoned", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, channel, manual }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        if (Array.isArray(data.checkouts)) setCheckouts(data.checkouts);
+        if (manual && data.waUrl) {
+          window.open(data.waUrl, "_blank", "noopener,noreferrer");
+        }
+        setToastMsg(
+          manual ? "Opened WhatsApp recovery message." : `Recovery notification dispatched via ${channel}.`
+        );
+        setTimeout(() => setToastMsg(""), 3500);
+      } else {
+        setToastMsg(data.error || "Failed to send recovery message.");
+        setTimeout(() => setToastMsg(""), 4000);
+      }
+    } catch {}
   };
 
   const filtered = checkouts.filter((c) => {
@@ -148,20 +136,20 @@ export default function AbandonedCheckoutsPage() {
             ₹{recoveredAmount.toLocaleString("en-IN")}
           </strong>
           <span className="text-[11px] text-slate-500 font-medium mt-1 block">
-            33% cart conversion recapture rate
+            {recoveryRate}% cart conversion recapture rate
           </span>
         </div>
 
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
-            Automated Retention Recovery
+            WhatsApp &amp; Email Recovery
           </span>
           <div className="flex items-center gap-2 mt-2">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-            <strong className="text-xs font-bold text-slate-800">Autopilot Flow Active</strong>
+            <strong className="text-xs font-bold text-slate-800">Live Capture &amp; Dispatch Active</strong>
           </div>
           <span className="text-[11px] text-slate-400 mt-1 block">
-            Sends 1hr & 24hr reminder with 5% discount
+            {toastMsg || "Send Email, Auto WhatsApp API, or Manual WhatsApp reminders"}
           </span>
         </div>
       </div>
@@ -272,12 +260,20 @@ export default function AbandonedCheckoutsPage() {
                             Email
                           </button>
                           <button
-                            onClick={() => handleSendRecovery(c.id, "WHATSAPP")}
-                            className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-[11px] border border-emerald-200 flex items-center gap-1 transition-colors"
-                            title="Send WhatsApp recovery message"
+                            onClick={() => handleSendRecovery(c.id, "WHATSAPP", false)}
+                            className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] border border-slate-200 flex items-center gap-1 transition-colors"
+                            title="Send via WhatsApp Business API"
                           >
                             <MessageSquare className="w-3 h-3" />
-                            WhatsApp
+                            Auto WA
+                          </button>
+                          <button
+                            onClick={() => handleSendRecovery(c.id, "WHATSAPP", true)}
+                            className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] flex items-center gap-1 transition-colors"
+                            title="Open Manual WhatsApp message"
+                          >
+                            <ExternalLink className="w-3 h-3" />
+                            Manual WA
                           </button>
                         </>
                       ) : (

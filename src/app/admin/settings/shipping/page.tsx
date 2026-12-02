@@ -67,16 +67,7 @@ export default function ShippingSettingsPage() {
       trackingUrlTemplate: "https://www.bluedart.com/tracking?handler=t&trackid={TRACKING_NUMBER}",
       estimatedDays: "1-2 Business Days",
       enabled: true,
-      notes: "Express priority metro delivery",
-    },
-    {
-      id: "mc-4",
-      name: "In-House Fleet / Local Delivery",
-      code: "LOCAL_FLEET",
-      trackingUrlTemplate: "",
-      estimatedDays: "Same Day / Next Day",
-      enabled: true,
-      notes: "Store van or bike delivery for same-city orders",
+      notes: "Express priority delivery",
     },
   ]);
 
@@ -84,29 +75,11 @@ export default function ShippingSettingsPage() {
   const [zones, setZones] = useState([
     {
       id: "zn-1",
-      name: "Local Zone (Same City / Pincodes)",
-      rate: 49,
-      freeThreshold: 499,
-      deliveryTime: "24-48 Hours",
-      pincodeScope: "Same State / City Centers",
-      active: true,
-    },
-    {
-      id: "zn-2",
-      name: "Metro Cities (Delhi, Mumbai, Bengaluru, etc.)",
-      rate: 79,
-      freeThreshold: 799,
-      deliveryTime: "2-3 Days",
-      pincodeScope: "Tier-1 Metropolitan Hubs",
-      active: true,
-    },
-    {
-      id: "zn-3",
-      name: "Rest of India (Tier 2, 3 & Rural)",
-      rate: 99,
-      freeThreshold: 999,
-      deliveryTime: "4-6 Days",
-      pincodeScope: "All Non-Metro Pincodes",
+      name: "Local & Metro Delivery",
+      rate: 0,
+      freeThreshold: 0,
+      deliveryTime: "2-4 Days",
+      pincodeScope: "Pan India",
       active: true,
     },
   ]);
@@ -114,35 +87,35 @@ export default function ShippingSettingsPage() {
   // COD Configuration State
   const [codConfig, setCodConfig] = useState({
     enabled: true,
-    handlingFee: 50,
-    freeThreshold: 1499,
-    minOrderAmount: 299,
-    maxOrderAmount: 15000,
-    requireOtpConfirmation: true,
-    blockedPincodes: "799001, 799002, 799003",
+    handlingFee: 0,
+    freeThreshold: 0,
+    minOrderAmount: 0,
+    maxOrderAmount: 25000,
+    requireOtpConfirmation: false,
+    blockedPincodes: "",
   });
 
   // Store Pickup (BOPIS) State
   const [pickupConfig, setPickupConfig] = useState({
-    enabled: true,
-    locationName: "AVRO Flagship Store & Central Depot",
-    address: "Plot 42, Commercial Hub, Sector 62, Noida, Uttar Pradesh 201309",
-    contactPhone: "+91 98765 43210",
-    operatingHours: "Monday – Saturday: 10:00 AM – 7:30 PM",
-    instructions: "Bring order confirmation SMS/Email and valid Government Photo ID at the pickup counter.",
+    enabled: false,
+    locationName: "Aithrithi Boutique",
+    address: "",
+    contactPhone: "+91 94965 90984",
+    operatingHours: "Monday – Saturday: 10:00 AM – 7:00 PM",
+    instructions: "Bring order confirmation WhatsApp/Email at the pickup counter.",
     readyInHours: "2 Hours",
   });
 
   // Automated APIs Configuration State
   const [automatedCarriers, setAutomatedCarriers] = useState({
-    shiprocketEmail: "operations@brandstore.com",
-    shiprocketPassword: "••••••••••••",
-    shiprocketPickupPincode: "110001",
-    shiprocketEnabled: true,
-    delhiveryClientId: "DELHIVERY_CLIENT_4921",
-    delhiveryApiToken: "••••••••••••••••••••••••",
+    shiprocketEmail: "",
+    shiprocketPassword: "",
+    shiprocketPickupPincode: "",
+    shiprocketEnabled: false,
+    delhiveryClientId: "",
+    delhiveryApiToken: "",
     delhiveryEnabled: false,
-    autoGenerateAwb: true,
+    autoGenerateAwb: false,
   });
 
   const loadProviders = () => {
@@ -151,9 +124,40 @@ export default function ShippingSettingsPage() {
       .then((res) => res.json())
       .then((data) => {
         if (data.success) {
-          setProviders(data.providers || []);
+          const list = data.providers || [];
+          setProviders(list);
           setCanUseCourierAPIs(data.canUseCourierAPIs ?? true);
-          setCurrentPlan(data.plan || "GROW");
+          setCurrentPlan(data.plan || "PLUS");
+
+          const flatRate = list.find((p: any) => p.provider === "FLAT_RATE");
+          if (flatRate?.config) {
+            if (Array.isArray(flatRate.config.manualCouriers) && flatRate.config.manualCouriers.length > 0) {
+              setManualCouriers(flatRate.config.manualCouriers);
+            }
+            if (Array.isArray(flatRate.config.zones) && flatRate.config.zones.length > 0) {
+              setZones(flatRate.config.zones);
+            }
+            if (flatRate.config.codConfig) {
+              setCodConfig((prev) => ({ ...prev, ...flatRate.config.codConfig }));
+            }
+            if (flatRate.config.pickupConfig) {
+              setPickupConfig((prev) => ({ ...prev, ...flatRate.config.pickupConfig }));
+            }
+          }
+
+          const sr = list.find((p: any) => p.provider === "SHIPROCKET");
+          const dl = list.find((p: any) => p.provider === "DELHIVERY");
+          setAutomatedCarriers((prev) => ({
+            ...prev,
+            shiprocketEmail: sr?.config?.apiEmail || "",
+            shiprocketPassword: sr?.config?.apiPassword || "",
+            shiprocketPickupPincode: sr?.config?.pickupPincode || "",
+            shiprocketEnabled: Boolean(sr?.isEnabled),
+            delhiveryClientId: dl?.config?.clientId || "",
+            delhiveryApiToken: dl?.config?.apiToken || "",
+            delhiveryEnabled: Boolean(dl?.isEnabled),
+            autoGenerateAwb: Boolean(sr?.config?.autoGenerateAwb),
+          }));
         }
       })
       .catch(() => {})

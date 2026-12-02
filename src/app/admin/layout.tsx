@@ -108,48 +108,23 @@ export default function StoreAdminLayout({
   const [storeSwitcherOpen, setStoreSwitcherOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
-  // Multi-Store Profiles
-  const [selectedStore, setSelectedStore] = useState("Main Storefront (Retail INR)");
+  // Multi-Store Profiles & Live Notifications
+  const [selectedStore, setSelectedStore] = useState("Main Storefront (INR)");
   const storesList = [
-    { name: "Main Storefront (Retail INR)", currency: "INR (₹)", active: true },
-    { name: "B2B Wholesale Portal", currency: "INR (Net 30)", active: false },
+    { name: "Main Storefront (INR)", currency: "INR (₹)", active: true },
   ];
 
-  // Notifications State
-  const [notifications, setNotifications] = useState([
-    {
-      id: "nt-1",
-      title: "New Order #1048 Received",
-      desc: "Priya Sharma placed an order for ₹3,499 (Prepaid UPI)",
-      time: "5m ago",
-      read: false,
-      href: "/admin/orders",
-    },
-    {
-      id: "nt-2",
-      title: "Low Inventory Warning",
-      desc: "Classic Aviator Sunglasses has 4 units remaining in Delhi Hub",
-      time: "24m ago",
-      read: false,
-      href: "/admin/inventory",
-    },
-    {
-      id: "nt-3",
-      title: "Abandoned Checkout Recovered",
-      desc: "WhatsApp link converted ₹1,850 cart into paid order #1047",
-      time: "2h ago",
-      read: true,
-      href: "/admin/orders/abandoned",
-    },
-    {
-      id: "nt-4",
-      title: "Shiprocket AWB Generated",
-      desc: "Delhivery Air Express assigned for Order #1045",
-      time: "4h ago",
-      read: true,
-      href: "/admin/apps/shiprocket",
-    },
-  ]);
+  // Live Notifications State (loaded from database)
+  const [notifications, setNotifications] = useState<
+    Array<{
+      id: string;
+      title: string;
+      desc: string;
+      time: string;
+      read: boolean;
+      href: string;
+    }>
+  >([]);
 
   const isLoginPage = pathname === "/admin/login";
 
@@ -205,10 +180,18 @@ export default function StoreAdminLayout({
       .finally(() => setLoading(false));
   };
 
-  // License & Broadcasts loader - single lightweight permissions call instead of full dashboard scan
+  // License, Broadcasts & Live Notifications loader
   useEffect(() => {
     if (isLoginPage) return;
     loadPermissions();
+    fetch("/api/admin/notifications")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data?.success && Array.isArray(data.notifications)) {
+          setNotifications(data.notifications);
+        }
+      })
+      .catch(() => {});
   }, [isLoginPage]);
 
   // Global Keyboard Shortcuts (Cmd+K / Ctrl+K for search, ? for shortcuts)

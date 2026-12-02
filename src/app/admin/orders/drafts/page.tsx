@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
   FileEdit,
@@ -34,40 +34,9 @@ interface DraftOrder {
   notes?: string;
 }
 
-const INITIAL_DRAFTS: DraftOrder[] = [
-  {
-    id: "draft_01",
-    draftNumber: "DRAFT-1042",
-    customerName: "Vikram Malhotra",
-    customerEmail: "vikram.m@example.com",
-    customerPhone: "+91 98201 44512",
-    items: [
-      { title: "Aerodynamic Performance Jacket", quantity: 1, price: 4499 },
-      { title: "Merino Wool Thermal Socks", quantity: 2, price: 599 },
-    ],
-    total: 5697,
-    status: "INVOICE_SENT",
-    createdAt: "2026-11-06T10:15:00Z",
-    notes: "Custom phone order. Requested fast express delivery.",
-  },
-  {
-    id: "draft_02",
-    draftNumber: "DRAFT-1043",
-    customerName: "Ayesha Sen",
-    customerEmail: "ayesha.sen@example.com",
-    customerPhone: "+91 99302 78100",
-    items: [
-      { title: "Ergonomic Aluminium Laptop Stand", quantity: 3, price: 2499 },
-    ],
-    total: 7497,
-    status: "OPEN",
-    createdAt: "2026-11-06T11:45:00Z",
-    notes: "Bulk studio order with 10% B2B courtesy discount.",
-  },
-];
-
 export default function DraftOrdersPage() {
-  const [drafts, setDrafts] = useState<DraftOrder[]>(INITIAL_DRAFTS);
+  const [drafts, setDrafts] = useState<DraftOrder[]>([]);
+  const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [selectedDraft, setSelectedDraft] = useState<DraftOrder | null>(null);
@@ -81,47 +50,71 @@ export default function DraftOrdersPage() {
   const [itemPrice, setItemPrice] = useState(1999);
   const [notes, setNotes] = useState("");
 
-  const handleCreateDraft = (e: React.FormEvent) => {
+  useEffect(() => {
+    fetch("/api/admin/orders/drafts")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && Array.isArray(data.drafts)) {
+          setDrafts(data.drafts);
+        }
+      })
+      .finally(() => setLoading(false));
+  }, []);
+
+  const handleCreateDraft = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!customerName || !itemTitle) return;
 
-    const newDraft: DraftOrder = {
-      id: `draft_${Date.now()}`,
-      draftNumber: `DRAFT-${Math.floor(1000 + Math.random() * 9000)}`,
-      customerName,
-      customerEmail: customerEmail || "customer@example.com",
-      customerPhone: customerPhone || "+91 98765 43210",
-      items: [{ title: itemTitle, quantity: Number(itemQty), price: Number(itemPrice) }],
-      total: Number(itemQty) * Number(itemPrice),
-      status: "OPEN",
-      createdAt: new Date().toISOString(),
-      notes,
-    };
-
-    setDrafts([newDraft, ...drafts]);
-    setIsCreateModalOpen(false);
-    // Reset form
-    setCustomerName("");
-    setCustomerEmail("");
-    setCustomerPhone("");
-    setItemTitle("");
-    setItemQty(1);
-    setItemPrice(1999);
-    setNotes("");
+    const res = await fetch("/api/admin/orders/drafts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        customerName,
+        customerEmail,
+        customerPhone,
+        items: [{ title: itemTitle, quantity: Number(itemQty), price: Number(itemPrice) }],
+        notes,
+      }),
+    });
+    const data = await res.json();
+    if (data.success && Array.isArray(data.drafts)) {
+      setDrafts(data.drafts);
+      setIsCreateModalOpen(false);
+      setCustomerName("");
+      setCustomerEmail("");
+      setCustomerPhone("");
+      setItemTitle("");
+      setItemQty(1);
+      setItemPrice(1999);
+      setNotes("");
+    }
   };
 
-  const handleSendInvoice = (id: string) => {
-    setDrafts(
-      drafts.map((d) => (d.id === id ? { ...d, status: "INVOICE_SENT" } : d))
-    );
-    alert("Invoice checkout link sent directly to customer email & SMS!");
+  const handleSendInvoice = async (id: string) => {
+    const draft = drafts.find((d) => d.id === id);
+    const res = await fetch("/api/admin/orders/drafts", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, status: "INVOICE_SENT" }),
+    });
+    const data = await res.json();
+    if (data.success && Array.isArray(data.drafts)) setDrafts(data.drafts);
+    if (draft?.customerPhone) {
+      const digits = draft.customerPhone.replace(/[^0-9]/g, "");
+      const waDigits = digits.length === 10 ? `91${digits}` : digits;
+      const msg = `Hi ${draft.customerName}, here is your Draft Order #${draft.draftNumber} for ₹${Number(draft.total || 0).toLocaleString("en-IN")}. Please reply to confirm dispatch.`;
+      window.open(`https://wa.me/${waDigits}?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
+    }
   };
 
-  const handleCompleteOrder = (id: string) => {
-    setDrafts(
-      drafts.map((d) => (d.id === id ? { ...d, status: "COMPLETED" } : d))
-    );
-    alert("Draft converted into an official confirmed order!");
+  const handleCompleteOrder = async (id: string) => {
+    const res = await fetch("/api/admin/orders/drafts", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, action: "CONVERT" }),
+    });
+    const data = await res.json();
+    if (data.success && Array.isArray(data.drafts)) setDrafts(data.drafts);
   };
 
   const filtered = drafts.filter(

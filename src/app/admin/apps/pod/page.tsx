@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Printer,
@@ -17,16 +17,45 @@ import {
 
 export default function PrintOnDemandIntegrationPage() {
   const [activePartner, setActivePartner] = useState<"QIKINK" | "PRINTROVE">("QIKINK");
-  const [apiKey, setApiKey] = useState("qk_live_sec_token_9921_prod");
-  const [clientSecret, setClientSecret] = useState("pr_secret_token_8820");
-  const [autoForwardOrders, setAutoForwardOrders] = useState(true);
+  const [apiKey, setApiKey] = useState("");
+  const [clientSecret, setClientSecret] = useState("");
+  const [autoForwardOrders, setAutoForwardOrders] = useState(false);
   const [whiteLabelPackaging, setWhiteLabelPackaging] = useState(true);
   const [saved, setSaved] = useState(false);
 
-  const handleSave = (e: React.FormEvent) => {
+  useEffect(() => {
+    fetch("/api/admin/settings/store-config?key=app_pod_config")
+      .then((r) => r.json())
+      .then((res) => {
+        if (res.success && res.data) {
+          const d = res.data;
+          if (d.activePartner === "QIKINK" || d.activePartner === "PRINTROVE") setActivePartner(d.activePartner);
+          if (typeof d.apiKey === "string") setApiKey(d.apiKey);
+          if (typeof d.clientSecret === "string") setClientSecret(d.clientSecret);
+          if (typeof d.autoForwardOrders === "boolean") setAutoForwardOrders(d.autoForwardOrders);
+          if (typeof d.whiteLabelPackaging === "boolean") setWhiteLabelPackaging(d.whiteLabelPackaging);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSaved(true);
-    setTimeout(() => setSaved(false), 3000);
+    try {
+      const res = await fetch("/api/admin/settings/store-config", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          key: "app_pod_config",
+          data: { activePartner, apiKey, clientSecret, autoForwardOrders, whiteLabelPackaging },
+        }),
+      });
+      const json = await res.json();
+      if (json.success) {
+        setSaved(true);
+        setTimeout(() => setSaved(false), 3000);
+      }
+    } catch {}
   };
 
   return (
@@ -114,8 +143,8 @@ export default function PrintOnDemandIntegrationPage() {
         <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs space-y-4">
           <h3 className="font-extrabold text-sm text-slate-900 border-b border-slate-100 pb-3 flex items-center justify-between">
             <span>{activePartner === "QIKINK" ? "Qikink" : "Printrove"} API Credentials</span>
-            <span className="text-emerald-600 font-bold text-[11px] flex items-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5" /> Ready for Automation
+            <span className={`${apiKey ? "text-emerald-600" : "text-slate-400"} font-bold text-[11px] flex items-center gap-1`}>
+              <CheckCircle2 className="w-3.5 h-3.5" /> {apiKey ? "API Configured" : "Not Connected"}
             </span>
           </h3>
 

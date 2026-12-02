@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   FileSpreadsheet,
@@ -15,25 +15,59 @@ import {
 } from "lucide-react";
 
 export default function GoogleSheetsSyncPage() {
-  const [sheetUrl, setSheetUrl] = useState("https://docs.google.com/spreadsheets/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/edit");
+  const [sheetUrl, setSheetUrl] = useState("");
   const [syncOrders, setSyncOrders] = useState(true);
   const [syncCustomers, setSyncCustomers] = useState(true);
   const [syncAbandoned, setSyncAbandoned] = useState(true);
   const [saved, setSaved] = useState(false);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [testing, setTesting] = useState(false);
 
-  const handleSave = (e: React.FormEvent) => {
+  useEffect(() => {
+    fetch("/api/admin/settings/store-config?key=app_google_sheets_config")
+      .then((r) => r.json())
+      .then((res) => {
+        if (res.success && res.data) {
+          const d = res.data;
+          if (typeof d.sheetUrl === "string") setSheetUrl(d.sheetUrl);
+          if (typeof d.syncOrders === "boolean") setSyncOrders(d.syncOrders);
+          if (typeof d.syncCustomers === "boolean") setSyncCustomers(d.syncCustomers);
+          if (typeof d.syncAbandoned === "boolean") setSyncAbandoned(d.syncAbandoned);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSaved(true);
-    setTimeout(() => setSaved(false), 3000);
+    try {
+      const res = await fetch("/api/admin/settings/store-config", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          key: "app_google_sheets_config",
+          data: { sheetUrl, syncOrders, syncCustomers, syncAbandoned },
+        }),
+      });
+      const json = await res.json();
+      if (json.success) {
+        setSaved(true);
+        setStatusMessage("Google Spreadsheet sync configuration saved to database.");
+        setTimeout(() => setSaved(false), 3000);
+      }
+    } catch {
+      setStatusMessage("Failed to save spreadsheet sync configuration.");
+    }
   };
 
-  const handleTestExport = () => {
+  const handleTestExport = async () => {
+    if (!sheetUrl) {
+      setStatusMessage("Please provide a valid Google Spreadsheet URL first.");
+      return;
+    }
     setTesting(true);
-    setTimeout(() => {
-      setTesting(false);
-      alert("✅ Google Sheets Connection Succeeded!\nTest row written to tab 'Orders_Live_Stream' with columns: Order ID, Timestamp, Customer Name, Email, Total (₹), Payment Status, Shipping Courier.");
-    }, 1400);
+    await handleSave({ preventDefault: () => {} } as React.FormEvent);
+    setTesting(false);
   };
 
   return (
@@ -77,10 +111,10 @@ export default function GoogleSheetsSyncPage() {
         </div>
       </div>
 
-      {saved && (
+      {(saved || statusMessage) && (
         <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-          Google Spreadsheet live stream configured!
+          {statusMessage || "Google Spreadsheet live stream configured!"}
         </div>
       )}
 
@@ -89,14 +123,18 @@ export default function GoogleSheetsSyncPage() {
         <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs space-y-4">
           <h3 className="font-extrabold text-sm text-slate-900 border-b border-slate-100 pb-3 flex items-center justify-between">
             <span>Target Google Spreadsheet</span>
-            <a
-              href={sheetUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-blue-600 font-bold hover:underline flex items-center gap-1 text-[11px]"
-            >
-              Open in Google Sheets <ExternalLink className="w-3 h-3" />
-            </a>
+            {sheetUrl ? (
+              <a
+                href={sheetUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-blue-600 font-bold hover:underline flex items-center gap-1 text-[11px]"
+              >
+                Open in Google Sheets <ExternalLink className="w-3 h-3" />
+              </a>
+            ) : (
+              <span className="text-slate-400 font-semibold text-[11px]">No sheet linked</span>
+            )}
           </h3>
 
           <div>

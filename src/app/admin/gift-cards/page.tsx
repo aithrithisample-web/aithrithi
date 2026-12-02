@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
   Gift,
@@ -30,44 +30,9 @@ interface GiftCard {
   status: "ACTIVE" | "REDEEMED" | "DISABLED";
 }
 
-const SAMPLE_GIFT_CARDS: GiftCard[] = [
-  {
-    id: "gc_01",
-    code: "AVRO-GIFT-7F2A-9142",
-    initialValue: 5000,
-    balance: 2450,
-    recipientName: "Kavita Reddy",
-    recipientEmail: "kavita.reddy@example.com",
-    issuedAt: "2026-11-01T10:00:00Z",
-    expiresAt: "2027-11-01T10:00:00Z",
-    status: "ACTIVE",
-  },
-  {
-    id: "gc_02",
-    code: "AVRO-GIFT-1B8C-4409",
-    initialValue: 2000,
-    balance: 0,
-    recipientName: "Amit Joshi",
-    recipientEmail: "amit.j@example.com",
-    issuedAt: "2026-10-15T14:30:00Z",
-    expiresAt: "2027-10-15T14:30:00Z",
-    status: "REDEEMED",
-  },
-  {
-    id: "gc_03",
-    code: "AVRO-GIFT-3E5D-7819",
-    initialValue: 1000,
-    balance: 1000,
-    recipientName: "Priya Sharma",
-    recipientEmail: "priya.sharma@example.com",
-    issuedAt: "2026-11-05T09:15:00Z",
-    expiresAt: null,
-    status: "ACTIVE",
-  },
-];
-
 export default function GiftCardsPage() {
-  const [giftCards, setGiftCards] = useState<GiftCard[]>(SAMPLE_GIFT_CARDS);
+  const [giftCards, setGiftCards] = useState<GiftCard[]>([]);
+  const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -77,49 +42,62 @@ export default function GiftCardsPage() {
   const [recipientEmail, setRecipientEmail] = useState("");
   const [note, setNote] = useState("");
 
+  useEffect(() => {
+    fetch("/api/admin/gift-cards")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && Array.isArray(data.giftCards)) {
+          setGiftCards(data.giftCards);
+        }
+      })
+      .finally(() => setLoading(false));
+  }, []);
+
   const totalOutstanding = giftCards.reduce((acc, g) => acc + g.balance, 0);
   const totalIssued = giftCards.reduce((acc, g) => acc + g.initialValue, 0);
 
-  const handleIssue = (e: React.FormEvent) => {
+  const handleIssue = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!recipientName) return;
 
-    const randomCode = `AVRO-GIFT-${Math.random().toString(36).substring(2, 6).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
-
-    const newCard: GiftCard = {
-      id: `gc_${Date.now()}`,
-      code: randomCode,
-      initialValue: Number(initialValue),
-      balance: Number(initialValue),
-      recipientName,
-      recipientEmail: recipientEmail || "recipient@example.com",
-      issuedAt: new Date().toISOString(),
-      expiresAt: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
-      status: "ACTIVE",
-    };
-
-    setGiftCards([newCard, ...giftCards]);
-    setIsModalOpen(false);
-    setRecipientName("");
-    setRecipientEmail("");
-    setInitialValue(1000);
-    setNote("");
-    alert(`Digital Gift Card issued successfully!\nCode: ${randomCode}\nValue: ₹${initialValue}`);
+    const res = await fetch("/api/admin/gift-cards", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        initialValue,
+        recipientName,
+        recipientEmail,
+        note,
+      }),
+    });
+    const data = await res.json();
+    if (data.success && Array.isArray(data.giftCards)) {
+      setGiftCards(data.giftCards);
+      setIsModalOpen(false);
+      setRecipientName("");
+      setRecipientEmail("");
+      setInitialValue(1000);
+      setNote("");
+    }
   };
 
   const handleCopyCode = (code: string) => {
     navigator.clipboard.writeText(code);
-    alert(`Copied gift card code: ${code}`);
   };
 
-  const handleToggleStatus = (id: string) => {
-    setGiftCards(
-      giftCards.map((g) =>
-        g.id === id
-          ? { ...g, status: g.status === "ACTIVE" ? "DISABLED" : "ACTIVE" }
-          : g
-      )
-    );
+  const handleToggleStatus = async (id: string) => {
+    const current = giftCards.find((g) => g.id === id);
+    if (!current) return;
+    const nextStatus = current.status === "ACTIVE" ? "DISABLED" : "ACTIVE";
+    const res = await fetch("/api/admin/gift-cards", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, status: nextStatus }),
+    });
+    const data = await res.json();
+    if (data.success && Array.isArray(data.giftCards)) {
+      setGiftCards(data.giftCards);
+    }
   };
 
   const filtered = giftCards.filter(

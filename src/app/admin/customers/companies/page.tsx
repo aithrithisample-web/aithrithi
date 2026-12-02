@@ -36,50 +36,8 @@ interface B2BCompany {
   status: "ACTIVE" | "PENDING_VERIFICATION";
 }
 
-const SAMPLE_COMPANIES: B2BCompany[] = [
-  {
-    id: "comp_01",
-    name: "Apex Athletica Pvt Ltd",
-    gstin: "27AAACA1234A1Z5",
-    contactPerson: "Rajesh Singhania",
-    email: "rajesh@apexathletica.com",
-    phone: "+91 98200 45678",
-    pricingTier: "Wholesale Tier 1 (25% Off)",
-    paymentTerms: "NET_30",
-    creditLimit: 500000,
-    totalSpent: 1240000,
-    status: "ACTIVE",
-  },
-  {
-    id: "comp_02",
-    name: "Nexus Workspace Solutions LLP",
-    gstin: "07AABCN8890B1Z2",
-    contactPerson: "Divya Nambiar",
-    email: "purchasing@nexusworkspace.in",
-    phone: "+91 99110 33221",
-    pricingTier: "Commercial Bulk (15% Off)",
-    paymentTerms: "NET_15",
-    creditLimit: 250000,
-    totalSpent: 410000,
-    status: "ACTIVE",
-  },
-  {
-    id: "comp_03",
-    name: "Zenith Retail Outlets",
-    gstin: "29AABCZ9911C1Z4",
-    contactPerson: "Manoj Hegde",
-    email: "accounts@zenithretail.com",
-    phone: "+91 98450 77112",
-    pricingTier: "Standard B2B (10% Off)",
-    paymentTerms: "PREPAID",
-    creditLimit: 0,
-    totalSpent: 85000,
-    status: "PENDING_VERIFICATION",
-  },
-];
-
 export default function B2BCompaniesPage() {
-  const [companies, setCompanies] = useState<B2BCompany[]>(SAMPLE_COMPANIES);
+  const [companies, setCompanies] = useState<B2BCompany[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -97,6 +55,14 @@ export default function B2BCompaniesPage() {
         if (perm && perm.plan) setPermissions(perm);
       })
       .catch(() => {});
+    fetch("/api/admin/customers/companies")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && Array.isArray(data.companies)) {
+          setCompanies(data.companies);
+        }
+      })
+      .catch(() => {});
   }, []);
 
   // Form states
@@ -109,25 +75,28 @@ export default function B2BCompaniesPage() {
   const [paymentTerms, setPaymentTerms] = useState<"PREPAID" | "NET_15" | "NET_30" | "NET_60">("NET_30");
   const [creditLimit, setCreditLimit] = useState(100000);
 
-  const handleCreate = (e: React.FormEvent) => {
+  const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name || !email) return;
 
-    const newComp: B2BCompany = {
-      id: `comp_${Date.now()}`,
-      name,
-      gstin: gstin || "27AAACA0000A1Z0",
-      contactPerson,
-      email,
-      phone,
-      pricingTier,
-      paymentTerms,
-      creditLimit: Number(creditLimit),
-      totalSpent: 0,
-      status: "ACTIVE",
-    };
-
-    setCompanies([newComp, ...companies]);
+    const res = await fetch("/api/admin/customers/companies", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name,
+        gstin,
+        contactPerson,
+        email,
+        phone,
+        pricingTier,
+        paymentTerms,
+        creditLimit: Number(creditLimit),
+      }),
+    });
+    const data = await res.json();
+    if (data.success && Array.isArray(data.companies)) {
+      setCompanies(data.companies);
+    }
     setIsModalOpen(false);
     setName("");
     setGstin("");

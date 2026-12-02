@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
   Users,
@@ -28,51 +28,8 @@ interface Segment {
   tag: string;
 }
 
-const INITIAL_SEGMENTS: Segment[] = [
-  {
-    id: "seg_01",
-    name: "VIP Top Spenders",
-    description: "High-net-worth customers with lifetime spend exceeding ₹10,000.",
-    criteria: "Total Spend ≥ ₹10,000",
-    customerCount: 48,
-    totalRevenue: 642000,
-    avgOrderValue: 7800,
-    tag: "VIP",
-  },
-  {
-    id: "seg_02",
-    name: "Loyal Repeat Buyers",
-    description: "Customers who have placed 3 or more completed orders.",
-    criteria: "Orders Count ≥ 3",
-    customerCount: 112,
-    totalRevenue: 890000,
-    avgOrderValue: 4100,
-    tag: "REPEAT",
-  },
-  {
-    id: "seg_03",
-    name: "At-Risk / Lapsed (60+ Days)",
-    description: "Previously active shoppers who haven't placed an order in over 60 days.",
-    criteria: "Last Order > 60 days ago",
-    customerCount: 84,
-    totalRevenue: 280000,
-    avgOrderValue: 2900,
-    tag: "WIN_BACK",
-  },
-  {
-    id: "seg_04",
-    name: "First-Time Customers (30 Days)",
-    description: "Recently acquired shoppers who completed their first order this month.",
-    criteria: "Orders Count = 1 AND Joined ≤ 30 days",
-    customerCount: 176,
-    totalRevenue: 492000,
-    avgOrderValue: 2795,
-    tag: "NEW",
-  },
-];
-
 export default function CustomerSegmentsPage() {
-  const [segments, setSegments] = useState<Segment[]>(INITIAL_SEGMENTS);
+  const [segments, setSegments] = useState<Segment[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -82,22 +39,35 @@ export default function CustomerSegmentsPage() {
   const [conditionField, setConditionField] = useState("total_spend");
   const [conditionVal, setConditionVal] = useState("5000");
 
-  const handleCreate = (e: React.FormEvent) => {
+  useEffect(() => {
+    fetch("/api/admin/customers/segments")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && Array.isArray(data.segments)) {
+          setSegments(data.segments);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name) return;
 
-    const newSeg: Segment = {
-      id: `seg_${Date.now()}`,
-      name,
-      description,
-      criteria: `${conditionField.replace("_", " ")} ≥ ₹${conditionVal}`,
-      customerCount: Math.floor(Math.random() * 30) + 5,
-      totalRevenue: Math.floor(Math.random() * 100000) + 20000,
-      avgOrderValue: Math.floor(Math.random() * 2000) + 1500,
-      tag: "CUSTOM",
-    };
-
-    setSegments([newSeg, ...segments]);
+    const res = await fetch("/api/admin/customers/segments", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name,
+        description,
+        criteria: `${conditionField.replace("_", " ")} ≥ ₹${conditionVal}`,
+        tag: "CUSTOM",
+      }),
+    });
+    const data = await res.json();
+    if (data.success && data.segment) {
+      setSegments([data.segment, ...segments]);
+    }
     setIsModalOpen(false);
     setName("");
     setDescription("");

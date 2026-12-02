@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Sliders,
@@ -28,85 +28,93 @@ export default function OtherSettingsPage() {
   const [saving, setSaving] = useState(false);
 
   // Customer Events State
-  const [ga4Id, setGa4Id] = useState("G-AVRO9872X1");
-  const [metaPixelId, setMetaPixelId] = useState("983210492817364");
+  const [ga4Id, setGa4Id] = useState("");
+  const [metaPixelId, setMetaPixelId] = useState("");
   const [tiktokPixelId, setTiktokPixelId] = useState("");
-  const [customWebhooks, setCustomWebhooks] = useState([
-    {
-      id: "wh-1",
-      event: "order.created",
-      targetUrl: "https://api.merchant-crm.com/v1/avro-hooks",
-      status: "ACTIVE",
-    },
-    {
-      id: "wh-2",
-      event: "inventory.low_stock",
-      targetUrl: "https://warehouse.supplychain.in/alerts",
-      status: "ACTIVE",
-    },
-  ]);
+  const [customWebhooks, setCustomWebhooks] = useState<
+    { id: string; event: string; targetUrl: string; status: string }[]
+  >([]);
   const [newWebhookEvent, setNewWebhookEvent] = useState("order.fulfilled");
   const [newWebhookUrl, setNewWebhookUrl] = useState("");
 
   // Metafields State
-  const [metafields, setMetafields] = useState([
-    {
-      id: "mf-1",
-      target: "Product",
-      namespace: "custom",
-      key: "fabric_composition",
-      type: "Single Line Text",
-      description: "Apparel blend details e.g. 100% Ring-spun Cotton",
-    },
-    {
-      id: "mf-2",
-      target: "Product",
-      namespace: "specs",
-      key: "warranty_period",
-      type: "Integer (Months)",
-      description: "Default manufacturer warranty duration",
-    },
-    {
-      id: "mf-3",
-      target: "Customer",
-      namespace: "profile",
-      key: "birthday",
-      type: "Date",
-      description: "Used for automated birthday promotional coupons",
-    },
-  ]);
+  const [metafields, setMetafields] = useState<
+    { id: string; target: string; namespace: string; key: string; type: string; description: string }[]
+  >([]);
 
   // Languages State
   const [primaryLanguage, setPrimaryLanguage] = useState("en-IN");
   const [supportedLanguages, setSupportedLanguages] = useState([
-    { code: "en-IN", name: "English (India)", default: true },
-    { code: "hi", name: "Hindi (हिन्दी)", default: false, active: true },
+    { code: "en-IN", name: "English (India)", default: true, active: true },
+    { code: "hi", name: "Hindi (हिन्दी)", default: false, active: false },
     { code: "ta", name: "Tamil (தமிழ்)", default: false, active: false },
     { code: "bn", name: "Bengali (বাংলা)", default: false, active: false },
   ]);
 
   // Policies State
-  const [refundPolicy, setRefundPolicy] = useState(
-    "Returns accepted within 7 days of delivery for unworn items with original tags intact. Reverse pickup arranged across all India pin codes."
-  );
-  const [privacyPolicy, setPrivacyPolicy] = useState(
-    "We respect your privacy. Customer email, phone numbers, and addresses are encrypted and never sold to 3rd-party aggregators."
-  );
-  const [termsOfService, setTermsOfService] = useState(
-    "By accessing this website and placing an order, you agree to comply with our commercial terms and local laws."
-  );
+  const [refundPolicy, setRefundPolicy] = useState("");
+  const [privacyPolicy, setPrivacyPolicy] = useState("");
+  const [termsOfService, setTermsOfService] = useState("");
+
+  useEffect(() => {
+    fetch("/api/admin/settings/store-config?key=other_settings_json")
+      .then((res) => res.json())
+      .then((res) => {
+        if (res.success && res.data) {
+          const d = res.data;
+          if (typeof d.ga4Id === "string") setGa4Id(d.ga4Id);
+          if (typeof d.metaPixelId === "string") setMetaPixelId(d.metaPixelId);
+          if (typeof d.tiktokPixelId === "string") setTiktokPixelId(d.tiktokPixelId);
+          if (Array.isArray(d.customWebhooks)) setCustomWebhooks(d.customWebhooks);
+          if (Array.isArray(d.metafields)) setMetafields(d.metafields);
+          if (typeof d.primaryLanguage === "string") setPrimaryLanguage(d.primaryLanguage);
+          if (Array.isArray(d.supportedLanguages)) setSupportedLanguages(d.supportedLanguages);
+          if (typeof d.refundPolicy === "string") setRefundPolicy(d.refundPolicy);
+          if (typeof d.privacyPolicy === "string") setPrivacyPolicy(d.privacyPolicy);
+          if (typeof d.termsOfService === "string") setTermsOfService(d.termsOfService);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const showToast = (msg: string) => {
     setNotification(msg);
     setTimeout(() => setNotification(null), 3500);
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     setSaving(true);
-    setTimeout(() => {
+    try {
+      const res = await fetch("/api/admin/settings/store-config", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          key: "other_settings_json",
+          data: {
+            ga4Id,
+            metaPixelId,
+            tiktokPixelId,
+            customWebhooks,
+            metafields,
+            primaryLanguage,
+            supportedLanguages,
+            refundPolicy,
+            privacyPolicy,
+            termsOfService,
+          },
+        }),
+      });
+      const json = await res.json();
+      if (json.success) {
+        showToast("Store preferences & other settings saved to database!");
+      } else {
+        showToast(json.error || "Failed to save settings.");
+      }
+    } catch {
+      showToast("Error connecting to server.");
+    } finally {
       setSaving(false);
-      showToast("Store preferences & other settings saved successfully!");
-    }, 600);
+    }
   };
 
   const handleAddWebhook = (e: React.FormEvent) => {

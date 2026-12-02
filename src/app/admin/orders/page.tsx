@@ -30,6 +30,9 @@ import {
   Edit,
   MapPin,
   AlertCircle,
+  MessageCircle,
+  Mail,
+  ExternalLink,
 } from "lucide-react";
 import type { ShippingLabelOrder } from "@/components/admin/shipping-label-modal";
 
@@ -56,6 +59,9 @@ export default function OrdersAdminPage() {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [notification, setNotification] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [whatsappModalOrder, setWhatsappModalOrder] = useState<any | null>(null);
+  const [whatsappDraftText, setWhatsappDraftText] = useState("");
+  const [sendingDispatch, setSendingDispatch] = useState(false);
 
   // Multi-select for batch actions
   const [selectedOrderIds, setSelectedOrderIds] = useState<string[]>([]);
@@ -189,6 +195,98 @@ export default function OrdersAdminPage() {
   const handleOpenDetail = (order: any) => {
     setSelectedOrder(order);
     populateEditState(order);
+  };
+
+  const buildOrderWhatsAppTemplate = (ord: any, preset: "AUTO" | "CONFIRM" | "TRACKING" | "PAYMENT" | "DELIVERED" = "AUTO") => {
+    const mode =
+      preset === "AUTO"
+        ? ord.trackingNumber || ord.orderStatus === "SHIPPED"
+          ? "TRACKING"
+          : ord.orderStatus === "DELIVERED"
+          ? "DELIVERED"
+          : "CONFIRM"
+        : preset;
+
+    if (mode === "TRACKING") {
+      return `Hi ${ord.customerName}, your order #${ord.orderNumber} has shipped via ${ord.shippingProvider || "Express Courier"}. Tracking AWB: ${ord.trackingNumber || "Assigned shortly"}. Thank you for shopping with Aithrithi!`;
+    }
+    if (mode === "DELIVERED") {
+      return `Hi ${ord.customerName}, your order #${ord.orderNumber} has been delivered! Thank you for choosing Aithrithi.`;
+    }
+    if (mode === "PAYMENT") {
+      return `Hi ${ord.customerName}, friendly reminder for your order #${ord.orderNumber} (₹${Number(ord.total || 0).toLocaleString("en-IN")}). Let us know if you need any help!`;
+    }
+    return `Hi ${ord.customerName}, thank you for your order #${ord.orderNumber} for ₹${Number(ord.total || 0).toLocaleString("en-IN")} (${ord.paymentMethod}). Your order status is ${ord.orderStatus}.`;
+  };
+
+  const openWhatsAppModal = (ord: any) => {
+    setWhatsappModalOrder(ord);
+    setWhatsappDraftText(buildOrderWhatsAppTemplate(ord, "AUTO"));
+  };
+
+  const handleDispatchWhatsApp = async (channel: "MANUAL_LINK" | "AUTO_API") => {
+    if (!whatsappModalOrder || !whatsappDraftText.trim()) return;
+    setSendingDispatch(true);
+    try {
+      const res = await fetch("/api/admin/whatsapp/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          phone: whatsappModalOrder.customerPhone || "",
+          message: whatsappDraftText,
+          event: "order_manual_update",
+          customerName: whatsappModalOrder.customerName,
+          orderNumber: whatsappModalOrder.orderNumber,
+          channel,
+        }),
+      });
+      const data = await res.json();
+      if (channel === "MANUAL_LINK") {
+        if (data.waUrl) {
+          window.open(data.waUrl, "_blank", "noopener,noreferrer");
+          showToast(`Opened WhatsApp for ${whatsappModalOrder.customerName}`);
+          setWhatsappModalOrder(null);
+        } else {
+          showToast(data.error || "Customer phone number missing.", "error");
+        }
+      } else {
+        if (data.sentViaApi) {
+          showToast(`Automated WhatsApp sent to ${whatsappModalOrder.customerPhone}!`);
+          setWhatsappModalOrder(null);
+        } else {
+          showToast(data.error || "API send unavailable. Use Manual WhatsApp button.", "error");
+        }
+      }
+    } catch {
+      showToast("Failed to send WhatsApp notification.", "error");
+    } finally {
+      setSendingDispatch(false);
+    }
+  };
+
+  const handleResendOrderEmail = async (ord: any) => {
+    setSendingDispatch(true);
+    try {
+      const emailEvent =
+        ord.orderStatus === "SHIPPED" || ord.trackingNumber
+          ? "SHIPPED"
+          : ord.orderStatus === "DELIVERED"
+          ? "DELIVERED"
+          : "CONFIRMATION";
+      const res = await fetch("/api/admin/whatsapp/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderId: ord.id, emailEvent }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        showToast(data.message || `Email sent to ${ord.customerEmail}`);
+      } else {
+        showToast(data.error || "Failed to send email.", "error");
+      }
+    } finally {
+      setSendingDispatch(false);
+    }
   };
 
   // Populate edit fields from an order
@@ -819,6 +917,16 @@ export default function OrdersAdminPage() {
                         >
                           <Printer className="w-3 h-3 text-[#2563EB]" />
                           <span>Invoice</span>
+                        </button>
+
+                        {/* Manual / Auto WhatsApp */}
+                        <button
+                          onClick={() => openWhatsAppModal(ord)}
+                          className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-bold transition-colors inline-flex items-center gap-1 border border-emerald-200/80 shadow-2xs"
+                          title="Send WhatsApp Message (Manual / API)"
+                        >
+                          <MessageCircle className="w-3 h-3 text-emerald-600" />
+                          <span>WhatsApp</span>
                         </button>
 
                         {/* Order Management Details Drawer */}
@@ -1473,20 +1581,36 @@ export default function OrdersAdminPage() {
             </div>
 
             {/* Quick Action Buttons inside Drawer */}
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               <button
                 onClick={() => setShippingLabelsToPrint([selectedOrder])}
-                className="p-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-xs border border-emerald-200 transition-all flex items-center justify-center gap-2 shadow-2xs"
+                className="p-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-xs border border-emerald-200 transition-all flex items-center justify-center gap-1.5 shadow-2xs"
               >
-                <Tag className="w-4 h-4 text-emerald-600" />
-                Print 4"×6" Shipping Label
+                <Tag className="w-3.5 h-3.5 text-emerald-600" />
+                <span>Print Label</span>
               </button>
               <button
                 onClick={() => setShowInvoiceModal(selectedOrder)}
-                className="p-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#2563EB] font-bold text-xs border border-blue-200 transition-all flex items-center justify-center gap-2 shadow-2xs"
+                className="p-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#2563EB] font-bold text-xs border border-blue-200 transition-all flex items-center justify-center gap-1.5 shadow-2xs"
               >
-                <Printer className="w-4 h-4 text-[#2563EB]" />
-                View & Print Invoice / Bill
+                <Printer className="w-3.5 h-3.5 text-[#2563EB]" />
+                <span>Print Invoice</span>
+              </button>
+              <button
+                onClick={() => openWhatsAppModal(selectedOrder)}
+                className="p-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition-all flex items-center justify-center gap-1.5 shadow-2xs"
+              >
+                <MessageCircle className="w-3.5 h-3.5" />
+                <span>WhatsApp</span>
+              </button>
+              <button
+                type="button"
+                disabled={sendingDispatch}
+                onClick={() => handleResendOrderEmail(selectedOrder)}
+                className="p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition-all flex items-center justify-center gap-1.5 shadow-2xs"
+              >
+                <Mail className="w-3.5 h-3.5" />
+                <span>Send Email</span>
               </button>
             </div>
 
@@ -1620,6 +1744,80 @@ export default function OrdersAdminPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Manual / Automated WhatsApp Dispatch Modal */}
+      {whatsappModalOrder && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl border border-slate-200 max-w-lg w-full p-6 shadow-2xl space-y-4 text-xs">
+            <div className="flex items-center justify-between border-b pb-3">
+              <div>
+                <h3 className="text-base font-extrabold text-[#0A192F] flex items-center gap-2">
+                  <MessageCircle className="w-4 h-4 text-emerald-600" />
+                  WhatsApp Customer · #{whatsappModalOrder.orderNumber}
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  {whatsappModalOrder.customerName} ({whatsappModalOrder.customerPhone || "No phone recorded"})
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setWhatsappModalOrder(null)}
+                className="w-7 h-7 rounded-full bg-slate-100 text-slate-600 font-bold"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {(
+                [
+                  ["CONFIRM", "Order Confirmation"],
+                  ["TRACKING", "Shipping & AWB"],
+                  ["PAYMENT", "Payment Reminder"],
+                  ["DELIVERED", "Delivered"],
+                ] as const
+              ).map(([preset, lbl]) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => setWhatsappDraftText(buildOrderWhatsAppTemplate(whatsappModalOrder, preset))}
+                  className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 font-bold text-[11px]"
+                >
+                  {lbl}
+                </button>
+              ))}
+            </div>
+
+            <textarea
+              rows={4}
+              value={whatsappDraftText}
+              onChange={(e) => setWhatsappDraftText(e.target.value)}
+              className="w-full p-3 border border-slate-300 rounded-xl focus:outline-none focus:border-emerald-600"
+            />
+
+            <div className="flex flex-wrap justify-end gap-2 pt-2 border-t">
+              <button
+                type="button"
+                disabled={sendingDispatch}
+                onClick={() => handleDispatchWhatsApp("AUTO_API")}
+                className="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-bold flex items-center gap-1.5 cursor-pointer"
+              >
+                <Send className="w-3.5 h-3.5 text-blue-600" />
+                <span>Send Automated API</span>
+              </button>
+              <button
+                type="button"
+                disabled={sendingDispatch}
+                onClick={() => handleDispatchWhatsApp("MANUAL_LINK")}
+                className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold flex items-center gap-1.5 cursor-pointer"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                <span>Open &amp; Send Manually (wa.me)</span>
+              </button>
+            </div>
           </div>
         </div>
       )}

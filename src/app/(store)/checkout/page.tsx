@@ -31,28 +31,6 @@ const FALLBACK_GATEWAYS = [
     isTestMode: false,
     config: {},
   },
-  {
-    provider: "RAZORPAY",
-    title: "Razorpay (Cards, UPI, NetBanking, Wallets)",
-    description: "Instant secure checkout via UPI, Google Pay, PhonePe, Cards & NetBanking.",
-    isEnabled: true,
-    isTestMode: true,
-    config: { keyId: "rzp_test_1DP5mmOlF5G5ag" },
-  },
-  {
-    provider: "BANK_TRANSFER",
-    title: "Direct Bank Transfer (NEFT / IMPS)",
-    description: "Transfer directly to our boutique current account. Dispatched upon bank receipt.",
-    isEnabled: true,
-    isTestMode: false,
-    config: {
-      accountName: "Aithrithi Designer Store",
-      accountNumber: "50200088991122",
-      ifscCode: "HDFC0001234",
-      bankName: "HDFC Bank Ltd",
-      branch: "MG Road, Kochi",
-    },
-  },
 ];
 
 export default function StoreCheckoutPage() {
@@ -76,6 +54,28 @@ export default function StoreCheckoutPage() {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [confirmedOrder, setConfirmedOrder] = useState<any | null>(null);
+
+  // Capture abandoned checkout once customer starts filling contact info
+  useEffect(() => {
+    if (confirmedOrder || items.length === 0) return;
+    if (!email.trim() && phone.replace(/\D/g, "").length < 8) return;
+
+    const timer = setTimeout(() => {
+      fetch("/api/store/abandoned", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          customerName: name,
+          customerEmail: email,
+          customerPhone: phone,
+          items,
+          totalValue: total,
+        }),
+      }).catch(() => {});
+    }, 1500);
+
+    return () => clearTimeout(timer);
+  }, [name, email, phone, items, total, confirmedOrder]);
 
   // Load Razorpay script dynamically
   useEffect(() => {
@@ -546,17 +546,19 @@ export default function StoreCheckoutPage() {
                         {gw.provider === "BANK_TRANSFER" && selectedGateway === "BANK_TRANSFER" && (
                           <div className="mt-2.5 p-3 bg-white border border-[#E7E7E7] text-[11px] space-y-1">
                             <span className="font-medium text-[#58111A] block uppercase tracking-[0.12em] text-[10px]">
-                              Boutique Bank Account Details:
+                              Store Bank Account Details:
                             </span>
                             <div className="grid grid-cols-2 gap-1 text-[#878787]">
                               <span>Account Name:</span>
-                              <strong className="text-[#191919] font-medium">Aithrithi Designer Store</strong>
+                              <strong className="text-[#191919] font-medium">{gw.config?.accountName || "—"}</strong>
                               <span>Account Number:</span>
-                              <strong className="text-[#191919] font-medium tabular-nums">50200088991122</strong>
+                              <strong className="text-[#191919] font-medium tabular-nums">{gw.config?.accountNumber || "—"}</strong>
                               <span>IFSC Code:</span>
-                              <strong className="text-[#191919] font-medium">HDFC0001234</strong>
+                              <strong className="text-[#191919] font-medium">{gw.config?.ifscCode || "—"}</strong>
                               <span>Bank &amp; Branch:</span>
-                              <strong className="text-[#191919] font-medium">HDFC Bank Ltd, MG Road</strong>
+                              <strong className="text-[#191919] font-medium">
+                                {[gw.config?.bankName, gw.config?.branch].filter(Boolean).join(", ") || "—"}
+                              </strong>
                             </div>
                             <span className="text-[10px] text-[#878787] block pt-1">
                               * After transferring, WhatsApp payment screenshot to our helpline for instant dispatch confirmation.

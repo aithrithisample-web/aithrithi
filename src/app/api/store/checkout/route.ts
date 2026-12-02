@@ -3,6 +3,10 @@ export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { sendOrderConfirmationEmail, sendMerchantNewOrderAlertEmail } from "@/lib/email-service";
+import {
+  sendOrderConfirmationWhatsApp,
+  sendMerchantNewOrderAlertWhatsApp,
+} from "@/lib/whatsapp-service";
 
 export async function POST(req: NextRequest) {
   try {
@@ -46,9 +50,14 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 2. Generate unique order number
-    const count = await prisma.order.count();
-    const orderNumber = `ORD-2026-${(1001 + count).toString().padStart(4, "0")}`;
+    // 2. Generate collision-free unique order number
+    const latestOrder = await prisma.order.findFirst({
+      orderBy: { createdAt: "desc" },
+      select: { orderNumber: true },
+    });
+    const lastNumMatch = latestOrder?.orderNumber?.match(/(\d{4,})$/);
+    const nextSeq = lastNumMatch ? Number(lastNumMatch[1]) + 1 : 1001;
+    const orderNumber = `ORD-2026-${Math.max(1001, nextSeq).toString().padStart(4, "0")}`;
 
     // 3. Upsert customer
     const customer = await prisma.storeCustomer.upsert({
@@ -136,13 +145,48 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // 7. Trigger automated transactional emails (asynchronously, non-blocking)
+    // 7. Trigger automated Email & WhatsApp notifications (non-blocking)
     sendOrderConfirmationEmail(order).catch((err) =>
       console.error("[Email Automation] Order confirmation email dispatch failed:", err)
     );
     sendMerchantNewOrderAlertEmail(order).catch((err) =>
       console.error("[Email Automation] Merchant alert email dispatch failed:", err)
     );
+    sendOrderConfirmationWhatsApp(order).catch((err) =>
+      console.error("[WhatsApp Automation] Customer confirmation failed:", err)
+    );
+    sendMerchantNewOrderAlertWhatsApp(order).catch((err) =>
+      console.error("[WhatsApp Automation] Merchant alert failed:", err)
+    );
+
+    // 8. Mark any matching abandoned checkout record as RECOVERED
+    prisma.storeSetting
+      .findUnique({ where: { key: "abandoned_checkouts_json" } })
+      .then(async (rec) => {
+        if (!rec?.value) return;
+        const parsed = JSON.parse(rec.value);
+        if (!Array.isArray(parsed)) return;
+        const emailLower = customerEmail.trim().toLowerCase();
+        let changed = false;
+        const nextList = parsed.map((c: any) => {
+          if (
+            c.recoveryStatus !== "RECOVERED" &&
+            ((c.customerEmail && c.customerEmail.toLowerCase() === emailLower) ||
+              (customerPhone && c.customerPhone && c.customerPhone.replace(/\D/g, "") === customerPhone.replace(/\D/g, "")))
+          ) {
+            changed = true;
+            return { ...c, recoveryStatus: "RECOVERED" };
+          }
+          return c;
+        });
+        if (changed) {
+          await prisma.storeSetting.update({
+            where: { key: "abandoned_checkouts_json" },
+            data: { value: JSON.stringify(nextList) },
+          });
+        }
+      })
+      .catch(() => {});
 
     return NextResponse.json({
       success: true,

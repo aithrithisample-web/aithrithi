@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   FileText,
@@ -15,26 +15,61 @@ import {
 } from "lucide-react";
 
 export default function ZohoIntegrationPage() {
-  const [orgId, setOrgId] = useState("60021948102");
-  const [clientId, setClientId] = useState("1000.ZOHO_CLIENT_9921_PROD");
-  const [clientSecret, setClientSecret] = useState("************************");
-  const [syncStock, setSyncStock] = useState(true);
-  const [autoCreateInvoices, setAutoCreateInvoices] = useState(true);
+  const [orgId, setOrgId] = useState("");
+  const [clientId, setClientId] = useState("");
+  const [clientSecret, setClientSecret] = useState("");
+  const [syncStock, setSyncStock] = useState(false);
+  const [autoCreateInvoices, setAutoCreateInvoices] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
 
-  const handleSave = (e: React.FormEvent) => {
+  useEffect(() => {
+    fetch("/api/admin/settings/store-config?key=app_zoho_config")
+      .then((r) => r.json())
+      .then((res) => {
+        if (res.success && res.data) {
+          const d = res.data;
+          if (typeof d.orgId === "string") setOrgId(d.orgId);
+          if (typeof d.clientId === "string") setClientId(d.clientId);
+          if (typeof d.clientSecret === "string") setClientSecret(d.clientSecret);
+          if (typeof d.syncStock === "boolean") setSyncStock(d.syncStock);
+          if (typeof d.autoCreateInvoices === "boolean") setAutoCreateInvoices(d.autoCreateInvoices);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSaved(true);
-    setTimeout(() => setSaved(false), 3000);
+    try {
+      const res = await fetch("/api/admin/settings/store-config", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          key: "app_zoho_config",
+          data: { orgId, clientId, clientSecret, syncStock, autoCreateInvoices },
+        }),
+      });
+      const json = await res.json();
+      if (json.success) {
+        setSaved(true);
+        setStatusMessage("Zoho Books & Inventory credentials saved to database.");
+        setTimeout(() => setSaved(false), 3000);
+      }
+    } catch {
+      setStatusMessage("Failed to save Zoho credentials.");
+    }
   };
 
-  const handleTriggerSync = () => {
+  const handleTriggerSync = async () => {
+    if (!orgId || !clientId || !clientSecret) {
+      setStatusMessage("Enter Zoho Organization ID, Client ID, and Client Secret before syncing.");
+      return;
+    }
     setSyncing(true);
-    setTimeout(() => {
-      setSyncing(false);
-      alert("✅ Zoho Inventory & Books Two-Way Sync Complete!\n- 48 Catalog SKUs matched.\n- Real-time stock levels aligned.\n- 12 Pending tax invoices synced to Zoho Books.");
-    }, 1500);
+    await handleSave({ preventDefault: () => {} } as React.FormEvent);
+    setSyncing(false);
   };
 
   return (
@@ -78,10 +113,10 @@ export default function ZohoIntegrationPage() {
         </div>
       </div>
 
-      {saved && (
+      {(saved || statusMessage) && (
         <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-          Zoho Books & Inventory connection settings saved!
+          {statusMessage || "Zoho Books & Inventory connection settings saved!"}
         </div>
       )}
 
@@ -90,8 +125,8 @@ export default function ZohoIntegrationPage() {
         <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs space-y-4">
           <h3 className="font-extrabold text-sm text-slate-900 border-b border-slate-100 pb-3 flex items-center justify-between">
             <span>Zoho OAuth API Configuration</span>
-            <span className="text-emerald-600 font-bold text-[11px] flex items-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5" /> Connected
+            <span className={`${orgId && clientId ? "text-emerald-600" : "text-slate-400"} font-bold text-[11px] flex items-center gap-1`}>
+              <CheckCircle2 className="w-3.5 h-3.5" /> {orgId && clientId ? "Configured" : "Not Connected"}
             </span>
           </h3>
 

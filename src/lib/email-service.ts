@@ -537,3 +537,47 @@ export async function sendMerchantNewOrderAlertEmail(order: any) {
     console.error("sendMerchantNewOrderAlertEmail failed:", err);
   }
 }
+
+/**
+ * Generates and dispatches Order Delivered confirmation email to customer.
+ */
+export async function sendOrderDeliveredEmail(order: any) {
+  try {
+    const settings = await getEmailSettings();
+    if (!settings.enabled || !settings.events.orderDelivered) return;
+    if (!order?.customerEmail) return;
+
+    const theme = await getCachedStoreTheme();
+    const brandName = theme?.brandName || settings.senderName || "Aithrithi";
+    const primaryColor = theme?.primaryColor || "#58111A";
+
+    const html = `
+      <!DOCTYPE html>
+      <html>
+      <head><meta charset="utf-8"></head>
+      <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #F8FAFC; margin: 0; padding: 24px;">
+        <div style="max-width: 600px; margin: 0 auto; background: #FFFFFF; border-radius: 12px; overflow: hidden; border: 1px solid #E2E8F0;">
+          <div style="background-color: ${primaryColor}; padding: 28px 24px; text-align: center; color: #FFFFFF;">
+            <h1 style="margin: 0; font-size: 22px; font-weight: 700;">${brandName}</h1>
+            <p style="margin: 8px 0 0 0; font-size: 14px; opacity: 0.9;">Order Delivered</p>
+          </div>
+          <div style="padding: 28px 24px; color: #1E293B; font-size: 14px; line-height: 1.6;">
+            <p>Hi <strong>${order.customerName}</strong>,</p>
+            <p>Your order <strong>#${order.orderNumber}</strong> (₹${Number(order.total || 0).toLocaleString("en-IN")}) has been marked as <strong>Delivered</strong>.</p>
+            <p>Thank you for choosing ${brandName}. If you need any assistance, please reply to this email or contact our support.</p>
+            <p style="font-size: 11px; color: #94A3B8; margin-top: 24px;">© ${new Date().getFullYear()} ${brandName}</p>
+          </div>
+        </div>
+      </body>
+      </html>
+    `;
+
+    await sendEmail({
+      to: order.customerEmail,
+      subject: `Delivered: Order #${order.orderNumber} · ${brandName}`,
+      html,
+    });
+  } catch (err) {
+    console.error("sendOrderDeliveredEmail failed:", err);
+  }
+}

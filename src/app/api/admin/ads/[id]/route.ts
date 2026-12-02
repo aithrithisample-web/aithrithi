@@ -4,35 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { invalidateStorefrontCaches } from "@/lib/theme-cache";
 
-const DEFAULT_ADS = [
-  {
-    id: "ad-1",
-    title: "Festive Exclusive Collection 2026",
-    link: "/shop?collection=festive",
-    description: "Handcrafted luxury silhouettes with bespoke artisanal accents.",
-    imageUrl: "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1200&q=80",
-    position: "HERO_BANNER",
-    isActive: true,
-  },
-  {
-    id: "ad-2",
-    title: "Summer Chiffon & Pure Linen Edit",
-    link: "/shop?category=apparel",
-    description: "Breathable, lightweight fabrics crafted for effortless elegance.",
-    imageUrl: "https://images.unsplash.com/photo-1445205170230-053b83016050?auto=format&fit=crop&w=1200&q=80",
-    position: "PROMO_MIDDLE",
-    isActive: true,
-  },
-  {
-    id: "ad-3",
-    title: "Artisanal Jewelry & Accessories Spotlight",
-    link: "/shop?category=jewelry",
-    description: "Antique temple finish and contemporary minimal aesthetics.",
-    imageUrl: "https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?auto=format&fit=crop&w=1200&q=80",
-    position: "FOOTER_SPOTLIGHT",
-    isActive: true,
-  },
-];
+const DEFAULT_ADS: any[] = [];
 
 export async function PUT(
   req: NextRequest,
