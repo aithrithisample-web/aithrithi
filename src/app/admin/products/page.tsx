@@ -80,6 +80,11 @@ export default function ProductsAdminPage() {
   const [stockQuantity, setStockQuantity] = useState("25");
   const [shortDescription, setShortDescription] = useState("");
   const [description, setDescription] = useState("");
+  const [fabricCareInstructions, setFabricCareInstructions] = useState("");
+  const [defaultFabricCare, setDefaultFabricCare] = useState(
+    "Dry clean only recommended for pure handlooms & silks.\nStore wrapped in clean white muslin cloth.\nAvoid direct perfume sprays on gold zari borders.\nIron on low heat with protective cloth on the reverse side."
+  );
+  const [saveCareAsDefault, setSaveCareAsDefault] = useState(false);
   const [status, setStatus] = useState("PUBLISHED");
   const [featured, setFeatured] = useState(false);
   const [isBestSeller, setIsBestSeller] = useState(false);
@@ -134,6 +139,9 @@ export default function ProductsAdminPage() {
         if (data.success) {
           setProducts(data.products || []);
           setCategories(data.categories || []);
+          if (data.defaultFabricCareInstructions) {
+            setDefaultFabricCare(data.defaultFabricCareInstructions);
+          }
           if (data.categories.length > 0 && !categoryId) {
             setCategoryId(data.categories[0].id);
           }
@@ -159,6 +167,8 @@ export default function ProductsAdminPage() {
     setStockQuantity("25");
     setShortDescription("");
     setDescription("");
+    setFabricCareInstructions(defaultFabricCare);
+    setSaveCareAsDefault(false);
     setStatus("PUBLISHED");
     setFeatured(false);
     setIsBestSeller(false);
@@ -199,6 +209,8 @@ export default function ProductsAdminPage() {
     setStockQuantity(String(prod.stockQuantity ?? "0"));
     setShortDescription(prod.shortDescription || "");
     setDescription(prod.description || "");
+    setFabricCareInstructions(prod.fabricCareInstructions || defaultFabricCare);
+    setSaveCareAsDefault(false);
     setStatus(prod.status || "PUBLISHED");
     setFeatured(Boolean(prod.featured));
     setIsBestSeller(Boolean(prod.isBestSeller));
@@ -487,6 +499,8 @@ export default function ProductsAdminPage() {
       stockQuantity: finalStock,
       shortDescription,
       description,
+      fabricCareInstructions,
+      saveCareAsDefault,
       status,
       featured,
       isBestSeller,
@@ -1236,14 +1250,47 @@ export default function ProductsAdminPage() {
                   </div>
 
                   <div className="space-y-1">
-                    <label className="font-bold text-slate-700">Full Description</label>
+                    <label className="font-bold text-slate-700">
+                      Product Details &amp; Specifications (Full Description)
+                    </label>
                     <textarea
                       rows={4}
                       value={description}
                       onChange={(e) => setDescription(e.target.value)}
-                      placeholder="Detailed specifications, features, in-box items..."
+                      placeholder="Rich jewel-toned handloom silk drape with ornate floral pallu and contrasting gilded selvedge..."
                       className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
                     />
+                  </div>
+
+                  <div className="space-y-2 p-3.5 rounded-xl border border-slate-200 bg-slate-50/70">
+                    <div className="flex items-center justify-between">
+                      <label className="font-bold text-slate-800">
+                        Fabric &amp; Care Instructions (One bullet per line)
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setFabricCareInstructions(defaultFabricCare)}
+                        className="text-[10.5px] font-bold text-blue-600 hover:underline cursor-pointer"
+                      >
+                        Reset to Store Default
+                      </button>
+                    </div>
+                    <textarea
+                      rows={4}
+                      value={fabricCareInstructions}
+                      onChange={(e) => setFabricCareInstructions(e.target.value)}
+                      placeholder={"Dry clean only recommended for pure handlooms & silks.\nStore wrapped in clean white muslin cloth.\nAvoid direct perfume sprays on gold zari borders.\nIron on low heat with protective cloth on the reverse side."}
+                      className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#2563EB] text-xs"
+                    />
+                    <label className="flex items-center gap-2 text-[11px] font-semibold text-slate-700 cursor-pointer pt-0.5">
+                      <input
+                        type="checkbox"
+                        checked={saveCareAsDefault}
+                        onChange={(e) => setSaveCareAsDefault(e.target.checked)}
+                        className="rounded border-slate-300 text-[#0A192F]"
+                      />
+                      <span>Save as default Fabric &amp; Care Instructions for all products without custom text</span>
+                    </label>
                   </div>
 
                   {/* Feature in New Arrivals (Curated Section) Toggle */}

@@ -8,9 +8,6 @@ import { useWishlist } from "@/context/wishlist-context";
 import {
   ShoppingBag,
   Check,
-  ShieldCheck,
-  Truck,
-  RotateCcw,
   Zap,
   Heart,
   Play,
@@ -28,11 +25,19 @@ import {
 import { ProductReviews } from "@/components/product-reviews";
 import { ProductCard } from "@/components/product-card";
 
+const DEFAULT_CARE_INSTRUCTIONS = [
+  "Dry clean only recommended for pure handlooms & silks.",
+  "Store wrapped in clean white muslin cloth.",
+  "Avoid direct perfume sprays on gold zari borders.",
+  "Iron on low heat with protective cloth on the reverse side.",
+];
+
 export function ProductViewClient({
   product,
   allowReviews = true,
   similarProducts = [],
   comboData = null,
+  fabricCareInstructions = null,
 }: {
   product: any;
   allowReviews?: boolean;
@@ -42,6 +47,7 @@ export function ProductViewClient({
     discountPercent?: number;
     bundledProducts: any[];
   } | null;
+  fabricCareInstructions?: string | null;
 }) {
   const router = useRouter();
   const { addToCart } = useCart();
@@ -61,9 +67,17 @@ export function ProductViewClient({
   const [openAccordions, setOpenAccordions] = useState<{ [key: string]: boolean }>({
     details: true,
     care: false,
-    shipping: false,
-    returns: false,
   });
+
+  const resolvedCareLines = useMemo(() => {
+    const raw = (fabricCareInstructions ?? product?.fabricCareInstructions ?? "").trim();
+    if (!raw) return DEFAULT_CARE_INSTRUCTIONS;
+    const lines = raw
+      .split(/\r?\n/)
+      .map((l: string) => l.replace(/^[-•*]\s*/, "").trim())
+      .filter(Boolean);
+    return lines.length > 0 ? lines : DEFAULT_CARE_INSTRUCTIONS;
+  }, [fabricCareInstructions, product?.fabricCareInstructions]);
 
   const toggleAccordion = (key: string) => {
     setOpenAccordions((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -713,31 +727,11 @@ export function ProductViewClient({
             </button>
           </div>
 
-          {/* Assurances Strip */}
-          <div className="grid grid-cols-2 gap-3 pt-5 border-t border-[#F0F0F0] text-[11px] text-stone-600">
-            <div className="flex items-center gap-2">
-              <Truck className="w-4 h-4 text-[#DEB660]" />
-              <span>Express Dispatch Across India</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <RotateCcw className="w-4 h-4 text-[#DEB660]" />
-              <span>7-Day Boutique Exchange</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-[#DEB660]" />
-              <span>100% Handloom & Authenticity</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Zap className="w-4 h-4 text-[#DEB660]" />
-              <span>Secure Encrypted Checkout</span>
-            </div>
-          </div>
-
           {/* =========================================================
-              COLLAPSIBLE ACCORDIONS (Vedhika Luxury Product Spec Drawer)
+              COLLAPSIBLE ACCORDIONS (Editable from Admin Panel)
               ========================================================= */}
           <div className="divide-y divide-[#F0F0F0] border-y border-[#F0F0F0] pt-2">
-            {/* 1. Product Details & Fabric */}
+            {/* 1. Product Details & Specifications */}
             <div>
               <button
                 type="button"
@@ -778,63 +772,10 @@ export function ProductViewClient({
               {openAccordions.care && (
                 <div className="pb-4 text-xs text-stone-600 leading-relaxed space-y-2">
                   <ul className="list-disc list-inside space-y-1">
-                    <li>Dry clean only recommended for pure handlooms & silks.</li>
-                    <li>Store wrapped in clean white muslin cloth.</li>
-                    <li>Avoid direct perfume sprays on gold zari borders.</li>
-                    <li>Iron on low heat with protective cloth on the reverse side.</li>
+                    {resolvedCareLines.map((line: string, idx: number) => (
+                      <li key={idx}>{line}</li>
+                    ))}
                   </ul>
-                </div>
-              )}
-            </div>
-
-            {/* 3. Shipping & Delivery */}
-            <div>
-              <button
-                type="button"
-                onClick={() => toggleAccordion("shipping")}
-                className="w-full py-4 flex items-center justify-between text-left text-xs font-bold uppercase tracking-[0.14em] text-[#222222] hover:text-[#DEB660] transition-colors cursor-pointer"
-              >
-                <span>Shipping & Express Dispatch</span>
-                {openAccordions.shipping ? (
-                  <ChevronUp className="w-4 h-4 text-stone-500" />
-                ) : (
-                  <ChevronDown className="w-4 h-4 text-stone-500" />
-                )}
-              </button>
-              {openAccordions.shipping && (
-                <div className="pb-4 text-xs text-stone-600 leading-relaxed space-y-2">
-                  <p>
-                    All ready-to-ship orders are dispatched within 24-48 business hours from our Kerala atelier.
-                  </p>
-                  <p>
-                    Domestic delivery takes 3-5 business days via premium air courier. Live tracking link is sent via WhatsApp and SMS immediately upon dispatch.
-                  </p>
-                </div>
-              )}
-            </div>
-
-            {/* 4. Exchange & Returns Policy */}
-            <div>
-              <button
-                type="button"
-                onClick={() => toggleAccordion("returns")}
-                className="w-full py-4 flex items-center justify-between text-left text-xs font-bold uppercase tracking-[0.14em] text-[#222222] hover:text-[#DEB660] transition-colors cursor-pointer"
-              >
-                <span>Boutique Exchange & Return Policy</span>
-                {openAccordions.returns ? (
-                  <ChevronUp className="w-4 h-4 text-stone-500" />
-                ) : (
-                  <ChevronDown className="w-4 h-4 text-stone-500" />
-                )}
-              </button>
-              {openAccordions.returns && (
-                <div className="pb-4 text-xs text-stone-600 leading-relaxed space-y-2">
-                  <p>
-                    We want you to love your designer ensemble. We offer hassle-free size and design exchanges within 7 days of delivery.
-                  </p>
-                  <p>
-                    Item must be unworn with all original tags attached. Reach out to our concierge on WhatsApp to arrange quick doorstep pickup.
-                  </p>
                 </div>
               )}
             </div>

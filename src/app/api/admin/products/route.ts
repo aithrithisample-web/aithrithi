@@ -3,6 +3,78 @@ export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 
+const DEFAULT_FABRIC_CARE = [
+  "Dry clean only recommended for pure handlooms & silks.",
+  "Store wrapped in clean white muslin cloth.",
+  "Avoid direct perfume sprays on gold zari borders.",
+  "Iron on low heat with protective cloth on the reverse side.",
+].join("\n");
+
+async function getCareInstructionsSettings() {
+  let careMap: Record<string, string> = {};
+  let defaultCare = DEFAULT_FABRIC_CARE;
+  try {
+    const settings = await prisma.storeSetting.findMany({
+      where: {
+        key: { in: ["product_care_instructions_map", "default_fabric_care_instructions"] },
+      },
+    });
+    const mapRec = settings.find((s) => s.key === "product_care_instructions_map");
+    const defRec = settings.find((s) => s.key === "default_fabric_care_instructions");
+    if (mapRec?.value) {
+      const parsed = JSON.parse(mapRec.value);
+      if (parsed && typeof parsed === "object") careMap = parsed;
+    }
+    if (defRec?.value?.trim()) {
+      defaultCare = defRec.value;
+    }
+  } catch {}
+  return { careMap, defaultCare };
+}
+
+async function saveCareInstructionsSetting(
+  productId: string,
+  fabricCareInstructions?: string,
+  saveCareAsDefault?: boolean
+) {
+  if (fabricCareInstructions === undefined) return;
+  try {
+    const trimmed = String(fabricCareInstructions || "").trim();
+    const mapSetting = await prisma.storeSetting.findUnique({
+      where: { key: "product_care_instructions_map" },
+    });
+    let careMap: Record<string, string> = {};
+    if (mapSetting?.value) {
+      try {
+        const parsed = JSON.parse(mapSetting.value);
+        if (parsed && typeof parsed === "object") careMap = parsed;
+      } catch {}
+    }
+
+    if (trimmed) {
+      careMap[productId] = trimmed;
+    } else {
+      delete careMap[productId];
+    }
+
+    await prisma.storeSetting.upsert({
+      where: { key: "product_care_instructions_map" },
+      update: { value: JSON.stringify(careMap) },
+      create: { key: "product_care_instructions_map", value: JSON.stringify(careMap) },
+    });
+
+    if (saveCareAsDefault && trimmed) {
+      await prisma.storeSetting.upsert({
+        where: { key: "default_fabric_care_instructions" },
+        update: { value: trimmed },
+        create: { key: "default_fabric_care_instructions", value: trimmed },
+      });
+    }
+  } catch (e) {
+    console.error("Error saving fabric care instructions:", e);
+  }
+}
+
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
@@ -82,14 +154,18 @@ export async function GET(req: NextRequest) {
         }
       } catch {}
 
+      const { careMap, defaultCare } = await getCareInstructionsSettings();
+
       return NextResponse.json({
         success: true,
         product: {
           ...product,
           isBestSeller,
+          fabricCareInstructions: careMap[product.id] ?? defaultCare,
           relatedProducts,
           comboProducts,
         },
+        defaultFabricCareInstructions: defaultCare,
       });
     }
 
@@ -123,9 +199,12 @@ export async function GET(req: NextRequest) {
       orderBy: { createdAt: "desc" },
     });
 
+    const { careMap, defaultCare } = await getCareInstructionsSettings();
+
     const enrichedProducts = products.map((p) => ({
       ...p,
       isBestSeller: bestSellerIds.includes(p.id),
+      fabricCareInstructions: careMap[p.id] ?? "",
     }));
 
     const categories = await prisma.category.findMany({
@@ -137,6 +216,7 @@ export async function GET(req: NextRequest) {
       products: enrichedProducts,
       categories,
       bestSellerIds,
+      defaultFabricCareInstructions: defaultCare,
     });
   } catch (err: any) {
     console.error("GET /api/admin/products error:", err);
@@ -168,6 +248,8 @@ export async function POST(req: NextRequest) {
       comboTitle,
       featured = false,
       isBestSeller = false,
+      fabricCareInstructions,
+      saveCareAsDefault = false,
       variants = [],
     } = body;
 
@@ -310,6 +392,8 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    await saveCareInstructionsSetting(product.id, fabricCareInstructions, Boolean(saveCareAsDefault));
+
     return NextResponse.json({ success: true, product, message: `Product "${product.title}" created successfully.` });
   } catch (err: any) {
     console.error("POST /api/admin/products error:", err);
@@ -333,6 +417,8 @@ export async function PUT(req: NextRequest) {
       categoryId,
       featured,
       isBestSeller,
+      fabricCareInstructions,
+      saveCareAsDefault,
       images,
       videoUrl,
       videoTitle,
@@ -465,11 +551,14 @@ export async function PUT(req: NextRequest) {
       }
     }
 
+    await saveCareInstructionsSetting(id, fabricCareInstructions, Boolean(saveCareAsDefault));
+
     return NextResponse.json({
       success: true,
       product: {
         ...product,
         isBestSeller: Boolean(isBestSeller),
+        fabricCareInstructions: fabricCareInstructions ?? undefined,
       },
       message: `Product "${product.title}" updated successfully.`,
     });
