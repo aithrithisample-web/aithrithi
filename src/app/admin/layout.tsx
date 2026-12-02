@@ -323,7 +323,6 @@ export default function StoreAdminLayout({
         { label: "Taxes & GST", href: "/admin/settings/taxes", icon: Receipt },
         { label: "WhatsApp Support", href: "https://wa.me/919496590984", icon: MessageCircle, external: true },
         { label: "Email Automation", href: "/admin/settings/notifications", icon: Mail },
-        { label: "Other Settings", href: "/admin/settings/other", icon: Sliders },
       ],
     },
   ];

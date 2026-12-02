@@ -11,7 +11,6 @@ import {
   Globe,
   Bell,
   Mail,
-  Sliders,
   DollarSign,
   Receipt,
   UserCheck,
@@ -96,14 +95,6 @@ export default function SettingsOverviewPage() {
       icon: Mail,
       badge: "Automated",
       color: "bg-blue-50 text-blue-600 border-blue-200",
-    },
-    {
-      title: "Other Settings",
-      desc: "Metafields, tracking pixels, multi-language, legal policies, and store configurations.",
-      href: "/admin/settings/other",
-      icon: Sliders,
-      badge: "Advanced",
-      color: "bg-slate-100 text-slate-700 border-slate-300",
     },
     {
       title: "Admin Profile & Security",
