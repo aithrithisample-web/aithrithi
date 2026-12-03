@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { computeEffectiveProductPrice } from "@/lib/pricing";
 import { sendOrderConfirmationEmail, sendMerchantNewOrderAlertEmail } from "@/lib/email-service";
 import {
   sendOrderConfirmationWhatsApp,
@@ -73,7 +74,52 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // 4. Create Order & items in transaction
+    // 4. Authoritative server-side pricing resolution from live DB
+    const productIds: string[] = Array.from(
+      new Set<string>(
+        items
+          .map((it: any) => it?.productId)
+          .filter((id: any): id is string => typeof id === "string" && id.length > 0)
+      )
+    );
+    const dbProducts = productIds.length
+      ? await prisma.product.findMany({
+          where: { id: { in: productIds } },
+          include: { variants: true },
+        })
+      : [];
+    const dbProductMap = new Map(dbProducts.map((p) => [p.id, p]));
+
+    const resolvedItems = items.map((it: any) => {
+      const dbProd = dbProductMap.get(it.productId);
+      const qty = Math.max(1, parseInt(it.quantity) || 1);
+      let unitPrice = parseFloat(it.price) || 0;
+      if (dbProd) {
+        const matchedVariant = it.variantId
+          ? dbProd.variants.find((v) => v.id === it.variantId) || null
+          : null;
+        const basePrice = computeEffectiveProductPrice(dbProd, matchedVariant, dbProd.variants);
+        const comboDisc = it.isComboItem && Number(it.comboDiscountPercent) > 0 ? Number(it.comboDiscountPercent) : 0;
+        unitPrice = comboDisc > 0 ? Math.round(basePrice * (1 - comboDisc / 100)) : basePrice;
+      }
+      return {
+        productId: it.productId,
+        variantId: it.variantId || null,
+        title: dbProd?.title || it.title,
+        variantTitle: it.variantTitle || null,
+        sku: it.sku,
+        price: unitPrice,
+        quantity: qty,
+        total: unitPrice * qty,
+      };
+    });
+
+    const serverSubtotal = resolvedItems.reduce((sum: number, it: any) => sum + it.total, 0);
+    const parsedDiscount = Math.min(parseFloat(discount) || 0, serverSubtotal);
+    const parsedShippingFee = serverSubtotal > 999 || serverSubtotal === 0 ? 0 : (parseFloat(shippingFee) || 99);
+    const serverTotal = Math.max(0, serverSubtotal - parsedDiscount + parsedShippingFee);
+
+    // 5. Create Order & items in transaction
     const paymentStatus = paymentMethod === "COD" || paymentMethod === "BANK_TRANSFER" ? "PENDING" : "PAID";
     const initialStatus = paymentMethod === "COD" ? "CONFIRMED" : "PENDING";
 
@@ -86,10 +132,10 @@ export async function POST(req: NextRequest) {
         customerPhone,
         shippingAddressJson: JSON.stringify(shippingAddress || {}),
         billingAddressJson: JSON.stringify(billingAddress || shippingAddress || {}),
-        subtotal: parseFloat(subtotal),
-        discount: parseFloat(discount),
-        shippingFee: parseFloat(shippingFee),
-        total: parseFloat(total),
+        subtotal: serverSubtotal,
+        discount: parsedDiscount,
+        shippingFee: parsedShippingFee,
+        total: serverTotal,
         couponCode: couponCode || null,
         orderStatus: initialStatus,
         paymentMethod,
@@ -97,16 +143,7 @@ export async function POST(req: NextRequest) {
         transactionId: body.transactionId || null,
         customerNotes: notes || null,
         items: {
-          create: items.map((it: any) => ({
-            productId: it.productId,
-            variantId: it.variantId || null,
-            title: it.title,
-            variantTitle: it.variantTitle || null,
-            sku: it.sku,
-            price: parseFloat(it.price),
-            quantity: parseInt(it.quantity),
-            total: parseFloat(it.price) * parseInt(it.quantity),
-          })),
+          create: resolvedItems,
         },
       },
       include: { items: true },

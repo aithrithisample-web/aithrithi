@@ -1,0 +1,91 @@
+export const dynamic = "force-dynamic";
+
+import { NextRequest, NextResponse } from "next/server";
+import prisma from "@/lib/prisma";
+import { computeEffectiveProductPrice } from "@/lib/pricing";
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json();
+    const rawItems = Array.isArray(body?.items) ? body.items : [];
+    if (rawItems.length === 0) {
+      return NextResponse.json({ success: true, items: [] });
+    }
+
+    const productIds: string[] = Array.from(
+      new Set<string>(
+        rawItems
+          .map((it: any) => it?.productId)
+          .filter((id: any): id is string => typeof id === "string" && id.length > 0)
+      )
+    );
+
+    if (productIds.length === 0) {
+      return NextResponse.json({ success: true, items: rawItems });
+    }
+
+    const products = await prisma.product.findMany({
+      where: { id: { in: productIds } },
+      select: {
+        id: true,
+        title: true,
+        sku: true,
+        regularPrice: true,
+        salePrice: true,
+        stockQuantity: true,
+        comboDiscountPercent: true,
+        variants: {
+          select: {
+            id: true,
+            title: true,
+            sku: true,
+            price: true,
+            stockQuantity: true,
+          },
+        },
+      },
+    });
+
+    const productMap = new Map(products.map((p) => [p.id, p]));
+
+    const syncedItems = rawItems.map((item: any) => {
+      const prod = productMap.get(item.productId);
+      if (!prod) return item;
+
+      const matchedVariant = item.variantId
+        ? prod.variants.find((v) => v.id === item.variantId) || null
+        : null;
+
+      const unitBasePrice = computeEffectiveProductPrice(
+        prod,
+        matchedVariant,
+        prod.variants
+      );
+
+      const comboDiscount =
+        item.isComboItem && Number(item.comboDiscountPercent) > 0
+          ? Number(item.comboDiscountPercent)
+          : 0;
+      const finalPrice =
+        comboDiscount > 0
+          ? Math.round(unitBasePrice * (1 - comboDiscount / 100))
+          : unitBasePrice;
+
+      return {
+        ...item,
+        title: prod.title,
+        variantTitle: matchedVariant ? matchedVariant.title : item.variantTitle ?? null,
+        sku: matchedVariant?.sku || prod.sku || item.sku,
+        price: finalPrice,
+      };
+    });
+
+    return NextResponse.json({ success: true, items: syncedItems });
+  } catch (err: any) {
+    console.error("POST /api/store/cart-sync error:", err);
+    return NextResponse.json(
+      { success: false, error: err.message || "Failed to sync cart prices." },
+      { status: 500 }
+    );
+  }
+}

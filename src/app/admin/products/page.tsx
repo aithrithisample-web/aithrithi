@@ -363,6 +363,38 @@ export default function ProductsAdminPage() {
     setVariants(updated);
   };
 
+  const syncMatchingVariantPrices = (prevRegStr: string, prevSaleStr: string, nextRegStr: string, nextSaleStr: string) => {
+    const prevReg = parseFloat(prevRegStr) || 0;
+    const prevSale = parseFloat(prevSaleStr) || 0;
+    const prevEff = prevSale > 0 && (prevReg <= 0 || prevSale < prevReg) ? prevSale : prevReg;
+
+    const nextReg = parseFloat(nextRegStr) || 0;
+    const nextSale = parseFloat(nextSaleStr) || 0;
+    const nextEff = nextSale > 0 && (nextReg <= 0 || nextSale < nextReg) ? nextSale : nextReg;
+
+    if (nextEff <= 0) return;
+
+    setVariants((prev) =>
+      prev.map((v) => {
+        const vp = parseFloat(v.price) || 0;
+        if (!v.price || vp === prevReg || vp === prevEff) {
+          return { ...v, price: String(nextEff) };
+        }
+        return v;
+      })
+    );
+  };
+
+  const handleRegularPriceChange = (val: string) => {
+    syncMatchingVariantPrices(regularPrice, salePrice, val, salePrice);
+    setRegularPrice(val);
+  };
+
+  const handleSalePriceChange = (val: string) => {
+    syncMatchingVariantPrices(regularPrice, salePrice, regularPrice, val);
+    setSalePrice(val);
+  };
+
   const handleBatchGenerateSizes = (sizesToGen: string[]) => {
     if (!newVarColor) {
       showToast("error", "Please specify a color name for generating sizes.");
@@ -373,7 +405,7 @@ export default function ProductsAdminPage() {
       color: newVarColor,
       colorHex: newVarColorHex || "#C21807",
       sku: `${sku || "SKU"}-${sz}-${newVarColor}-${variants.length + idx + 1}`.replace(/[^A-Za-z0-9-]/g, "").toUpperCase(),
-      price: regularPrice || "0",
+      price: salePrice || regularPrice || "0",
       stockQuantity: newVarStock || "5",
     }));
     setVariants([...variants, ...newItems]);
@@ -1239,7 +1271,7 @@ export default function ProductsAdminPage() {
                         type="number"
                         step="0.01"
                         value={regularPrice}
-                        onChange={(e) => setRegularPrice(e.target.value)}
+                        onChange={(e) => handleRegularPriceChange(e.target.value)}
                         required
                         placeholder="Regular price"
                         className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-black text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
@@ -1252,7 +1284,7 @@ export default function ProductsAdminPage() {
                         type="number"
                         step="0.01"
                         value={salePrice}
-                        onChange={(e) => setSalePrice(e.target.value)}
+                        onChange={(e) => handleSalePriceChange(e.target.value)}
                         placeholder="Optional sale price"
                         className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-black text-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600"
                       />
@@ -1779,9 +1811,24 @@ export default function ProductsAdminPage() {
                           </span>
                         )}
                       </div>
-                      <span className="text-[11px] text-slate-500 font-medium">
-                        You can edit stock count & price inline in the table below
-                      </span>
+                      <div className="flex items-center gap-2">
+                        {variants.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const eff = salePrice || regularPrice || "0";
+                              setVariants((prev) => prev.map((v) => ({ ...v, price: String(eff) })));
+                              showToast("success", `Synced all variant prices to ₹${eff}. Click Save to apply.`);
+                            }}
+                            className="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold text-[11px] cursor-pointer"
+                          >
+                            Sync All to ₹{salePrice || regularPrice || "0"}
+                          </button>
+                        )}
+                        <span className="text-[11px] text-slate-500 font-medium">
+                          You can edit stock count &amp; price inline in the table below
+                        </span>
+                      </div>
                     </div>
 
                     {variants.length === 0 ? (

@@ -34,7 +34,7 @@ const FALLBACK_GATEWAYS = [
 ];
 
 export default function StoreCheckoutPage() {
-  const { items, subtotal, discount, shippingFee, total, appliedCoupon, clearCart } = useCart();
+  const { items, subtotal, discount, shippingFee, total, appliedCoupon, clearCart, syncCartPrices } = useCart();
 
   const [availableGateways, setAvailableGateways] = useState<any[]>(FALLBACK_GATEWAYS);
   const [selectedGateway, setSelectedGateway] = useState("COD");
@@ -89,6 +89,7 @@ export default function StoreCheckoutPage() {
   }, []);
 
   useEffect(() => {
+    syncCartPrices();
     fetch("/api/admin/settings/payments")
       .then((res) => res.json())
       .then((data) => {
@@ -105,7 +106,13 @@ export default function StoreCheckoutPage() {
   }, []);
 
   // Submit order to backend
-  const submitOrderToBackend = async (transactionId?: string) => {
+  const submitOrderToBackend = async (transactionId?: string, overrideTotals?: { items: any[]; subtotal: number; discount: number; shippingFee: number; total: number }) => {
+    const activeItems = overrideTotals?.items ?? items;
+    const activeSubtotal = overrideTotals?.subtotal ?? subtotal;
+    const activeDiscount = overrideTotals?.discount ?? discount;
+    const activeShippingFee = overrideTotals?.shippingFee ?? shippingFee;
+    const activeTotal = overrideTotals?.total ?? total;
+
     const res = await fetch("/api/store/checkout", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -127,14 +134,14 @@ export default function StoreCheckoutPage() {
           state,
           postalCode,
         },
-        items,
+        items: activeItems,
         paymentMethod: selectedGateway,
         transactionId: transactionId || null,
         couponCode: appliedCoupon?.code,
-        subtotal,
-        discount,
-        shippingFee,
-        total,
+        subtotal: activeSubtotal,
+        discount: activeDiscount,
+        shippingFee: activeShippingFee,
+        total: activeTotal,
         notes: customerNotes,
       }),
     });
@@ -156,22 +163,28 @@ export default function StoreCheckoutPage() {
     setErrorMsg("");
 
     try {
+      // Always synchronize cart item prices with live DB before payment
+      const freshTotals = await syncCartPrices();
+
       // 1. If Razorpay is selected and available
       if (selectedGateway === "RAZORPAY") {
         const selectedGwObj = availableGateways.find((g) => g.provider === "RAZORPAY");
-        const keyId = selectedGwObj?.config?.keyId || "rzp_test_1DP5mmOlF5G5ag";
+        const keyId = selectedGwObj?.config?.keyId?.trim();
+        if (!keyId) {
+          throw new Error("Razorpay Key ID is missing. Please configure Razorpay in Admin -> Payment Gateways.");
+        }
 
         if (window.Razorpay) {
           const options = {
             key: keyId,
-            amount: Math.round(total * 100), // amount in paise
+            amount: Math.round(freshTotals.total * 100), // live synced amount in paise
             currency: "INR",
             name: "Aithrithi Designer Boutique",
-            description: `Order Payment for ${items.length} item(s)`,
+            description: `Order Payment for ${freshTotals.items.length} item(s)`,
             image: "/aithrithi-nav-logo-maroon.png",
             handler: async function (response: any) {
               try {
-                await submitOrderToBackend(response.razorpay_payment_id || `RZP_${Date.now()}`);
+                await submitOrderToBackend(response.razorpay_payment_id || `RZP_${Date.now()}`, freshTotals);
               } catch (err: any) {
                 setErrorMsg(err.message || "Failed to confirm payment on server.");
               } finally {
@@ -201,13 +214,11 @@ export default function StoreCheckoutPage() {
           rzpInstance.open();
           return;
         } else {
-          // Razorpay script still loading or blocked by adblock: simulate test transaction
-          const simTxnId = `RZP_TEST_${Date.now()}`;
-          await submitOrderToBackend(simTxnId);
+          throw new Error("Razorpay checkout script failed to load. Please refresh and try again.");
         }
       } else {
         // COD, Bank Transfer, PhonePe, etc.
-        await submitOrderToBackend();
+        await submitOrderToBackend(undefined, freshTotals);
       }
     } catch (err: any) {
       setErrorMsg(err.message || "Failed to process checkout.");

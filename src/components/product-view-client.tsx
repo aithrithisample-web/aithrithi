@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { ProductReviews } from "@/components/product-reviews";
 import { ProductCard } from "@/components/product-card";
+import { computeEffectiveProductPrice } from "@/lib/pricing";
 
 const DEFAULT_CARE_INSTRUCTIONS = [
   "Dry clean only recommended for pure handlooms & silks.",
@@ -188,13 +189,18 @@ export function ProductViewClient({
     });
   };
 
+  const currentPrice = useMemo(
+    () => computeEffectiveProductPrice(product, selectedVariant, parsedVariants),
+    [product, selectedVariant, parsedVariants]
+  );
+
   // Compile full list of items in the combo offer
   const allComboItems = useMemo(() => {
     const list: any[] = [
       {
         id: product.id,
         title: product.title,
-        price: Number(selectedVariant?.price || product.salePrice || product.regularPrice || product.price || 0),
+        price: currentPrice,
         regularPrice: Number(product.compareAtPrice || product.regularPrice || product.price || 0),
         image: product.images?.[0]?.url || initialImage,
         sku: selectedVariant?.sku || product.sku,
@@ -219,7 +225,7 @@ export function ProductViewClient({
     }
 
     return list;
-  }, [product, selectedVariant, comboData, initialImage]);
+  }, [product, selectedVariant, currentPrice, comboData, initialImage]);
 
   const comboDiscountPercent = comboData?.discountPercent || 10;
   const isBundleDiscountEligible = selectedComboIds.length >= 2;
@@ -255,6 +261,8 @@ export function ProductViewClient({
           price: finalItemPrice,
           sku: item.sku,
           image: item.image,
+          isComboItem: isBundleDiscountEligible,
+          comboDiscountPercent: isBundleDiscountEligible ? comboDiscountPercent : 0,
         },
         1
       );
@@ -263,10 +271,6 @@ export function ProductViewClient({
     setComboAdded(true);
     setTimeout(() => setComboAdded(false), 2500);
   };
-
-  const currentPrice = selectedVariant
-    ? selectedVariant.price
-    : product.salePrice || product.regularPrice;
 
   const currentSku = selectedVariant ? selectedVariant.sku : product.sku;
   const currentStock = selectedVariant
@@ -512,7 +516,7 @@ export function ProductViewClient({
               <span className="text-2xl sm:text-3xl font-sans font-bold text-[#222222] tracking-tight">
                 Rs. {Number(currentPrice).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </span>
-              {product.salePrice && product.regularPrice > product.salePrice && (
+              {Number(product.regularPrice) > Number(currentPrice) && (
                 <span className="text-sm text-stone-400 line-through">
                   Rs. {Number(product.regularPrice).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>

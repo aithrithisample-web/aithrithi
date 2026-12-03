@@ -12,6 +12,16 @@ export interface CartItem {
   quantity: number;
   sku: string;
   image?: string;
+  isComboItem?: boolean;
+  comboDiscountPercent?: number;
+}
+
+export interface SyncedCartTotals {
+  items: CartItem[];
+  subtotal: number;
+  discount: number;
+  shippingFee: number;
+  total: number;
 }
 
 interface CartContextType {
@@ -20,6 +30,7 @@ interface CartContextType {
   updateQuantity: (id: string, quantity: number) => void;
   removeFromCart: (id: string) => void;
   clearCart: () => void;
+  syncCartPrices: (overrideItems?: CartItem[]) => Promise<SyncedCartTotals>;
   appliedCoupon: { code: string; discountType: string; discountValue: number } | null;
   applyCoupon: (code: string) => Promise<{ success: boolean; message: string }>;
   removeCoupon: () => void;
@@ -32,6 +43,24 @@ interface CartContextType {
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
+function computeTotalsForItems(
+  cartItems: CartItem[],
+  coupon: { code: string; discountType: string; discountValue: number } | null
+): SyncedCartTotals {
+  const subtotal = cartItems.reduce((acc, i) => acc + Number(i.price || 0) * Number(i.quantity || 1), 0);
+  let discount = 0;
+  if (coupon) {
+    discount =
+      coupon.discountType === "PERCENTAGE"
+        ? (subtotal * coupon.discountValue) / 100
+        : coupon.discountValue;
+  }
+  discount = Math.min(discount, subtotal);
+  const shippingFee = subtotal > 999 || subtotal === 0 ? 0 : 99;
+  const total = Math.max(0, subtotal - discount + shippingFee);
+  return { items: cartItems, subtotal, discount, shippingFee, total };
+}
+
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [appliedCoupon, setAppliedCoupon] = useState<{
@@ -40,12 +69,41 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     discountValue: number;
   } | null>(null);
 
-  // Load from localStorage
+  const syncCartPrices = async (overrideItems?: CartItem[]): Promise<SyncedCartTotals> => {
+    const sourceItems = overrideItems ?? items;
+    if (!sourceItems || sourceItems.length === 0) {
+      return computeTotalsForItems([], appliedCoupon);
+    }
+
+    try {
+      const res = await fetch("/api/store/cart-sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items: sourceItems }),
+      });
+      const data = await res.json();
+      if (data.success && Array.isArray(data.items)) {
+        setItems(data.items);
+        return computeTotalsForItems(data.items, appliedCoupon);
+      }
+    } catch {}
+
+    return computeTotalsForItems(sourceItems, appliedCoupon);
+  };
+
+  // Load from localStorage and refresh live DB prices immediately
   useEffect(() => {
     try {
       const saved = localStorage.getItem("avro_store_cart");
-      if (saved) setItems(JSON.parse(saved));
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setItems(parsed);
+          syncCartPrices(parsed);
+        }
+      }
     } catch (e) {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Save to localStorage
@@ -60,7 +118,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       const existing = prev.find((i) => i.id === item.id);
       if (existing) {
         return prev.map((i) =>
-          i.id === item.id ? { ...i, quantity: i.quantity + quantity } : i
+          i.id === item.id ? { ...i, ...item, quantity: i.quantity + quantity } : i
         );
       }
       return [...prev, { ...item, quantity }];
@@ -127,6 +185,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         updateQuantity,
         removeFromCart,
         clearCart,
+        syncCartPrices,
         appliedCoupon,
         applyCoupon,
         removeCoupon,

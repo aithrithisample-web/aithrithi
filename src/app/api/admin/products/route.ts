@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import prisma from "@/lib/prisma";
 import { invalidateStorefrontCaches } from "@/lib/theme-cache";
 
@@ -342,7 +343,7 @@ export async function POST(req: NextRequest) {
                   return {
                     title: autoTitle,
                     sku: autoSku,
-                    price: parseFloat(v.price || regularPrice),
+                    price: parseFloat(v.price || (salePrice ? salePrice : regularPrice)),
                     stockQuantity: parseInt(v.stockQuantity || 0),
                     attributesJson: JSON.stringify({
                       size,
@@ -435,8 +436,16 @@ export async function PUT(req: NextRequest) {
 
     const existingProduct = await prisma.product.findUnique({
       where: { id },
-      select: { sku: true, regularPrice: true },
+      select: { sku: true, slug: true, regularPrice: true, salePrice: true },
     });
+
+    const oldRegular = Number(existingProduct?.regularPrice || 0);
+    const oldSale = existingProduct?.salePrice ? Number(existingProduct.salePrice) : null;
+    const oldEffective = oldSale && oldSale > 0 && oldSale < oldRegular ? oldSale : oldRegular;
+
+    const newRegular = regularPrice !== undefined ? parseFloat(regularPrice) : oldRegular;
+    const newSale = salePrice !== undefined ? (salePrice ? parseFloat(salePrice) : null) : oldSale;
+    const newEffective = newSale && newSale > 0 && (newRegular <= 0 || newSale < newRegular) ? newSale : newRegular;
 
     const updateData: any = {};
     if (title !== undefined) updateData.title = title.trim();
@@ -489,7 +498,6 @@ export async function PUT(req: NextRequest) {
       await prisma.productVariant.deleteMany({ where: { productId: id } });
       if (variants.length > 0) {
         const baseSku = existingProduct?.sku || "SKU";
-        const effectivePrice = regularPrice !== undefined ? parseFloat(regularPrice) : (existingProduct?.regularPrice || 0);
         const variantCreateList = variants.map((v: any, idx: number) => {
           const size = (v.size || v.attributes?.size || "").trim();
           const color = (v.color || v.attributes?.color || "").trim();
@@ -501,11 +509,20 @@ export async function PUT(req: NextRequest) {
             v.sku && v.sku.trim()
               ? v.sku.trim().toUpperCase()
               : `${baseSku}-${size || "VAR"}-${color || (idx + 1)}-${Date.now().toString().slice(-4)}`.replace(/[^A-Za-z0-9-]/g, "").toUpperCase();
+
+          // If variant had no custom override (matched old regular/effective price), inherit updated effective price
+          const parsedVarPrice = v.price !== undefined && v.price !== "" ? parseFloat(v.price) : NaN;
+          const isStaleInheritedPrice =
+            Number.isNaN(parsedVarPrice) ||
+            parsedVarPrice === oldRegular ||
+            parsedVarPrice === oldEffective;
+          const resolvedVarPrice = isStaleInheritedPrice ? newEffective : parsedVarPrice;
+
           return {
             productId: id,
             title: autoTitle,
             sku: autoSku,
-            price: parseFloat(v.price || effectivePrice),
+            price: resolvedVarPrice,
             stockQuantity: parseInt(v.stockQuantity || 0),
             attributesJson: JSON.stringify({
               size,
@@ -519,6 +536,15 @@ export async function PUT(req: NextRequest) {
         // Automatically synchronize total product stock with variants
         updateData.stockQuantity = variants.reduce((acc: number, v: any) => acc + (parseInt(v.stockQuantity) || 0), 0);
       }
+    } else if (regularPrice !== undefined || salePrice !== undefined) {
+      // Partial price update without variants array: sync uniform/inherited variants automatically
+      await prisma.productVariant.updateMany({
+        where: {
+          productId: id,
+          price: { in: Array.from(new Set([oldRegular, oldEffective])) },
+        },
+        data: { price: newEffective },
+      });
     }
 
     const product = await prisma.product.update({
@@ -554,6 +580,14 @@ export async function PUT(req: NextRequest) {
 
     await saveCareInstructionsSetting(id, fabricCareInstructions, Boolean(saveCareAsDefault));
     invalidateStorefrontCaches();
+    try {
+      revalidatePath("/", "layout");
+      revalidatePath("/shop");
+      if (product.slug) revalidatePath(`/product/${product.slug}`);
+      if (existingProduct?.slug && existingProduct.slug !== product.slug) {
+        revalidatePath(`/product/${existingProduct.slug}`);
+      }
+    } catch {}
 
     return NextResponse.json({
       success: true,
