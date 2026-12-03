@@ -1,6 +1,11 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
+import {
+  computeShippingFee,
+  DEFAULT_SHIPPING_CONFIG,
+  StoreShippingConfig,
+} from "@/lib/pricing";
 
 export interface CartItem {
   id: string; // productId or variantId
@@ -31,6 +36,7 @@ interface CartContextType {
   removeFromCart: (id: string) => void;
   clearCart: () => void;
   syncCartPrices: (overrideItems?: CartItem[]) => Promise<SyncedCartTotals>;
+  shippingConfig: StoreShippingConfig;
   appliedCoupon: { code: string; discountType: string; discountValue: number } | null;
   applyCoupon: (code: string) => Promise<{ success: boolean; message: string }>;
   removeCoupon: () => void;
@@ -45,7 +51,8 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 
 function computeTotalsForItems(
   cartItems: CartItem[],
-  coupon: { code: string; discountType: string; discountValue: number } | null
+  coupon: { code: string; discountType: string; discountValue: number } | null,
+  shippingConfig: StoreShippingConfig
 ): SyncedCartTotals {
   const subtotal = cartItems.reduce((acc, i) => acc + Number(i.price || 0) * Number(i.quantity || 1), 0);
   let discount = 0;
@@ -56,13 +63,16 @@ function computeTotalsForItems(
         : coupon.discountValue;
   }
   discount = Math.min(discount, subtotal);
-  const shippingFee = subtotal > 999 || subtotal === 0 ? 0 : 99;
+  const shippingFee = computeShippingFee(subtotal, shippingConfig);
   const total = Math.max(0, subtotal - discount + shippingFee);
   return { items: cartItems, subtotal, discount, shippingFee, total };
 }
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
+  const [shippingConfig, setShippingConfig] = useState<StoreShippingConfig>(
+    DEFAULT_SHIPPING_CONFIG
+  );
   const [appliedCoupon, setAppliedCoupon] = useState<{
     code: string;
     discountType: string;
@@ -71,10 +81,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const syncCartPrices = async (overrideItems?: CartItem[]): Promise<SyncedCartTotals> => {
     const sourceItems = overrideItems ?? items;
-    if (!sourceItems || sourceItems.length === 0) {
-      return computeTotalsForItems([], appliedCoupon);
-    }
-
     try {
       const res = await fetch("/api/store/cart-sync", {
         method: "POST",
@@ -82,16 +88,21 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         body: JSON.stringify({ items: sourceItems }),
       });
       const data = await res.json();
-      if (data.success && Array.isArray(data.items)) {
-        setItems(data.items);
-        return computeTotalsForItems(data.items, appliedCoupon);
+      const nextShipping: StoreShippingConfig = data.shippingConfig || shippingConfig;
+      if (data.shippingConfig) {
+        setShippingConfig(nextShipping);
       }
+      if (data.success && Array.isArray(data.items) && sourceItems.length > 0) {
+        setItems(data.items);
+        return computeTotalsForItems(data.items, appliedCoupon, nextShipping);
+      }
+      return computeTotalsForItems(sourceItems, appliedCoupon, nextShipping);
     } catch {}
 
-    return computeTotalsForItems(sourceItems, appliedCoupon);
+    return computeTotalsForItems(sourceItems, appliedCoupon, shippingConfig);
   };
 
-  // Load from localStorage and refresh live DB prices immediately
+  // Load from localStorage and refresh live DB prices + shipping rules immediately
   useEffect(() => {
     try {
       const saved = localStorage.getItem("avro_store_cart");
@@ -100,8 +111,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         if (Array.isArray(parsed) && parsed.length > 0) {
           setItems(parsed);
           syncCartPrices(parsed);
+          return;
         }
       }
+      syncCartPrices([]);
     } catch (e) {}
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -172,8 +185,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }
   discount = Math.min(discount, subtotal);
 
-  // Free shipping over ₹999, else ₹99
-  const shippingFee = subtotal > 999 || subtotal === 0 ? 0 : 99;
+  const shippingFee = computeShippingFee(subtotal, shippingConfig);
   const total = Math.max(0, subtotal - discount + shippingFee);
   const itemCount = items.reduce((acc, i) => acc + i.quantity, 0);
 
@@ -186,6 +198,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         removeFromCart,
         clearCart,
         syncCartPrices,
+        shippingConfig,
         appliedCoupon,
         applyCoupon,
         removeCoupon,

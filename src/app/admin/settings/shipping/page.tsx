@@ -106,6 +106,13 @@ export default function ShippingSettingsPage() {
     readyInHours: "2 Hours",
   });
 
+  // Storefront Free Shipping & Standard Shipping Rate Editor State
+  const [storeShippingRule, setStoreShippingRule] = useState({
+    freeShippingEnabled: true,
+    standardShippingFee: 99,
+    freeShippingMinOrder: 999,
+  });
+
   // Automated APIs Configuration State
   const [automatedCarriers, setAutomatedCarriers] = useState({
     shiprocketEmail: "",
@@ -131,6 +138,17 @@ export default function ShippingSettingsPage() {
 
           const flatRate = list.find((p: any) => p.provider === "FLAT_RATE");
           if (flatRate?.config) {
+            setStoreShippingRule({
+              freeShippingEnabled: flatRate.config.freeShippingEnabled !== false,
+              standardShippingFee:
+                flatRate.config.rate !== undefined && flatRate.config.rate !== ""
+                  ? Math.max(0, Number(flatRate.config.rate) || 0)
+                  : 99,
+              freeShippingMinOrder:
+                flatRate.config.freeShippingThreshold !== undefined && flatRate.config.freeShippingThreshold !== ""
+                  ? Math.max(0, Number(flatRate.config.freeShippingThreshold) || 0)
+                  : 999,
+            });
             if (Array.isArray(flatRate.config.manualCouriers) && flatRate.config.manualCouriers.length > 0) {
               setManualCouriers(flatRate.config.manualCouriers);
             }
@@ -190,6 +208,9 @@ export default function ShippingSettingsPage() {
           isEnabled: true,
           title: "Manual Shipping & Local Delivery",
           config: {
+            rate: Math.max(0, Number(storeShippingRule.standardShippingFee) || 0),
+            freeShippingThreshold: Math.max(0, Number(storeShippingRule.freeShippingMinOrder) || 0),
+            freeShippingEnabled: Boolean(storeShippingRule.freeShippingEnabled),
             manualCouriers,
             zones,
             codConfig,
@@ -279,6 +300,133 @@ export default function ShippingSettingsPage() {
           <Save className="w-4 h-4" />
           <span>{saving ? "Saving..." : "Save Shipping Settings"}</span>
         </button>
+      </div>
+
+      {/* Live Storefront Free Shipping & Standard Rate Editor */}
+      <div className="bg-white rounded-2xl border border-blue-200/80 p-5 sm:p-6 shadow-xs space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200 flex items-center justify-center shrink-0">
+              <Sparkles className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-sm font-extrabold text-slate-900">
+                Free Shipping &amp; Storefront Delivery Price Editor
+              </h2>
+              <p className="text-xs text-slate-500">
+                Controls live Cart, Checkout, and Razorpay shipping calculations across the entire store.
+              </p>
+            </div>
+          </div>
+
+          <label className="flex items-center gap-2.5 cursor-pointer px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 self-start sm:self-auto">
+            <input
+              type="checkbox"
+              checked={storeShippingRule.freeShippingEnabled}
+              onChange={(e) =>
+                setStoreShippingRule((prev) => ({
+                  ...prev,
+                  freeShippingEnabled: e.target.checked,
+                }))
+              }
+              className="w-4 h-4 text-emerald-600 rounded"
+            />
+            <span className="text-xs font-bold text-slate-800">
+              Enable Free Shipping Threshold
+            </span>
+          </label>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end text-xs">
+          <div>
+            <label className="block text-[11px] font-bold text-slate-700 mb-1">
+              Free Shipping Above Price (₹)
+            </label>
+            <input
+              type="number"
+              min="0"
+              step="1"
+              disabled={!storeShippingRule.freeShippingEnabled}
+              value={storeShippingRule.freeShippingMinOrder}
+              onChange={(e) =>
+                setStoreShippingRule((prev) => ({
+                  ...prev,
+                  freeShippingMinOrder: Math.max(0, Number(e.target.value) || 0),
+                }))
+              }
+              placeholder="e.g. 999 (or 0 for Always Free)"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-black text-emerald-700 bg-white focus:ring-2 focus:ring-emerald-500/20 disabled:opacity-50"
+            />
+            <span className="text-[10px] text-slate-400 block mt-1">
+              Set to <strong>0</strong> to offer FREE shipping on every order (including ₹1 orders).
+            </span>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-bold text-slate-700 mb-1">
+              Standard Shipping Price (₹)
+            </label>
+            <input
+              type="number"
+              min="0"
+              step="1"
+              value={storeShippingRule.standardShippingFee}
+              onChange={(e) =>
+                setStoreShippingRule((prev) => ({
+                  ...prev,
+                  standardShippingFee: Math.max(0, Number(e.target.value) || 0),
+                }))
+              }
+              placeholder="e.g. 99"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-black text-slate-900 bg-white focus:ring-2 focus:ring-blue-500/20"
+            />
+            <span className="text-[10px] text-slate-400 block mt-1">
+              Applied when cart subtotal is below the Free Shipping threshold.
+            </span>
+          </div>
+
+          <div className="space-y-2">
+            <span className="block text-[11px] font-bold text-slate-700">
+              Quick Presets
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                { label: "Always Free (₹0)", free: true, min: 0, rate: 0 },
+                { label: "Free ≥ ₹499", free: true, min: 499, rate: 69 },
+                { label: "Free ≥ ₹999", free: true, min: 999, rate: 99 },
+                { label: "Free ≥ ₹1499", free: true, min: 1499, rate: 99 },
+              ].map((preset) => (
+                <button
+                  key={preset.label}
+                  type="button"
+                  onClick={() =>
+                    setStoreShippingRule({
+                      freeShippingEnabled: preset.free,
+                      freeShippingMinOrder: preset.min,
+                      standardShippingFee: preset.rate,
+                    })
+                  }
+                  className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-blue-700 border border-slate-200 text-[11px] font-bold text-slate-700 transition cursor-pointer"
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-emerald-900 text-xs font-semibold flex items-center justify-between gap-2">
+          <span>
+            {storeShippingRule.freeShippingEnabled && storeShippingRule.freeShippingMinOrder === 0
+              ? "Active Rule: FREE shipping on ALL orders (₹0 delivery charge)."
+              : storeShippingRule.freeShippingEnabled
+              ? `Active Rule: FREE shipping on orders ₹${storeShippingRule.freeShippingMinOrder.toLocaleString("en-IN")} & above; ₹${storeShippingRule.standardShippingFee.toLocaleString("en-IN")} below ₹${storeShippingRule.freeShippingMinOrder.toLocaleString("en-IN")}.`
+              : `Active Rule: Flat ₹${storeShippingRule.standardShippingFee.toLocaleString("en-IN")} shipping on all orders.`}
+          </span>
+          <span className="text-[10px] font-bold text-emerald-700 uppercase tracking-wider shrink-0">
+            Click Save Shipping Settings to Apply
+          </span>
+        </div>
       </div>
 
       {/* Tabs */}

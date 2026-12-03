@@ -39,3 +39,54 @@ export function computeEffectiveProductPrice(
 
   return effectiveProductPrice;
 }
+
+export interface StoreShippingConfig {
+  freeShippingEnabled: boolean;
+  rate: number;
+  freeShippingThreshold: number;
+}
+
+export const DEFAULT_SHIPPING_CONFIG: StoreShippingConfig = {
+  freeShippingEnabled: true,
+  rate: 99,
+  freeShippingThreshold: 999,
+};
+
+export function parseFlatRateShippingConfig(configJson?: string | null): StoreShippingConfig {
+  if (!configJson) return DEFAULT_SHIPPING_CONFIG;
+  try {
+    const parsed = JSON.parse(configJson);
+    const rate =
+      parsed.rate !== undefined && parsed.rate !== ""
+        ? Math.max(0, Number(parsed.rate) || 0)
+        : DEFAULT_SHIPPING_CONFIG.rate;
+    const freeShippingThreshold =
+      parsed.freeShippingThreshold !== undefined && parsed.freeShippingThreshold !== ""
+        ? Math.max(0, Number(parsed.freeShippingThreshold) || 0)
+        : DEFAULT_SHIPPING_CONFIG.freeShippingThreshold;
+    const freeShippingEnabled =
+      parsed.freeShippingEnabled !== undefined
+        ? Boolean(parsed.freeShippingEnabled)
+        : DEFAULT_SHIPPING_CONFIG.freeShippingEnabled;
+    return { freeShippingEnabled, rate, freeShippingThreshold };
+  } catch {
+    return DEFAULT_SHIPPING_CONFIG;
+  }
+}
+
+export function computeShippingFee(
+  subtotal: number,
+  config?: Partial<StoreShippingConfig> | null
+): number {
+  if (subtotal <= 0) return 0;
+  const rate =
+    config?.rate !== undefined ? Math.max(0, Number(config.rate) || 0) : DEFAULT_SHIPPING_CONFIG.rate;
+  const freeEnabled = config?.freeShippingEnabled !== false;
+  const threshold =
+    config?.freeShippingThreshold !== undefined
+      ? Math.max(0, Number(config.freeShippingThreshold) || 0)
+      : DEFAULT_SHIPPING_CONFIG.freeShippingThreshold;
+
+  if (freeEnabled && subtotal >= threshold) return 0;
+  return rate;
+}

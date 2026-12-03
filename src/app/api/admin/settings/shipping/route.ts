@@ -1,8 +1,10 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import prisma from "@/lib/prisma";
 import { getStoreLicenseStatus } from "@/lib/license-client";
+import { invalidateStorefrontCaches } from "@/lib/theme-cache";
 
 export async function GET() {
   try {
@@ -73,6 +75,13 @@ export async function PUT(req: NextRequest) {
         configJson: JSON.stringify(config || {}),
       },
     });
+
+    invalidateStorefrontCaches();
+    try {
+      revalidatePath("/", "layout");
+      revalidatePath("/cart");
+      revalidatePath("/checkout");
+    } catch {}
 
     return NextResponse.json({
       success: true,

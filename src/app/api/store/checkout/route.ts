@@ -2,7 +2,11 @@ export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { computeEffectiveProductPrice } from "@/lib/pricing";
+import {
+  computeEffectiveProductPrice,
+  computeShippingFee,
+  parseFlatRateShippingConfig,
+} from "@/lib/pricing";
 import { sendOrderConfirmationEmail, sendMerchantNewOrderAlertEmail } from "@/lib/email-service";
 import {
   sendOrderConfirmationWhatsApp,
@@ -114,9 +118,14 @@ export async function POST(req: NextRequest) {
       };
     });
 
+    const flatRateSetting = await prisma.shippingProviderSetting
+      .findUnique({ where: { provider: "FLAT_RATE" } })
+      .catch(() => null);
+    const liveShippingConfig = parseFlatRateShippingConfig(flatRateSetting?.configJson);
+
     const serverSubtotal = resolvedItems.reduce((sum: number, it: any) => sum + it.total, 0);
     const parsedDiscount = Math.min(parseFloat(discount) || 0, serverSubtotal);
-    const parsedShippingFee = serverSubtotal > 999 || serverSubtotal === 0 ? 0 : (parseFloat(shippingFee) || 99);
+    const parsedShippingFee = computeShippingFee(serverSubtotal, liveShippingConfig);
     const serverTotal = Math.max(0, serverSubtotal - parsedDiscount + parsedShippingFee);
 
     // 5. Create Order & items in transaction

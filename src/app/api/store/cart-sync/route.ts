@@ -2,14 +2,23 @@ export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { computeEffectiveProductPrice } from "@/lib/pricing";
+import {
+  computeEffectiveProductPrice,
+  parseFlatRateShippingConfig,
+} from "@/lib/pricing";
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const rawItems = Array.isArray(body?.items) ? body.items : [];
+
+    const flatRateSetting = await prisma.shippingProviderSetting
+      .findUnique({ where: { provider: "FLAT_RATE" } })
+      .catch(() => null);
+    const shippingConfig = parseFlatRateShippingConfig(flatRateSetting?.configJson);
+
     if (rawItems.length === 0) {
-      return NextResponse.json({ success: true, items: [] });
+      return NextResponse.json({ success: true, items: [], shippingConfig });
     }
 
     const productIds: string[] = Array.from(
@@ -21,7 +30,7 @@ export async function POST(req: NextRequest) {
     );
 
     if (productIds.length === 0) {
-      return NextResponse.json({ success: true, items: rawItems });
+      return NextResponse.json({ success: true, items: rawItems, shippingConfig });
     }
 
     const products = await prisma.product.findMany({
@@ -80,7 +89,7 @@ export async function POST(req: NextRequest) {
       };
     });
 
-    return NextResponse.json({ success: true, items: syncedItems });
+    return NextResponse.json({ success: true, items: syncedItems, shippingConfig });
   } catch (err: any) {
     console.error("POST /api/store/cart-sync error:", err);
     return NextResponse.json(
