@@ -48,7 +48,7 @@ export async function PUT(req: NextRequest) {
 
     const licenseStatus = await getStoreLicenseStatus();
 
-    const isCourierAPI = ["SHIPROCKET", "DELHIVERY", "DTDC"].includes(provider);
+    const isCourierAPI = ["SHIPROCKET", "DELHIVERY", "DTDC", "POSTBRIDGE"].includes(provider);
     if (isCourierAPI && isEnabled && !licenseStatus.entitlements.courierIntegrations) {
       return NextResponse.json(
         {

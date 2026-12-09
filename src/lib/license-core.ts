@@ -198,11 +198,11 @@ export const FEATURE_REGISTRY: Record<FeatureKey, FeatureMetadata> = {
   },
   courierIntegrations: {
     key: "courierIntegrations",
-    name: "Automated Courier Logistics (Shiprocket, Delhivery, DTDC)",
-    description: "Live courier rate fetching, automated AWB generation, and tracking sync.",
+    name: "Automated Courier Logistics (Shiprocket, PostBridge / India Post, Delhivery, DTDC)",
+    description: "Live courier rate fetching, automated AWB & PostBridge India Post barcode generation, bulk dispatch, and tracking sync.",
     requiredPlan: "GROW",
     allowedPlans: ["GROW", "PLUS"],
-    upgradeMessage: "Courier API Integrations (Shiprocket, Delhivery, DTDC) are available in the Grow and Plus plans. Upgrade your subscription to unlock.",
+    upgradeMessage: "Courier API Integrations (Shiprocket, PostBridge / India Post, Delhivery, DTDC) are available in the Grow and Plus plans. Upgrade your subscription to unlock.",
   },
   productReviews: {
     key: "productReviews",

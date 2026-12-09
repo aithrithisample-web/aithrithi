@@ -119,6 +119,12 @@ export default function ShippingSettingsPage() {
     shiprocketPassword: "",
     shiprocketPickupPincode: "",
     shiprocketEnabled: false,
+    postbridgeEnabled: false,
+    postbridgeApiBaseUrl: "https://api.postbridge.in/v1",
+    postbridgeApiKey: "",
+    postbridgeMerchantId: "",
+    postbridgePickupPincode: "",
+    postbridgeServiceType: "SPEED_POST",
     delhiveryClientId: "",
     delhiveryApiToken: "",
     delhiveryEnabled: false,
@@ -164,6 +170,7 @@ export default function ShippingSettingsPage() {
           }
 
           const sr = list.find((p: any) => p.provider === "SHIPROCKET");
+          const pb = list.find((p: any) => p.provider === "POSTBRIDGE");
           const dl = list.find((p: any) => p.provider === "DELHIVERY");
           setAutomatedCarriers((prev) => ({
             ...prev,
@@ -171,6 +178,12 @@ export default function ShippingSettingsPage() {
             shiprocketPassword: sr?.config?.apiPassword || "",
             shiprocketPickupPincode: sr?.config?.pickupPincode || "",
             shiprocketEnabled: Boolean(sr?.isEnabled),
+            postbridgeEnabled: Boolean(pb?.isEnabled),
+            postbridgeApiBaseUrl: pb?.config?.apiBaseUrl || "https://api.postbridge.in/v1",
+            postbridgeApiKey: pb?.config?.apiKey || "",
+            postbridgeMerchantId: pb?.config?.merchantId || "",
+            postbridgePickupPincode: pb?.config?.pickupPincode || "",
+            postbridgeServiceType: pb?.config?.serviceType || "SPEED_POST",
             delhiveryClientId: dl?.config?.clientId || "",
             delhiveryApiToken: dl?.config?.apiToken || "",
             delhiveryEnabled: Boolean(dl?.isEnabled),
@@ -219,7 +232,7 @@ export default function ShippingSettingsPage() {
         }),
       });
 
-      // Commit automated Shiprocket if enabled
+      // Commit automated Shiprocket & PostBridge if permitted on Grow/Plus plans
       if (canUseCourierAPIs) {
         await fetch("/api/admin/settings/shipping", {
           method: "PUT",
@@ -233,6 +246,25 @@ export default function ShippingSettingsPage() {
               apiPassword: automatedCarriers.shiprocketPassword,
               pickupPincode: automatedCarriers.shiprocketPickupPincode,
               autoGenerateAwb: automatedCarriers.autoGenerateAwb,
+            },
+          }),
+        });
+
+        const existingPb = providers.find((p: any) => p.provider === "POSTBRIDGE")?.config || {};
+        await fetch("/api/admin/settings/shipping", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            provider: "POSTBRIDGE",
+            isEnabled: automatedCarriers.postbridgeEnabled,
+            title: "PostBridge (India Post Logistics)",
+            config: {
+              ...existingPb,
+              apiBaseUrl: automatedCarriers.postbridgeApiBaseUrl,
+              apiKey: automatedCarriers.postbridgeApiKey,
+              merchantId: automatedCarriers.postbridgeMerchantId,
+              pickupPincode: automatedCarriers.postbridgePickupPincode,
+              serviceType: automatedCarriers.postbridgeServiceType,
             },
           }),
         });
@@ -861,8 +893,101 @@ export default function ShippingSettingsPage() {
             <div>
               <h3 className="text-sm font-bold text-slate-900">Automated Courier API Connections</h3>
               <p className="text-xs text-slate-500">
-                Connect Shiprocket or Delhivery to auto-assign couriers (Delhivery, BlueDart, XpressBees), generate AWBs, and print shipping labels with barcodes.
+                Connect Shiprocket or PostBridge (India Post) to auto-assign couriers, generate AWBs / Speed Post barcodes, and sync tracking updates.
               </p>
+            </div>
+
+            {/* PostBridge (India Post) Section */}
+            <div className="p-4 rounded-xl border border-amber-200 bg-amber-50/20 space-y-4 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center font-bold">
+                    <Truck className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <span className="font-bold text-slate-900 block">PostBridge (India Post &amp; Speed Post)</span>
+                    <span className="text-[10px] text-slate-500">Available on Grow &amp; Plus plans</span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <Link
+                    href="/admin/apps/postbridge"
+                    className="px-3 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-[11px] flex items-center gap-1"
+                  >
+                    Bulk CSV &amp; Dispatch Hub
+                    <ExternalLink className="w-3 h-3" />
+                  </Link>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      disabled={!canUseCourierAPIs || currentPlan === "BASIC"}
+                      checked={automatedCarriers.postbridgeEnabled}
+                      onChange={(e) =>
+                        setAutomatedCarriers({ ...automatedCarriers, postbridgeEnabled: e.target.checked })
+                      }
+                      className="w-4 h-4 text-blue-600 rounded"
+                    />
+                    <span className="font-bold text-slate-700">Enable</span>
+                  </label>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">API Bearer Token</label>
+                  <input
+                    type="password"
+                    disabled={!canUseCourierAPIs || currentPlan === "BASIC"}
+                    value={automatedCarriers.postbridgeApiKey}
+                    onChange={(e) =>
+                      setAutomatedCarriers({ ...automatedCarriers, postbridgeApiKey: e.target.value })
+                    }
+                    placeholder="PostBridge token"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono bg-white disabled:bg-slate-100"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Contract / Merchant ID</label>
+                  <input
+                    type="text"
+                    disabled={!canUseCourierAPIs || currentPlan === "BASIC"}
+                    value={automatedCarriers.postbridgeMerchantId}
+                    onChange={(e) =>
+                      setAutomatedCarriers({ ...automatedCarriers, postbridgeMerchantId: e.target.value })
+                    }
+                    placeholder="Merchant ID"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono bg-white disabled:bg-slate-100"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">India Post Service</label>
+                  <select
+                    disabled={!canUseCourierAPIs || currentPlan === "BASIC"}
+                    value={automatedCarriers.postbridgeServiceType}
+                    onChange={(e) =>
+                      setAutomatedCarriers({ ...automatedCarriers, postbridgeServiceType: e.target.value })
+                    }
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold disabled:bg-slate-100"
+                  >
+                    <option value="SPEED_POST">Speed Post</option>
+                    <option value="BUSINESS_PARCEL">Business Parcel</option>
+                    <option value="REGISTERED_PARCEL">Registered Parcel</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Pickup PIN Code</label>
+                  <input
+                    type="text"
+                    disabled={!canUseCourierAPIs || currentPlan === "BASIC"}
+                    value={automatedCarriers.postbridgePickupPincode}
+                    onChange={(e) =>
+                      setAutomatedCarriers({ ...automatedCarriers, postbridgePickupPincode: e.target.value })
+                    }
+                    placeholder="6-digit PIN"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono bg-white disabled:bg-slate-100"
+                  />
+                </div>
+              </div>
             </div>
 
             {/* Shiprocket Section */}

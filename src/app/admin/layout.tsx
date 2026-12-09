@@ -303,6 +303,7 @@ export default function StoreAdminLayout({
       items: [
         { label: "Apps Directory", href: "/admin/apps", icon: Package, featureKey: "appIntegrations" },
         { label: "Shiprocket Logistics", href: "/admin/apps/shiprocket", icon: Truck, featureKey: "courierIntegrations" },
+        { label: "PostBridge (India Post)", href: "/admin/apps/postbridge", icon: Truck, featureKey: "courierIntegrations" },
         { label: "Zoho Sync", href: "/admin/apps/zoho", icon: Sliders, featureKey: "zohoSync" },
         { label: "Google Sheets Stream", href: "/admin/apps/google-sheets", icon: FileText, featureKey: "googleSheetsSync" },
         { label: "WhatsApp & Notifications", href: "/admin/apps/whatsapp", icon: Radio },

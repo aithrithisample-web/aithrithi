@@ -94,6 +94,8 @@ export default function ShippingLabelModal({ orders, onClose }: ShippingLabelMod
     const tracking =
       order.trackingNumber && order.trackingNumber.trim().length > 3
         ? order.trackingNumber
+        : courier === "POSTBRIDGE"
+        ? `PB${cleanNum || "9102"}IN`
         : courier === "SHIPROCKET"
         ? `SR${cleanNum || "9802"}9281IN`
         : courier === "BLUEDART" || courier === "BLUE_DART"
@@ -103,7 +105,9 @@ export default function ShippingLabelModal({ orders, onClose }: ShippingLabelMod
         : `DL${cleanNum || "1029"}3844IN`;
 
     const routingCode =
-      courier === "DELHIVERY"
+      courier === "POSTBRIDGE"
+        ? "INDIA POST / PB-HUB"
+        : courier === "DELHIVERY"
         ? "DEL / NZ-110001 / A"
         : courier === "SHIPROCKET"
         ? "SR-EXP / BLR-S02"

@@ -467,7 +467,11 @@ export async function sendOrderShippedWhatsApp(order: any) {
     const storeName = theme?.brandName || "Aithrithi";
     const trackingNumber = order.trackingNumber || "In Transit";
     const courier = order.shippingProvider || "Express Courier";
-    const trackingUrl = order.shippingLabelUrl || `https://www.google.com/search?q=${encodeURIComponent(trackingNumber)}`;
+    const trackingUrl =
+      order.shippingLabelUrl ||
+      (courier.toUpperCase() === "POSTBRIDGE"
+        ? `https://postbridge.in/track?id=${encodeURIComponent(trackingNumber)}`
+        : `https://www.google.com/search?q=${encodeURIComponent(trackingNumber)}`);
     const msg = formatWhatsAppTemplate(settings.templates.shippingAlert, {
       customerName: order.customerName || "Customer",
       storeName,

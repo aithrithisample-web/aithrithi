@@ -1222,6 +1222,7 @@ export default function OrdersAdminPage() {
                         className="w-full px-2.5 py-1.5 border border-slate-200 rounded-xl bg-white"
                       >
                         <option value="DELHIVERY">Delhivery Express</option>
+                        <option value="POSTBRIDGE">PostBridge (India Post)</option>
                         <option value="SHIPROCKET">Shiprocket Priority</option>
                         <option value="BLUEDART">Blue Dart Apex</option>
                         <option value="DTDC">DTDC Plus</option>
@@ -1447,6 +1448,7 @@ export default function OrdersAdminPage() {
                         className="w-full px-2.5 py-1.5 border border-slate-200 rounded-xl bg-white"
                       >
                         <option value="DELHIVERY">Delhivery Express</option>
+                        <option value="POSTBRIDGE">PostBridge (India Post)</option>
                         <option value="SHIPROCKET">Shiprocket Priority</option>
                         <option value="BLUEDART">Blue Dart Apex</option>
                         <option value="DTDC">DTDC Plus</option>
@@ -1714,6 +1716,7 @@ export default function OrdersAdminPage() {
                     className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-white font-medium focus:ring-2 focus:ring-[#2563EB]/20"
                   >
                     <option value="DELHIVERY">Delhivery Surface / Air</option>
+                    <option value="POSTBRIDGE">PostBridge (India Post)</option>
                     <option value="SHIPROCKET">Shiprocket Priority</option>
                     <option value="BLUEDART">Blue Dart Apex</option>
                     <option value="DTDC">DTDC Plus Express</option>

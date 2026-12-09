@@ -33,6 +33,7 @@ interface AppIntegration {
   iconText: string;
   installed: boolean;
   partnerBadge?: string;
+  featureKey?: "courierIntegrations" | "zohoSync" | "googleSheetsSync" | "printOnDemand" | "appIntegrations";
   link: string;
 }
 
@@ -47,7 +48,21 @@ const APPS: AppIntegration[] = [
     iconText: "SR",
     installed: true,
     partnerBadge: "Official Partner",
+    featureKey: "courierIntegrations",
     link: "/admin/apps/shiprocket",
+  },
+  {
+    id: "app_postbridge",
+    name: "PostBridge (India Post & Speed Post)",
+    slug: "postbridge",
+    category: "LOGISTICS",
+    description: "Automate India Post Speed Post & Business Parcel bookings via PostBridge API or 1-click bulk CSV export & barcode sync.",
+    iconBg: "bg-amber-600",
+    iconText: "PB",
+    installed: true,
+    partnerBadge: "Grow & Plus",
+    featureKey: "courierIntegrations",
+    link: "/admin/apps/postbridge",
   },
   {
     id: "app_zoho",
@@ -59,6 +74,7 @@ const APPS: AppIntegration[] = [
     iconText: "ZB",
     installed: true,
     partnerBadge: "Verified Sync",
+    featureKey: "zohoSync",
     link: "/admin/apps/zoho",
   },
   {
@@ -71,6 +87,7 @@ const APPS: AppIntegration[] = [
     iconText: "GS",
     installed: true,
     partnerBadge: "Instant Export",
+    featureKey: "googleSheetsSync",
     link: "/admin/apps/google-sheets",
   },
   {
@@ -95,6 +112,7 @@ const APPS: AppIntegration[] = [
     iconText: "POD",
     installed: true,
     partnerBadge: "Drop Shipping",
+    featureKey: "printOnDemand",
     link: "/admin/apps/pod",
   },
 ];
@@ -204,7 +222,9 @@ export default function AppsDirectoryPage() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {filtered.map((app) => {
           const isAppLocked = Boolean(
-            permissions && permissions.featureMatrix.appIntegrations?.allowed === false
+            permissions &&
+              (permissions.featureMatrix.appIntegrations?.allowed === false ||
+                (app.featureKey && permissions.featureMatrix[app.featureKey]?.allowed === false))
           );
 
           return (
