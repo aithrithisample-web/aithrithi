@@ -59,8 +59,11 @@ export default function AdsAdminPage() {
   // System Upload & Crop/Resize State
   const [isCropperOpen, setIsCropperOpen] = useState(false);
   const [cropperTargetUrl, setCropperTargetUrl] = useState<string>("");
+  const [cropperTargetField, setCropperTargetField] = useState<"imageUrl" | "mobileImageUrl">("imageUrl");
   const [isUploadingFromSystem, setIsUploadingFromSystem] = useState(false);
+  const [isUploadingMobileFromSystem, setIsUploadingMobileFromSystem] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const mobileFileInputRef = useRef<HTMLInputElement>(null);
 
   const [formState, setFormState] = useState<{
     title: string;
@@ -256,14 +259,55 @@ export default function AdsAdminPage() {
     }
   };
 
+  // Direct mobile file upload from system
+  const handleMobileSystemFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsUploadingMobileFromSystem(true);
+    try {
+      const localPreviewUrl = URL.createObjectURL(file);
+      setFormState((prev) => ({ ...prev, mobileImageUrl: localPreviewUrl }));
+
+      const isPng = file.type === "image/png" || file.name.toLowerCase().endsWith(".png");
+      const shouldCompress = !isPng && file.size > 3.5 * 1024 * 1024;
+      const uploadBlob = shouldCompress ? await compressImageForWeb(file) : file;
+      const uploadFile = shouldCompress
+        ? new File([uploadBlob], file.name.replace(/\.[^/.]+$/, "") + ".jpg", { type: "image/jpeg" })
+        : file;
+
+      const formData = new FormData();
+      formData.append("file", uploadFile);
+
+      const res = await fetch("/api/admin/media", { method: "POST", body: formData });
+      const data = await res.json().catch(() => null);
+      if (data && data.success && (data.url || data.assets?.[0]?.fileUrl)) {
+        const uploadedUrl = data.url || data.assets[0].fileUrl;
+        setFormState((prev) => ({ ...prev, mobileImageUrl: uploadedUrl }));
+        showToast("success", "Mobile hero background uploaded!");
+      }
+    } catch {
+      showToast("error", "Error uploading mobile background image.");
+    } finally {
+      setIsUploadingMobileFromSystem(false);
+      if (mobileFileInputRef.current) mobileFileInputRef.current.value = "";
+    }
+  };
+
   // Open Image Studio Cropper & Resizer
-  const handleOpenCropper = (urlToEdit?: string) => {
-    setCropperTargetUrl(urlToEdit || formState.imageUrl);
+  const handleOpenCropper = (
+    urlToEdit?: string,
+    targetField: "imageUrl" | "mobileImageUrl" = "imageUrl"
+  ) => {
+    setCropperTargetField(targetField);
+    setCropperTargetUrl(
+      urlToEdit || (targetField === "mobileImageUrl" ? formState.mobileImageUrl : formState.imageUrl)
+    );
     setIsCropperOpen(true);
   };
 
   const handleCropperSave = (processedUrl: string) => {
-    setFormState((prev) => ({ ...prev, imageUrl: processedUrl }));
+    setFormState((prev) => ({ ...prev, [cropperTargetField]: processedUrl }));
     showToast("success", "Ad image cropped, resized and updated successfully!");
   };
 
@@ -530,11 +574,11 @@ export default function AdsAdminPage() {
                 />
               </div>
 
-              {/* Banner Image with Direct System Upload & Crop / Resize */}
+              {/* Banner Image with Direct System Upload & Crop / Resize (Desktop) */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                    Banner Creative Image *
+                    {formState.position === "HERO_BANNER" ? "Desktop Hero Background *" : "Banner Creative Image *"}
                   </label>
                   <div className="flex items-center gap-2">
                     <button
@@ -607,6 +651,76 @@ export default function AdsAdminPage() {
                   className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-medium focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500"
                 />
               </div>
+
+              {formState.position === "HERO_BANNER" && (
+                <div className="space-y-2 p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70">
+                  <div className="flex items-center justify-between">
+                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                      Mobile Hero Background (Portrait UI · Optional)
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => mobileFileInputRef.current?.click()}
+                        disabled={isUploadingMobileFromSystem}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-700 font-bold text-[11px] border border-purple-200 cursor-pointer"
+                      >
+                        {isUploadingMobileFromSystem ? (
+                          <Loader2 className="w-3 h-3 animate-spin" />
+                        ) : (
+                          <Upload className="w-3 h-3" />
+                        )}
+                        <span>Upload Mobile</span>
+                      </button>
+                      <input
+                        type="file"
+                        ref={mobileFileInputRef}
+                        accept="image/*"
+                        className="hidden"
+                        onChange={handleMobileSystemFileUpload}
+                      />
+
+                      {formState.mobileImageUrl && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => handleOpenCropper(formState.mobileImageUrl, "mobileImageUrl")}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-[11px] border border-blue-200 cursor-pointer"
+                          >
+                            <Crop className="w-3 h-3" />
+                            <span>Crop</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setFormState({ ...formState, mobileImageUrl: "" })}
+                            className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
+                          >
+                            Clear
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+
+                  {formState.mobileImageUrl && (
+                    <div className="w-28 aspect-[4/5] rounded-xl border border-slate-200 overflow-hidden bg-slate-900">
+                      <img
+                        src={formState.mobileImageUrl}
+                        alt="Mobile Hero Preview"
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  )}
+
+                  <input
+                    type="text"
+                    placeholder="Optional separate mobile hero URL (defaults to Desktop image if blank)"
+                    value={formState.mobileImageUrl}
+                    onChange={(e) => setFormState({ ...formState, mobileImageUrl: e.target.value })}
+                    className="w-full px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-xs font-mono font-medium focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500"
+                  />
+                </div>
+              )}
 
               {formState.position === "HERO_BANNER" && (
                 <HeroPngTitleEditor
@@ -707,8 +821,12 @@ export default function AdsAdminPage() {
         <ImageCropResizeModal
           isOpen={isCropperOpen}
           initialImageUrl={cropperTargetUrl}
-          title="Ad Banner Studio · Crop & Resize"
-          defaultAspect="16:9"
+          title={
+            cropperTargetField === "mobileImageUrl"
+              ? "Mobile Hero Studio · Crop & Resize"
+              : "Desktop Ad Banner Studio · Crop & Resize"
+          }
+          defaultAspect={cropperTargetField === "mobileImageUrl" ? "4:5" : "16:9"}
           onClose={() => setIsCropperOpen(false)}
           onSave={handleCropperSave}
         />

@@ -23,7 +23,10 @@ export const ProductCard = memo(function ProductCard({
   const hasDiscount = Boolean(salePrice && regularPrice && salePrice < regularPrice);
 
   return (
-    <div className="group rounded-none bg-white transition-all duration-300 flex flex-col justify-start relative">
+    <div
+      className="group rounded-none transition-all duration-300 flex flex-col justify-start relative"
+      style={{ backgroundColor: "var(--store-card-bg, #FFFFFF)" }}
+    >
       {/* Product Image — Vedhika Tall 2:3 Portrait Aspect Ratio */}
       <Link href={`/product/${product.slug}`} className="block relative aspect-[2/3] bg-[#F7F7F7] overflow-hidden">
         <img
@@ -51,37 +54,55 @@ export const ProductCard = memo(function ProductCard({
           />
         )}
 
-        {/* Minimal Subtle Badges (Vedhika Style) */}
+        {/* Minimal Subtle Badges */}
         {isOutOfStock && (
           <div className="absolute top-2.5 left-2.5 z-10">
-            <span className="px-2 py-0.5 rounded-none text-[9px] font-sans font-medium tracking-[0.12em] uppercase bg-[#222222]/80 text-white">
+            <span
+              className="px-2 py-0.5 rounded-none text-[9px] font-sans font-medium tracking-[0.12em] uppercase text-white"
+              style={{ backgroundColor: "var(--store-primary, #222222)" }}
+            >
               Sold Out
             </span>
           </div>
         )}
         {!isOutOfStock && hasDiscount && (
           <div className="absolute top-2.5 left-2.5 z-10">
-            <span className="px-2 py-0.5 rounded-none text-[9px] font-sans font-medium tracking-[0.12em] uppercase bg-[#222222] text-[#DEB660]">
+            <span
+              className="px-2 py-0.5 rounded-none text-[9px] font-sans font-medium tracking-[0.12em] uppercase"
+              style={{
+                backgroundColor: "var(--store-primary, #222222)",
+                color: "var(--store-accent, #DEB660)",
+              }}
+            >
               Sale
             </span>
           </div>
         )}
       </Link>
 
-      {/* Product Info (Vedhika Clean Minimalist Typography) */}
+      {/* Product Info (Theme-Synced Typography & Colors) */}
       <div className="pt-2 sm:pt-3 space-y-1 flex-grow flex flex-col justify-start text-left">
         <Link href={`/product/${product.slug}`}>
-          <h3 className="font-sans font-medium text-[12px] sm:text-[14px] uppercase tracking-[0.08em] text-[#191919] hover:text-[#DEB660] transition-colors leading-[1.5] line-clamp-3 sm:line-clamp-4">
+          <h3
+            className="font-sans font-medium text-[12px] sm:text-[14px] uppercase tracking-[0.08em] transition-colors leading-[1.5] line-clamp-3 sm:line-clamp-4 hover:opacity-80"
+            style={{ color: "var(--store-text, #191919)" }}
+          >
             {product.title}
           </h3>
         </Link>
 
         <div className="pt-0.5 flex items-baseline gap-2">
-          <span className="text-xs sm:text-[14px] font-medium text-[#191919] font-sans">
+          <span
+            className="text-xs sm:text-[14px] font-medium font-sans"
+            style={{ color: "var(--store-text, #191919)" }}
+          >
             Rs. {effectivePrice.toLocaleString("en-IN")}.00
           </span>
           {hasDiscount && (
-            <span className="text-[11px] sm:text-[12px] text-[#878787] line-through font-sans">
+            <span
+              className="text-[11px] sm:text-[12px] line-through font-sans"
+              style={{ color: "var(--store-text-muted, #878787)" }}
+            >
               Rs. {regularPrice.toLocaleString("en-IN")}.00
             </span>
           )}

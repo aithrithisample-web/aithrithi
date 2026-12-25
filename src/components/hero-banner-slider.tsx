@@ -162,6 +162,15 @@ export function HeroBannerSlider({
     }
   };
 
+  const resolvedBtnRadius =
+    buttonRadius === "rounded-full"
+      ? "9999px"
+      : buttonRadius === "rounded-xl"
+      ? "12px"
+      : buttonRadius === "rounded-md"
+      ? "6px"
+      : "0px";
+
   // Ignore placeholder punctuation-only strings (e.g., ".", "..", ".,") so clean photography isn't covered by dots
   const hasMeaningfulText = (val?: string | null) => {
     if (!val) return false;
@@ -270,7 +279,8 @@ export function HeroBannerSlider({
         <div className="absolute bottom-7 sm:bottom-10 inset-x-0 flex justify-center z-20 pointer-events-auto px-4">
           <Link
             href={fallbackCtaLink || "/shop"}
-            className="inline-block px-7 py-3 sm:px-9 sm:py-3.5 text-xs sm:text-[13px] font-sans font-bold uppercase tracking-[0.2em] bg-white text-black hover:bg-[#DEB660] hover:text-black transition-all duration-300 rounded-none shadow-xl active:scale-95 border border-black/10"
+            style={{ borderRadius: resolvedBtnRadius }}
+            className="inline-block px-7 py-3 sm:px-9 sm:py-3.5 text-xs sm:text-[13px] font-sans font-bold uppercase tracking-[0.2em] bg-white text-black hover:bg-[#DEB660] hover:text-black transition-all duration-300 shadow-xl active:scale-95 border border-black/10"
           >
             {fallbackCtaText || "SHOP NOW"}
           </Link>
@@ -431,7 +441,8 @@ export function HeroBannerSlider({
       >
         <Link
           href={ctaLink}
-          className="inline-block px-7 py-3 sm:px-9 sm:py-3.5 text-xs sm:text-[13px] font-sans font-bold uppercase tracking-[0.2em] bg-white text-black hover:bg-[#DEB660] hover:text-black transition-all duration-300 rounded-none shadow-xl active:scale-95 border border-black/10"
+          style={{ borderRadius: resolvedBtnRadius }}
+          className="inline-block px-7 py-3 sm:px-9 sm:py-3.5 text-xs sm:text-[13px] font-sans font-bold uppercase tracking-[0.2em] bg-white text-black hover:bg-[#DEB660] hover:text-black transition-all duration-300 shadow-xl active:scale-95 border border-black/10"
         >
           {ctaText}
         </Link>

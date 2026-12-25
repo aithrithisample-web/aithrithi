@@ -368,8 +368,8 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
                   <Link
                     key={item.label}
                     href={item.href}
-                    style={{ borderRadius: btnBorderRadius, color: textColor }}
-                    className="px-4 py-2 sm:px-6 sm:py-2.5 text-[11px] sm:text-xs font-sans font-medium tracking-[0.14em] uppercase border border-[#E5E5E5] bg-white shadow-2xs transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md flex-shrink-0 whitespace-nowrap active:scale-95 hover:border-[#DEB660] hover:bg-[#DEB660] hover:text-black"
+                    style={{ borderRadius: btnBorderRadius, color: textColor, backgroundColor: cardBgColor }}
+                    className="px-4 py-2 sm:px-6 sm:py-2.5 text-[11px] sm:text-xs font-sans font-medium tracking-[0.14em] uppercase border border-[#E5E5E5] shadow-2xs transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md flex-shrink-0 whitespace-nowrap active:scale-95 hover:border-[#DEB660] hover:bg-[#DEB660] hover:text-black"
                   >
                     {item.label}
                   </Link>
@@ -510,17 +510,17 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
 
                   <div className="relative z-10 space-y-2 text-white max-w-md">
                     {hasBannerTitle && (
-                      <h3 className="text-xl sm:text-2xl font-['Poppins',sans-serif] font-normal tracking-wide text-white line-clamp-1">
+                      <h3 className="text-xl sm:text-2xl font-sans font-normal tracking-wide text-white line-clamp-1">
                         {ad.title}
                       </h3>
                     )}
                     {hasBannerDescription && (
-                      <p className="text-xs text-white/80 line-clamp-2 leading-relaxed font-['Poppins',sans-serif] font-light">
+                      <p className="text-xs text-white/80 line-clamp-2 leading-relaxed font-sans font-light">
                         {ad.description}
                       </p>
                     )}
                     <div className="pt-1">
-                      <span className="inline-flex items-center gap-1.5 text-xs font-['Poppins',sans-serif] font-medium uppercase tracking-[0.16em] text-white border-b border-white/60 group-hover:border-white pb-0.5 transition-colors">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-sans font-medium uppercase tracking-[0.16em] text-white border-b border-white/60 group-hover:border-white pb-0.5 transition-colors">
                         <span>Explore Collection</span>
                         <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
                       </span>
@@ -597,8 +597,8 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
         <div className="text-center pt-4 sm:pt-6">
           <Link
             href="/shop"
-            style={{ borderRadius: btnBorderRadius, color: textColor, borderColor: textColor }}
-            className="inline-block px-12 py-3.5 border-2 bg-white hover:bg-[#DEB660] hover:border-[#DEB660] hover:text-white font-sans font-bold text-xs uppercase tracking-[0.16em] transition-all duration-300 active:scale-95 shadow-xs"
+            style={{ borderRadius: btnBorderRadius, color: textColor, borderColor: textColor, backgroundColor: cardBgColor }}
+            className="inline-block px-12 py-3.5 border-2 hover:bg-[#DEB660] hover:border-[#DEB660] hover:text-white font-sans font-bold text-xs uppercase tracking-[0.16em] transition-all duration-300 active:scale-95 shadow-xs"
           >
             {featuredCtaText}
           </Link>
@@ -621,20 +621,20 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
         <div className="absolute inset-0 bg-black/25 pointer-events-none" />
 
         <div className="relative z-10 max-w-2xl mx-auto px-4 text-center text-white space-y-3 sm:space-y-4">
-          <span className="text-[11px] sm:text-xs font-['Poppins',sans-serif] font-medium uppercase tracking-[0.24em] block" style={{ color: accentColor }}>
+          <span className="text-[11px] sm:text-xs font-sans font-medium uppercase tracking-[0.24em] block" style={{ color: accentColor }}>
             {editorialBadge}
           </span>
-          <h2 className="text-2xl sm:text-4xl md:text-5xl font-['Poppins',sans-serif] font-light tracking-wide text-white leading-tight">
+          <h2 className="text-2xl sm:text-4xl md:text-5xl font-sans font-light tracking-wide text-white leading-tight">
             {editorialTitle}
           </h2>
-          <p className="text-xs sm:text-sm text-white/85 max-w-lg mx-auto font-['Poppins',sans-serif] font-light leading-relaxed tracking-wide">
+          <p className="text-xs sm:text-sm text-white/85 max-w-lg mx-auto font-sans font-light leading-relaxed tracking-wide">
             {editorialSubtitle}
           </p>
           <div className="pt-2">
             <Link
               href={editorialCtaLink}
               style={{ borderRadius: btnBorderRadius }}
-              className="inline-block px-10 py-3.5 border border-white bg-transparent hover:bg-white text-white hover:text-[#191919] font-['Poppins',sans-serif] font-medium text-xs uppercase tracking-[0.18em] transition-all duration-300 shadow-xs"
+              className="inline-block px-10 py-3.5 border border-white bg-transparent hover:bg-white text-white hover:text-[#191919] font-sans font-medium text-xs uppercase tracking-[0.18em] transition-all duration-300 shadow-xs"
             >
               {editorialCtaText}
             </Link>

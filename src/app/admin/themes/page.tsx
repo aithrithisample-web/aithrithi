@@ -3520,11 +3520,12 @@ export default function ThemesAdminPage() {
             {/* Canvas Container */}
             <div className="bg-slate-200/70 p-4 rounded-2xl flex justify-center overflow-x-auto min-h-[640px]">
               <div
-                className={`relative bg-white rounded-xl shadow-xl overflow-hidden border border-slate-300 transition-all duration-300 flex flex-col ${previewWidthClass}`}
+                className={`avro-preview-canvas relative bg-white rounded-xl shadow-xl overflow-hidden border border-slate-300 transition-all duration-300 flex flex-col ${previewWidthClass}`}
                 style={{
                   fontFamily: themeConfig.fontFamily,
                   backgroundColor: customOverrides.backgroundColor,
                   color: customOverrides.textColor,
+                  ["--store-font-family" as any]: themeConfig.fontFamily,
                 }}
               >
                 {/* Simulated Browser Bar */}

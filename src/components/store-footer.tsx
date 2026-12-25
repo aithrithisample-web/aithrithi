@@ -31,6 +31,11 @@ export default function StoreFooter({ theme, customPages = [], categories = [] }
   const supportEmail = customOverrides.supportEmail || theme?.supportEmail || "info@aithrithi.in";
   const supportPhone = customOverrides.whatsappNumber || theme?.supportPhone || "+91 94965 90984";
   const logoUrl = customOverrides.footerLogoUrl || theme?.logoUrl || "/aithrithi-footer-logo.jpg";
+  const footerCardBg = customOverrides?.cardBg || "#FFFFFF";
+  const footerTextColor = customOverrides?.textColor || "#222222";
+  const footerMutedColor = customOverrides?.textMuted || "#878787";
+  const footerAccentColor = theme?.accentColor || "#DEB660";
+  const footerFontFamily = theme?.fontFamily || "'Poppins', 'Jost', sans-serif";
 
   // System standard slugs that have dedicated top-level pages
   const standardSlugs = ["about", "contact", "terms", "privacy-policy", "shipping-policy", "return-policy", "disclaimer"];
@@ -79,18 +84,19 @@ export default function StoreFooter({ theme, customPages = [], categories = [] }
       id="nt_footer"
       className="w-full border-t border-[#EBEBEB] font-sans"
       style={{
-        backgroundColor: customOverrides?.cardBg || "#FFFFFF",
-        color: customOverrides?.textColor || "#222222",
+        backgroundColor: footerCardBg,
+        color: footerTextColor,
+        fontFamily: footerFontFamily,
       }}
     >
       {/* =====================================================
-          FOOTER TOP — 4 Columns (Vedhika Boutique Shopify Style)
+          FOOTER TOP — 4 Columns
           ===================================================== */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 pb-10 sm:pb-14">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-10 text-xs">
           {/* Column 1: Contact Us & Logo */}
           <div className="space-y-4">
-            <h3 className="text-sm font-semibold text-[#222222] uppercase tracking-[0.12em] block sm:hidden">
+            <h3 className="text-sm font-semibold uppercase tracking-[0.12em] block sm:hidden" style={{ color: footerTextColor }}>
               Contact Us
             </h3>
 
@@ -105,19 +111,19 @@ export default function StoreFooter({ theme, customPages = [], categories = [] }
               />
             </Link>
 
-            <div className="space-y-2 text-[#878787] text-[13px] pt-1">
+            <div className="space-y-2 text-[13px] pt-1" style={{ color: footerMutedColor }}>
               <div className="flex items-center gap-2.5">
-                <Mail className="w-4 h-4 text-[#878787] shrink-0" />
+                <Mail className="w-4 h-4 shrink-0" style={{ color: footerMutedColor }} />
                 <a
                   href={`mailto:${supportEmail}`}
-                  className="hover:text-[#DEB660] transition-colors"
+                  className="hover:opacity-80 transition-opacity"
                 >
                   {supportEmail}
                 </a>
               </div>
 
               <div className="flex items-center gap-2.5">
-                <Phone className="w-4 h-4 text-[#878787] shrink-0" />
+                <Phone className="w-4 h-4 shrink-0" style={{ color: footerMutedColor }} />
                 <a
                   href={`tel:${supportPhone.replace(/[^0-9+]/g, "")}`}
                   className="hover:text-[#DEB660] transition-colors"
@@ -163,22 +169,22 @@ export default function StoreFooter({ theme, customPages = [], categories = [] }
 
           {/* Column 2: Collections (Live Synced with DB / Admin Catalog) */}
           <div className="space-y-3 sm:space-y-4">
-            <h3 className="text-sm font-semibold text-[#222222] uppercase tracking-[0.12em]">
+            <h3 className="text-sm font-semibold uppercase tracking-[0.12em]" style={{ color: footerTextColor }}>
               Collections
             </h3>
-            <ul className="space-y-2.5 text-[13px] text-[#878787]">
+            <ul className="space-y-2.5 text-[13px]" style={{ color: footerMutedColor }}>
               {displayCollections.map((col) => (
                 <li key={col.slug}>
                   <Link
                     href={`/shop?category=${encodeURIComponent(col.slug)}`}
-                    className="hover:text-[#DEB660] transition-colors"
+                    className="hover:opacity-75 transition-opacity"
                   >
                     {col.name}
                   </Link>
                 </li>
               ))}
               <li>
-                <Link href="/shop" className="hover:text-[#DEB660] transition-colors font-medium text-[#222222]">
+                <Link href="/shop" className="hover:opacity-75 transition-opacity font-medium" style={{ color: footerTextColor }}>
                   View All Collections →
                 </Link>
               </li>
@@ -187,10 +193,10 @@ export default function StoreFooter({ theme, customPages = [], categories = [] }
 
           {/* Column 3: Quick Links & Company */}
           <div className="space-y-3 sm:space-y-4">
-            <h3 className="text-sm font-semibold text-[#222222] uppercase tracking-[0.12em]">
+            <h3 className="text-sm font-semibold uppercase tracking-[0.12em]" style={{ color: footerTextColor }}>
               Quick Links
             </h3>
-            <ul className="space-y-2.5 text-[13px] text-[#878787]">
+            <ul className="space-y-2.5 text-[13px]" style={{ color: footerMutedColor }}>
               {dynamicQuickLinks.map((link: any, idx: number) => (
                 <li key={idx}>
                   <Link href={link.url || link.href || "/"} className="hover:text-[#DEB660] transition-colors">
@@ -211,10 +217,10 @@ export default function StoreFooter({ theme, customPages = [], categories = [] }
 
           {/* Column 4: Customer Care & Policies (Live Synced with Admin Panel) */}
           <div className="space-y-3 sm:space-y-4">
-            <h3 className="text-sm font-semibold text-[#222222] uppercase tracking-[0.12em]">
+            <h3 className="text-sm font-semibold uppercase tracking-[0.12em]" style={{ color: footerTextColor }}>
               Customer Service
             </h3>
-            <ul className="space-y-2.5 text-[13px] text-[#878787]">
+            <ul className="space-y-2.5 text-[13px]" style={{ color: footerMutedColor }}>
               {dynamicPolicyLinks.map((link: any, idx: number) => (
                 <li key={idx}>
                   <Link href={link.url || link.href || "/"} className="hover:text-[#DEB660] transition-colors">
@@ -244,7 +250,8 @@ export default function StoreFooter({ theme, customPages = [], categories = [] }
               href="https://technexttechnologies.in"
               target="_blank"
               rel="noopener noreferrer"
-              className="font-semibold text-[#DEB660] hover:text-white underline-offset-4 hover:underline transition-colors"
+              style={{ color: footerAccentColor }}
+              className="font-semibold hover:text-white underline-offset-4 hover:underline transition-colors"
             >
               AVRO CART
             </a>

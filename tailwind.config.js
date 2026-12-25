@@ -9,6 +9,7 @@ module.exports = {
     extend: {
       fontFamily: {
         sans: [
+          "var(--store-font-family, 'Poppins')",
           '"Poppins"',
           '"Plus Jakarta Sans"',
           "Inter",
@@ -21,6 +22,7 @@ module.exports = {
           "sans-serif",
         ],
         poppins: [
+          "var(--store-font-family, 'Poppins')",
           '"Poppins"',
           '"Jost"',
           '"Plus Jakarta Sans"',

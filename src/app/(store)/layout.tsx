@@ -14,6 +14,7 @@ import {
   getCachedStoreTheme,
 } from "@/lib/theme-cache";
 import { StoreMaintenanceScreen } from "@/components/store-maintenance-screen";
+import { resolveStoreTheme } from "@/lib/themes-registry";
 
 export async function generateMetadata(): Promise<Metadata> {
   const theme = await getCachedStoreTheme().catch(() => null);
@@ -111,16 +112,46 @@ export default async function StoreLayout({
     );
   }
 
+  const resolvedThemeDef = resolveStoreTheme(theme?.activeTheme || "AITHRITHI_PRO_COUTURE", theme);
+  const storePrimary = theme?.primaryColor || resolvedThemeDef.palette.primary || "#58111A";
+  const storeAccent = theme?.accentColor || resolvedThemeDef.palette.accent || "#DEB660";
+  const storeBg = customSocial.backgroundColor || resolvedThemeDef.palette.background || "#FAF7F5";
+  const storeCardBg = customSocial.cardBg || resolvedThemeDef.palette.cardBg || "#FFFFFF";
+  const storeText = customSocial.textColor || resolvedThemeDef.palette.text || "#222222";
+  const storeTextMuted = customSocial.textMuted || resolvedThemeDef.palette.textMuted || "#878787";
+  const storeHeaderBg = customSocial.headerBg || resolvedThemeDef.palette.headerBg || "#FFFFFF";
+  const storeFooterBg = customSocial.footerBg || resolvedThemeDef.palette.footerBg || "#222222";
+  const storeFontFamily = theme?.fontFamily || resolvedThemeDef.typography.fontFamily || "'Poppins', 'Jost', sans-serif";
+  const storeButtonRadius =
+    (customSocial.buttonRadius || resolvedThemeDef.typography.buttonRadius) === "rounded-full"
+      ? "9999px"
+      : (customSocial.buttonRadius || resolvedThemeDef.typography.buttonRadius) === "rounded-none"
+      ? "0px"
+      : "12px";
+
   // Active / Valid License: Normal Storefront
   return (
     <CartProvider>
       <WishlistProvider>
         <div
+          id="store-theme-root"
           className="min-h-screen flex flex-col transition-colors duration-300 pb-24 sm:pb-28 md:pb-0 w-full max-w-full font-sans"
           style={{
-            fontFamily: theme?.fontFamily || "'Plus Jakarta Sans', 'Cormorant Garamond', sans-serif",
-            ["--color-primary" as any]: theme?.primaryColor || "#58111A",
-            ["--color-accent" as any]: theme?.accentColor || "#C5A880",
+            backgroundColor: storeBg,
+            color: storeText,
+            fontFamily: storeFontFamily,
+            ["--store-font-family" as any]: storeFontFamily,
+            ["--store-primary" as any]: storePrimary,
+            ["--store-accent" as any]: storeAccent,
+            ["--store-bg" as any]: storeBg,
+            ["--store-card-bg" as any]: storeCardBg,
+            ["--store-text" as any]: storeText,
+            ["--store-text-muted" as any]: storeTextMuted,
+            ["--store-header-bg" as any]: storeHeaderBg,
+            ["--store-footer-bg" as any]: storeFooterBg,
+            ["--store-btn-radius" as any]: storeButtonRadius,
+            ["--color-primary" as any]: storePrimary,
+            ["--color-accent" as any]: storeAccent,
           }}
         >
           <StoreNav theme={theme} categories={allCategories} />

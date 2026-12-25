@@ -107,6 +107,15 @@ export function StoreNav({
     (!previewParam && theme?.accentColor) || matchingThemeDef.palette.accent || "#DEB660";
   const headerTopBg =
     (!previewParam && customOverrides?.headerBg) || matchingThemeDef.palette.headerBg || "#FFFFFF";
+  const isCustomHeaderDark = (() => {
+    const hex = (headerTopBg || "").replace("#", "");
+    if (hex.length !== 6) return false;
+    const r = parseInt(hex.slice(0, 2), 16);
+    const g = parseInt(hex.slice(2, 4), 16);
+    const b = parseInt(hex.slice(4, 6), 16);
+    return (r * 299 + g * 587 + b * 114) / 1000 < 128;
+  })();
+  const isHeaderDark = isDarkNav || isCustomHeaderDark;
   const announcementBgColor =
     (!previewParam && customOverrides?.announcementBg) || matchingThemeDef.announcementBar.bg || "#58111A";
   const announcementTxtColor =
@@ -232,8 +241,9 @@ export function StoreNav({
         ref={headerRef}
         className="fixed top-0 left-0 right-0 z-50 transition-all duration-300 border-b backdrop-blur-md shadow-2xs"
         style={{
-          backgroundColor: isDarkNav ? "rgba(15, 23, 42, 0.98)" : headerTopBg,
-          borderColor: isDarkNav ? "rgba(255, 255, 255, 0.08)" : "rgba(0, 0, 0, 0.06)",
+          backgroundColor: headerTopBg,
+          color: isHeaderDark ? "#FFFFFF" : (customOverrides?.textColor || "#1E293B"),
+          borderColor: isHeaderDark ? "rgba(255, 255, 255, 0.1)" : "rgba(0, 0, 0, 0.06)",
           fontFamily: navFontFamily,
         }}
       >
@@ -475,7 +485,8 @@ export function StoreNav({
                       <div className="bg-white border border-[#E7E7E7] shadow-xl py-2 text-[#191919] normal-case tracking-normal">
                         <Link
                           href={item.href}
-                          className="block px-4 py-2 text-xs font-semibold uppercase tracking-[0.1em] text-[#58111A] hover:bg-[#FAF7F5] border-b border-[#F0F0F0]"
+                          style={{ color: navPrimaryColor }}
+                          className="block px-4 py-2 text-xs font-semibold uppercase tracking-[0.1em] hover:bg-[#FAF7F5] border-b border-[#F0F0F0]"
                         >
                           All {item.label}
                         </Link>
@@ -483,7 +494,7 @@ export function StoreNav({
                           <Link
                             key={sub.id}
                             href={`/shop?category=${encodeURIComponent(sub.slug)}`}
-                            className="block px-4 py-2 text-xs font-medium text-[#222222] hover:bg-[#FAF7F5] hover:text-[#58111A] transition-colors"
+                            className="block px-4 py-2 text-xs font-medium text-[#222222] hover:bg-[#FAF7F5] transition-colors"
                           >
                             {sub.name}
                           </Link>
@@ -509,15 +520,25 @@ export function StoreNav({
           />
 
           {/* Off-Canvas Slide Drawer from Left */}
-          <div className="fixed top-0 left-0 bottom-0 h-full w-[85vw] max-w-[320px] bg-white text-[#222222] shadow-2xl z-[100000] flex flex-col justify-between overflow-y-auto font-sans">
+          <div
+            className="fixed top-0 left-0 bottom-0 h-full w-[85vw] max-w-[320px] shadow-2xl z-[100000] flex flex-col justify-between overflow-y-auto font-sans"
+            style={{
+              backgroundColor: customOverrides?.cardBg || "#FFFFFF",
+              color: customOverrides?.textColor || "#222222",
+              fontFamily: navFontFamily,
+            }}
+          >
             {/* Drawer Top Header */}
             <div>
-              <div className="p-4 border-b border-[#420b12] flex items-center justify-between bg-[#58111A]">
+              <div
+                className="p-4 border-b border-black/15 flex items-center justify-between"
+                style={{ backgroundColor: navPrimaryColor }}
+              >
                 <div className="flex flex-col">
                   <span className="font-extrabold text-sm tracking-tight text-white">
                     {brandName || "Aithrithi.in"}
                   </span>
-                  <span className="text-[8.5px] uppercase tracking-[0.2em] font-serif text-[#DEB660]">
+                  <span className="text-[8.5px] uppercase tracking-[0.2em] font-serif" style={{ color: navAccentColor }}>
                     Kerala's Designer Couture
                   </span>
                 </div>

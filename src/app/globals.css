@@ -17,9 +17,33 @@
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: 'Poppins', 'Jost', sans-serif;
+    font-family: var(--store-font-family, 'Poppins', 'Jost', sans-serif);
     letter-spacing: -0.01em;
     font-weight: 500;
+  }
+
+  #store-theme-root,
+  #store-theme-root .font-sans,
+  #store-theme-root .font-serif,
+  #store-theme-root h1,
+  #store-theme-root h2,
+  #store-theme-root h3,
+  #store-theme-root h4,
+  #store-theme-root h5,
+  #store-theme-root h6 {
+    font-family: var(--store-font-family, 'Poppins', 'Jost', sans-serif);
+  }
+
+  .avro-preview-canvas,
+  .avro-preview-canvas .font-sans,
+  .avro-preview-canvas .font-serif,
+  .avro-preview-canvas h1,
+  .avro-preview-canvas h2,
+  .avro-preview-canvas h3,
+  .avro-preview-canvas h4,
+  .avro-preview-canvas h5,
+  .avro-preview-canvas h6 {
+    font-family: var(--store-font-family, inherit);
   }
 
   .font-editorial {
