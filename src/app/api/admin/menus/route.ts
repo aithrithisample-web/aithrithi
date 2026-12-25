@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { invalidateStoreThemeCache } from "@/lib/theme-cache";
+import { revalidateStorefrontPages } from "@/lib/theme-ads-sync";
 
 const DEFAULT_HEADER_MENU = [
   { id: "m1", label: "Home", url: "/" },
@@ -118,7 +118,7 @@ export async function PUT(req: NextRequest) {
       create: { key: "store_footer_menu", value: JSON.stringify(footerMenu || []) },
     });
 
-    invalidateStoreThemeCache();
+    revalidateStorefrontPages();
 
     return NextResponse.json({
       success: true,

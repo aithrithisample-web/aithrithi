@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { invalidateStoreThemeCache } from "@/lib/theme-cache";
+import { revalidateStorefrontPages } from "@/lib/theme-ads-sync";
 
 // GET: Fetch General & Branding Settings
 export async function GET() {
@@ -187,6 +188,7 @@ export async function PUT(req: NextRequest) {
     });
 
     invalidateStoreThemeCache();
+    revalidateStorefrontPages();
 
     return NextResponse.json({
       success: true,

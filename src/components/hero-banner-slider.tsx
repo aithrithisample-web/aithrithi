@@ -2,10 +2,6 @@
 
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import {
-  ChevronLeft,
-  ChevronRight,
-} from "lucide-react";
 import { AvroThemeDefinition } from "@/lib/themes-registry";
 import {
   DEFAULT_DESKTOP_HERO_TITLE_CONFIG,
@@ -275,14 +271,6 @@ export function HeroBannerSlider({
             SHOP NOW
           </Link>
         </div>
-
-        {/* Edge Arrow Boxes (Vedhika Style) */}
-        <div className="absolute left-0 top-1/2 -translate-y-1/2 w-8 h-10 sm:w-10 sm:h-12 bg-white text-black border border-slate-200/90 shadow-md flex items-center justify-center z-20 pointer-events-none opacity-90">
-          <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5 text-black" />
-        </div>
-        <div className="absolute right-0 top-1/2 -translate-y-1/2 w-8 h-10 sm:w-10 sm:h-12 bg-white text-black border border-slate-200/90 shadow-md flex items-center justify-center z-20 pointer-events-none opacity-90">
-          <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5 text-black" />
-        </div>
       </div>
     );
   }
@@ -462,28 +450,6 @@ export function HeroBannerSlider({
             />
           ))}
         </div>
-      )}
-
-      {/* Left / Right White Square Arrow Controls Flush with Edges (Vedhika Style) */}
-      {totalSlides > 1 && (
-        <>
-          <button
-            type="button"
-            onClick={handlePrev}
-            className="absolute left-0 top-1/2 -translate-y-1/2 w-8 h-10 sm:w-10 sm:h-12 bg-white text-black border border-slate-200/90 shadow-md flex items-center justify-center z-20 cursor-pointer active:scale-95 transition-all hover:bg-slate-50"
-            aria-label="Previous slide"
-          >
-            <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5 text-black" />
-          </button>
-          <button
-            type="button"
-            onClick={handleNext}
-            className="absolute right-0 top-1/2 -translate-y-1/2 w-8 h-10 sm:w-10 sm:h-12 bg-white text-black border border-slate-200/90 shadow-md flex items-center justify-center z-20 cursor-pointer active:scale-95 transition-all hover:bg-slate-50"
-            aria-label="Next slide"
-          >
-            <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5 text-black" />
-          </button>
-        </>
       )}
     </div>
   );

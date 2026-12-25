@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { invalidateStorefrontCaches } from "@/lib/theme-cache";
+import { revalidateStorefrontPages, syncAdsToThemeSlides } from "@/lib/theme-ads-sync";
 
 const DEFAULT_ADS: any[] = [];
 
@@ -99,7 +99,8 @@ export async function POST(req: NextRequest) {
       update: { value: JSON.stringify(items) },
       create: { key: "ads_banners_json", value: JSON.stringify(items) },
     });
-    invalidateStorefrontCaches();
+    await syncAdsToThemeSlides(items);
+    revalidateStorefrontPages();
 
     return NextResponse.json({ success: true, ads: items });
   } catch (err: any) {
@@ -138,7 +139,8 @@ export async function DELETE(req: NextRequest) {
       update: { value: JSON.stringify(items) },
       create: { key: "ads_banners_json", value: JSON.stringify(items) },
     });
-    invalidateStorefrontCaches();
+    await syncAdsToThemeSlides(items);
+    revalidateStorefrontPages();
 
     return NextResponse.json({ success: true, ads: items });
   } catch (err: any) {

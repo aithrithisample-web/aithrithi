@@ -90,7 +90,15 @@ export default function ThemesAdminPage() {
   });
 
   const [activeTab, setActiveTab] = useState<"EDITOR" | "CUSTOM" | "LIBRARY">("EDITOR");
-  const [editorSection, setEditorSection] = useState<"COLORS" | "TYPOGRAPHY" | "HERO" | "ANNOUNCEMENT" | "TRUST" | "FOOTER" | "SOCIAL">("COLORS");
+  const [editorSection, setEditorSection] = useState<"COLORS" | "TYPOGRAPHY" | "HERO" | "SECTIONS" | "ANNOUNCEMENT" | "TRUST" | "FOOTER" | "SOCIAL">("COLORS");
+  const [liveCatalog, setLiveCatalog] = useState<{
+    categories: any[];
+    products: any[];
+    promoAds: any[];
+    headerMenu: any[];
+    footerMenu: any[];
+  }>({ categories: [], products: [], promoAds: [], headerMenu: [], footerMenu: [] });
+  const [uploadingEditorialImg, setUploadingEditorialImg] = useState(false);
   const [uploadingIgIndex, setUploadingIgIndex] = useState<number | null>(null);
   const [viewportMode, setViewportMode] = useState<"desktop" | "tablet" | "mobile">("desktop");
   const [loading, setLoading] = useState(true);
@@ -203,6 +211,9 @@ export default function ThemesAdminPage() {
       .then((data) => {
         if (data.success && data.theme) {
           setThemeConfig(data.theme);
+          if (data.liveCatalog) {
+            setLiveCatalog(data.liveCatalog);
+          }
           let loadedCustom: AvroThemeDefinition[] = [];
           if (Array.isArray(data.customThemes)) {
             loadedCustom = data.customThemes;
@@ -213,7 +224,24 @@ export default function ThemesAdminPage() {
               if (Array.isArray(parsed?.customThemes) && parsed.customThemes.length > 0) {
                 loadedCustom = parsed.customThemes;
               }
-              setCustomOverrides((prev: any) => ({ ...prev, ...parsed }));
+              const syncedHeader =
+                Array.isArray(parsed?.headerMenu) && parsed.headerMenu.length > 0
+                  ? parsed.headerMenu
+                  : Array.isArray(data.liveCatalog?.headerMenu)
+                  ? data.liveCatalog.headerMenu
+                  : [];
+              const syncedFooter =
+                Array.isArray(parsed?.footerMenu) && parsed.footerMenu.length > 0
+                  ? parsed.footerMenu
+                  : Array.isArray(data.liveCatalog?.footerMenu)
+                  ? data.liveCatalog.footerMenu
+                  : [];
+              setCustomOverrides((prev: any) => ({
+                ...prev,
+                ...parsed,
+                ...(syncedHeader.length > 0 ? { headerMenu: syncedHeader } : {}),
+                ...(syncedFooter.length > 0 ? { footerMenu: syncedFooter } : {}),
+              }));
             } catch (e) {
               // ignore
             }
@@ -979,6 +1007,20 @@ export default function ThemesAdminPage() {
             <span>Create Custom Theme</span>
           </button>
 
+          <button
+            type="button"
+            onClick={loadTheme}
+            disabled={loading}
+            title="Sync latest live website banners, menus & catalog into editor"
+            className="px-3 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-50 transition-colors flex items-center gap-1.5 shadow-2xs disabled:opacity-50"
+          >
+            <svg className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+              <path d="M21 3v5h-5" />
+            </svg>
+            <span>Sync Live</span>
+          </button>
+
           <a
             href="/"
             target="_blank"
@@ -1092,6 +1134,16 @@ export default function ThemesAdminPage() {
                 }`}
               >
                 Branding
+              </button>
+              <button
+                onClick={() => setEditorSection("SECTIONS")}
+                className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition-all ${
+                  editorSection === "SECTIONS"
+                    ? "bg-white text-slate-900 shadow-2xs font-extrabold"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                Sections & Menus
               </button>
               <button
                 onClick={() => setEditorSection("SOCIAL")}
@@ -2489,6 +2541,532 @@ export default function ThemesAdminPage() {
                 </div>
               </div>
             )}
+
+            {/* 7. SECTIONS, BANNERS & TWO-WAY MENUS */}
+            {editorSection === "SECTIONS" && (
+              <div className="space-y-4 bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-2xs">
+                <div className="border-b border-slate-100 pb-3">
+                  <h3 className="font-bold text-slate-900 text-sm">
+                    Homepage Sections, Editorial Banners & Menus (Two-Way Sync)
+                  </h3>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    Toggle homepage blocks, customize section headings, edit mid-page & callout banners, and manage Header / Footer navigation menus synced directly with the live storefront.
+                  </p>
+                </div>
+
+                {/* A. Homepage Section Visibility & Headings */}
+                <div className="space-y-3 border border-slate-200 rounded-xl p-3.5 bg-slate-50/50">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                    1. Homepage Sections & Titles
+                  </p>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {[
+                      { key: "showQuickChips", label: "Quick Filter Chips Row" },
+                      { key: "showCategoriesSection", label: "Product Categories Grid" },
+                      { key: "showPromoAds", label: "Mid-Page Promo Ad Cards" },
+                      { key: "showFeaturedSection", label: "New Arrivals Section" },
+                      { key: "showBestSellersSection", label: "Best Sellers Section" },
+                    ].map((item) => {
+                      const hs = customOverrides.homepageSections || {};
+                      const checked = hs[item.key] !== false;
+                      return (
+                        <label
+                          key={item.key}
+                          className="flex items-center justify-between px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs cursor-pointer"
+                        >
+                          <span className="font-semibold text-slate-700">{item.label}</span>
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={(e) =>
+                              setCustomOverrides({
+                                ...customOverrides,
+                                homepageSections: {
+                                  ...(customOverrides.homepageSections || {}),
+                                  [item.key]: e.target.checked,
+                                },
+                              })
+                            }
+                            className="w-4 h-4 accent-[#58111A]"
+                          />
+                        </label>
+                      );
+                    })}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-600 mb-1">
+                        Categories Section Title
+                      </label>
+                      <input
+                        type="text"
+                        value={customOverrides.homepageSections?.categoriesTitle || ""}
+                        onChange={(e) =>
+                          setCustomOverrides({
+                            ...customOverrides,
+                            homepageSections: {
+                              ...(customOverrides.homepageSections || {}),
+                              categoriesTitle: e.target.value,
+                            },
+                          })
+                        }
+                        placeholder="Product Categories"
+                        className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-600 mb-1">
+                        Categories Subtitle
+                      </label>
+                      <input
+                        type="text"
+                        value={customOverrides.homepageSections?.categoriesSubtitle || ""}
+                        onChange={(e) =>
+                          setCustomOverrides({
+                            ...customOverrides,
+                            homepageSections: {
+                              ...(customOverrides.homepageSections || {}),
+                              categoriesSubtitle: e.target.value,
+                            },
+                          })
+                        }
+                        placeholder="Explore handcrafted silhouettes..."
+                        className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-600 mb-1">
+                        New Arrivals Title
+                      </label>
+                      <input
+                        type="text"
+                        value={customOverrides.homepageSections?.featuredTitle || ""}
+                        onChange={(e) =>
+                          setCustomOverrides({
+                            ...customOverrides,
+                            homepageSections: {
+                              ...(customOverrides.homepageSections || {}),
+                              featuredTitle: e.target.value,
+                            },
+                          })
+                        }
+                        placeholder="New Arrivals"
+                        className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-600 mb-1">
+                        Best Sellers Title
+                      </label>
+                      <input
+                        type="text"
+                        value={customOverrides.homepageSections?.bestSellersTitle || ""}
+                        onChange={(e) =>
+                          setCustomOverrides({
+                            ...customOverrides,
+                            homepageSections: {
+                              ...(customOverrides.homepageSections || {}),
+                              bestSellersTitle: e.target.value,
+                            },
+                          })
+                        }
+                        placeholder="Best Sellers"
+                        className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* B. Mid-Page Editorial Banner */}
+                <div className="space-y-2.5 border border-slate-200 rounded-xl p-3.5 bg-slate-50/50">
+                  <div className="flex items-center justify-between">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                      2. Mid-Page Editorial Banner
+                    </p>
+                    <label className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={customOverrides.editorialBanner?.show !== false}
+                        onChange={(e) =>
+                          setCustomOverrides({
+                            ...customOverrides,
+                            editorialBanner: {
+                              ...(customOverrides.editorialBanner || {}),
+                              show: e.target.checked,
+                            },
+                          })
+                        }
+                        className="w-3.5 h-3.5 accent-[#58111A]"
+                      />
+                      Visible
+                    </label>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-600 mb-1">Badge</label>
+                      <input
+                        type="text"
+                        value={customOverrides.editorialBanner?.badge || ""}
+                        onChange={(e) =>
+                          setCustomOverrides({
+                            ...customOverrides,
+                            editorialBanner: { ...(customOverrides.editorialBanner || {}), badge: e.target.value },
+                          })
+                        }
+                        placeholder="Aithrithi Lite · Couture Atelier"
+                        className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-600 mb-1">Title</label>
+                      <input
+                        type="text"
+                        value={customOverrides.editorialBanner?.title || ""}
+                        onChange={(e) =>
+                          setCustomOverrides({
+                            ...customOverrides,
+                            editorialBanner: { ...(customOverrides.editorialBanner || {}), title: e.target.value },
+                          })
+                        }
+                        placeholder="Style Within Reach"
+                        className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-bold text-slate-600 mb-1">Subtitle</label>
+                    <input
+                      type="text"
+                      value={customOverrides.editorialBanner?.subtitle || ""}
+                      onChange={(e) =>
+                        setCustomOverrides({
+                          ...customOverrides,
+                          editorialBanner: { ...(customOverrides.editorialBanner || {}), subtitle: e.target.value },
+                        })
+                      }
+                      placeholder="Lightweight artisanal sarees, festive designer kurtas..."
+                      className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-600 mb-1">Button Text</label>
+                      <input
+                        type="text"
+                        value={customOverrides.editorialBanner?.ctaText || ""}
+                        onChange={(e) =>
+                          setCustomOverrides({
+                            ...customOverrides,
+                            editorialBanner: { ...(customOverrides.editorialBanner || {}), ctaText: e.target.value },
+                          })
+                        }
+                        placeholder="Shop Collection"
+                        className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-600 mb-1">Button Link</label>
+                      <input
+                        type="text"
+                        value={customOverrides.editorialBanner?.ctaLink || ""}
+                        onChange={(e) =>
+                          setCustomOverrides({
+                            ...customOverrides,
+                            editorialBanner: { ...(customOverrides.editorialBanner || {}), ctaLink: e.target.value },
+                          })
+                        }
+                        placeholder="/shop"
+                        className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="text-[10px] font-bold text-slate-600">Background Image URL</label>
+                      <label className="text-[10px] font-bold text-[#2563EB] cursor-pointer hover:underline">
+                        {uploadingEditorialImg ? "Uploading..." : "Upload Image"}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={async (e) => {
+                            const f = e.target.files?.[0];
+                            if (!f) return;
+                            setUploadingEditorialImg(true);
+                            try {
+                              const fd = new FormData();
+                              fd.append("file", f);
+                              const res = await fetch("/api/admin/media", { method: "POST", body: fd });
+                              const data = await res.json();
+                              if (data.success && data.url) {
+                                setCustomOverrides((prev: any) => ({
+                                  ...prev,
+                                  editorialBanner: { ...(prev.editorialBanner || {}), imageUrl: data.url },
+                                }));
+                              }
+                            } finally {
+                              setUploadingEditorialImg(false);
+                            }
+                          }}
+                        />
+                      </label>
+                    </div>
+                    <input
+                      type="text"
+                      value={customOverrides.editorialBanner?.imageUrl || ""}
+                      onChange={(e) =>
+                        setCustomOverrides({
+                          ...customOverrides,
+                          editorialBanner: { ...(customOverrides.editorialBanner || {}), imageUrl: e.target.value },
+                        })
+                      }
+                      placeholder="https://..."
+                      className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg"
+                    />
+                  </div>
+                </div>
+
+                {/* C. Bottom Callout Banner */}
+                <div className="space-y-2.5 border border-slate-200 rounded-xl p-3.5 bg-slate-50/50">
+                  <div className="flex items-center justify-between">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                      3. Bottom Atelier Callout Banner
+                    </p>
+                    <label className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={customOverrides.calloutBanner?.show !== false}
+                        onChange={(e) =>
+                          setCustomOverrides({
+                            ...customOverrides,
+                            calloutBanner: { ...(customOverrides.calloutBanner || {}), show: e.target.checked },
+                          })
+                        }
+                        className="w-3.5 h-3.5 accent-[#58111A]"
+                      />
+                      Visible
+                    </label>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-600 mb-1">Badge</label>
+                      <input
+                        type="text"
+                        value={customOverrides.calloutBanner?.badge || ""}
+                        onChange={(e) =>
+                          setCustomOverrides({
+                            ...customOverrides,
+                            calloutBanner: { ...(customOverrides.calloutBanner || {}), badge: e.target.value },
+                          })
+                        }
+                        placeholder="Devika's Atelier · Handcrafted Elegance"
+                        className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-600 mb-1">Background Color</label>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="color"
+                          value={customOverrides.calloutBanner?.bgColor || "#58111A"}
+                          onChange={(e) =>
+                            setCustomOverrides({
+                              ...customOverrides,
+                              calloutBanner: { ...(customOverrides.calloutBanner || {}), bgColor: e.target.value },
+                            })
+                          }
+                          className="w-8 h-8 rounded border border-slate-200 cursor-pointer"
+                        />
+                        <input
+                          type="text"
+                          value={customOverrides.calloutBanner?.bgColor || "#58111A"}
+                          onChange={(e) =>
+                            setCustomOverrides({
+                              ...customOverrides,
+                              calloutBanner: { ...(customOverrides.calloutBanner || {}), bgColor: e.target.value },
+                            })
+                          }
+                          className="flex-1 px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg font-mono"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-bold text-slate-600 mb-1">Title</label>
+                    <input
+                      type="text"
+                      value={customOverrides.calloutBanner?.title || ""}
+                      onChange={(e) =>
+                        setCustomOverrides({
+                          ...customOverrides,
+                          calloutBanner: { ...(customOverrides.calloutBanner || {}), title: e.target.value },
+                        })
+                      }
+                      placeholder="Woven with Devotion, Styled for Royalty"
+                      className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-600 mb-1">Primary Button Text</label>
+                      <input
+                        type="text"
+                        value={customOverrides.calloutBanner?.ctaPrimaryText || ""}
+                        onChange={(e) =>
+                          setCustomOverrides({
+                            ...customOverrides,
+                            calloutBanner: { ...(customOverrides.calloutBanner || {}), ctaPrimaryText: e.target.value },
+                          })
+                        }
+                        placeholder="Explore Full Couture"
+                        className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-600 mb-1">Secondary Button Text</label>
+                      <input
+                        type="text"
+                        value={customOverrides.calloutBanner?.ctaSecondaryText || ""}
+                        onChange={(e) =>
+                          setCustomOverrides({
+                            ...customOverrides,
+                            calloutBanner: { ...(customOverrides.calloutBanner || {}), ctaSecondaryText: e.target.value },
+                          })
+                        }
+                        placeholder="Consult With Devika"
+                        className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* D. Header & Footer Menu Two-Way Sync */}
+                <div className="space-y-3 border border-slate-200 rounded-xl p-3.5 bg-slate-50/50">
+                  <div className="flex items-center justify-between">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                      4. Header Navigation Links
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const curr = Array.isArray(customOverrides.headerMenu) ? customOverrides.headerMenu : [];
+                        setCustomOverrides({
+                          ...customOverrides,
+                          headerMenu: [...curr, { label: "New Link", href: "/shop" }],
+                        });
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[10px] font-bold"
+                    >
+                      + Add Header Link
+                    </button>
+                  </div>
+                  <div className="space-y-2">
+                    {(Array.isArray(customOverrides.headerMenu) ? customOverrides.headerMenu : []).map((item: any, idx: number) => (
+                      <div key={idx} className="grid grid-cols-12 gap-2 items-center">
+                        <input
+                          type="text"
+                          value={item.label || ""}
+                          onChange={(e) => {
+                            const next = [...(customOverrides.headerMenu || [])];
+                            next[idx] = { ...next[idx], label: e.target.value };
+                            setCustomOverrides({ ...customOverrides, headerMenu: next });
+                          }}
+                          placeholder="Label"
+                          className="col-span-5 px-2.5 py-1 text-xs bg-white border border-slate-200 rounded-lg"
+                        />
+                        <input
+                          type="text"
+                          value={item.href || ""}
+                          onChange={(e) => {
+                            const next = [...(customOverrides.headerMenu || [])];
+                            next[idx] = { ...next[idx], href: e.target.value };
+                            setCustomOverrides({ ...customOverrides, headerMenu: next });
+                          }}
+                          placeholder="/shop"
+                          className="col-span-6 px-2.5 py-1 text-xs bg-white border border-slate-200 rounded-lg font-mono"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = (customOverrides.headerMenu || []).filter((_: any, i: number) => i !== idx);
+                            setCustomOverrides({ ...customOverrides, headerMenu: next });
+                          }}
+                          className="col-span-1 text-red-500 hover:text-red-700 text-xs font-bold"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="flex items-center justify-between pt-2 border-t border-slate-200">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                      5. Footer Navigation Links
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const curr = Array.isArray(customOverrides.footerMenu) ? customOverrides.footerMenu : [];
+                        setCustomOverrides({
+                          ...customOverrides,
+                          footerMenu: [...curr, { label: "Footer Link", href: "/shop" }],
+                        });
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[10px] font-bold"
+                    >
+                      + Add Footer Link
+                    </button>
+                  </div>
+                  <div className="space-y-2">
+                    {(Array.isArray(customOverrides.footerMenu) ? customOverrides.footerMenu : []).map((item: any, idx: number) => (
+                      <div key={idx} className="grid grid-cols-12 gap-2 items-center">
+                        <input
+                          type="text"
+                          value={item.label || ""}
+                          onChange={(e) => {
+                            const next = [...(customOverrides.footerMenu || [])];
+                            next[idx] = { ...next[idx], label: e.target.value };
+                            setCustomOverrides({ ...customOverrides, footerMenu: next });
+                          }}
+                          placeholder="Label"
+                          className="col-span-5 px-2.5 py-1 text-xs bg-white border border-slate-200 rounded-lg"
+                        />
+                        <input
+                          type="text"
+                          value={item.href || ""}
+                          onChange={(e) => {
+                            const next = [...(customOverrides.footerMenu || [])];
+                            next[idx] = { ...next[idx], href: e.target.value };
+                            setCustomOverrides({ ...customOverrides, footerMenu: next });
+                          }}
+                          placeholder="/shop"
+                          className="col-span-6 px-2.5 py-1 text-xs bg-white border border-slate-200 rounded-lg font-mono"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = (customOverrides.footerMenu || []).filter((_: any, i: number) => i !== idx);
+                            setCustomOverrides({ ...customOverrides, footerMenu: next });
+                          }}
+                          className="col-span-1 text-red-500 hover:text-red-700 text-xs font-bold"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* RIGHT PANE: LIVE INTERACTIVE PREVIEW CANVAS (7 COLS) */}
@@ -2624,114 +3202,149 @@ export default function ThemesAdminPage() {
                     </div>
                   </div>
 
-                  {/* Second Row: Centered Navigation Menu */}
+                  {/* Second Row: Centered Navigation Menu (Synced two-way with live headerMenu) */}
                   <div
                     className="hidden sm:flex items-center justify-center gap-4 py-2 text-[9.5px] uppercase font-medium tracking-[0.12em] text-white"
                     style={{ backgroundColor: themeConfig.primaryColor || "#58111A" }}
                   >
-                    <span style={{ color: themeConfig.accentColor || "#DEB660" }}>Home</span>
-                    <span>Sarees</span>
-                    <span>Kurtis</span>
-                    <span>Aithrithi Lite</span>
-                    <span>Kanjivaram</span>
-                    <span>Collections</span>
+                    {(Array.isArray(customOverrides.headerMenu) && customOverrides.headerMenu.length > 0
+                      ? customOverrides.headerMenu
+                      : liveCatalog.headerMenu.length > 0
+                      ? liveCatalog.headerMenu
+                      : [
+                          { label: "Home" },
+                          { label: "Sarees" },
+                          { label: "Kurtis" },
+                          { label: "Aithrithi Lite" },
+                          { label: "Kanjivaram" },
+                          { label: "Collections" },
+                        ]
+                    )
+                      .slice(0, 7)
+                      .map((m: any, mi: number) => (
+                        <span
+                          key={mi}
+                          style={mi === 0 ? { color: themeConfig.accentColor || "#DEB660" } : undefined}
+                        >
+                          {m.label}
+                        </span>
+                      ))}
                   </div>
                 </div>
 
-                {/* 3. Preview Hero Section (Vedhika Widescreen Boutique Slider) */}
-                <div
-                  className="relative overflow-hidden min-h-[260px] sm:min-h-[340px] flex items-center select-none"
-                  style={{
-                    backgroundColor: customOverrides.cardBg,
-                    borderColor: "rgba(0,0,0,0.06)",
-                  }}
-                >
-                  <img
-                    src={
-                      Array.isArray(customOverrides.heroSlides) && customOverrides.heroSlides.length > 0
-                        ? customOverrides.heroSlides[0].mediaUrl
-                        : themeConfig.bannerImageUrl || activeThemeObj.hero.imageUrl
-                    }
-                    alt="Hero Preview"
-                    className="absolute inset-0 w-full h-full object-cover"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/20" />
-
-                  <div className="relative z-10 p-6 sm:p-10 max-w-lg space-y-2.5 text-white">
+                {/* 3. Preview Hero Section (Synced two-way with live Hero Slides & PNG Title) */}
+                {(() => {
+                  const firstSlide =
+                    Array.isArray(customOverrides.heroSlides) && customOverrides.heroSlides.length > 0
+                      ? customOverrides.heroSlides[0]
+                      : null;
+                  const heroSrc =
+                    viewportMode === "mobile"
+                      ? firstSlide?.mobileImageUrl ||
+                        customOverrides.heroMobileImageUrl ||
+                        firstSlide?.mediaUrl ||
+                        themeConfig.bannerImageUrl ||
+                        activeThemeObj.hero.imageUrl
+                      : firstSlide?.mediaUrl || themeConfig.bannerImageUrl || activeThemeObj.hero.imageUrl;
+                  const titlePng = firstSlide?.titleImageUrl || customOverrides.heroTitleImageUrl;
+                  return (
                     <div
-                      className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[8.5px] font-bold uppercase tracking-[0.18em]"
+                      className="relative overflow-hidden min-h-[260px] sm:min-h-[340px] flex items-center select-none"
                       style={{
-                        backgroundColor: "rgba(222,182,96,0.25)",
-                        color: "#DEB660",
-                        borderRadius: customOverrides.badgeRadius === "rounded-full" ? "9999px" : "0px",
+                        backgroundColor: customOverrides.cardBg,
+                        borderColor: "rgba(0,0,0,0.06)",
                       }}
                     >
-                      <Sparkles className="w-2.5 h-2.5" />
-                      <span>{customOverrides.heroBadge || "AITHRITHI BOUTIQUE"}</span>
-                    </div>
+                      <img
+                        src={heroSrc}
+                        alt="Hero Preview"
+                        className="absolute inset-0 w-full h-full object-cover"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/20" />
 
-                    <h2 className="text-xl sm:text-3xl font-serif font-bold leading-tight tracking-tight text-white drop-shadow-sm">
-                      {customOverrides.heroTitleImageUrl ? (
-                        <img
-                          src={customOverrides.heroTitleImageUrl}
-                          alt="PNG Hero Title"
-                          className="max-h-20 w-auto object-contain"
-                        />
-                      ) : (
-                        themeConfig.bannerHeadline || "The Art of Kerala Designer Couture"
-                      )}
-                    </h2>
-
-                    <p className="text-[10px] sm:text-[11px] text-slate-200 line-clamp-2 leading-relaxed font-sans drop-shadow-xs">
-                      {themeConfig.bannerSubheadline || "Handcrafted pure tussar silks, artisanal sarees, and festive designer kurtis."}
-                    </p>
-
-                    <div className="pt-2 flex items-center gap-2">
-                      <button
-                        type="button"
-                        className="px-5 py-2 font-bold text-[10px] sm:text-[11px] uppercase tracking-[0.16em] bg-white text-[#222222] hover:bg-[#DEB660] hover:text-black transition-all shadow-md active:scale-95"
-                        style={{
-                          borderRadius: customOverrides.buttonRadius === "rounded-full" ? "9999px" : "0px",
-                        }}
-                      >
-                        {customOverrides.ctaPrimary || "SHOP NOW"}
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Square Controls Preview */}
-                  <div className="absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 bg-black/40 border border-white/20 text-white flex items-center justify-center text-xs">
-                    &lt;
-                  </div>
-                  <div className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 bg-black/40 border border-white/20 text-white flex items-center justify-center text-xs">
-                    &gt;
-                  </div>
-                </div>
-
-                {/* 3.5 Preview Product Categories (Vedhika 5 Double-Framed Rounded Tiles) */}
-                <div className="p-4 sm:p-5 border-b border-[#F0F0F0] bg-white">
-                  <h4 className="text-xs font-serif font-bold text-center text-[#222222] tracking-tight mb-3">
-                    Product Categories
-                  </h4>
-                  <div className="grid grid-cols-5 gap-2">
-                    {[
-                      { name: "Sarees", img: "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=400&q=80" },
-                      { name: "Kurtis", img: "https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=400&q=80" },
-                      { name: "Aithrithi Lite", img: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=400&q=80" },
-                      { name: "Kanjivaram", img: "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=400&q=80" },
-                      { name: "Festive Couture", img: "https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=400&q=80" },
-                    ].map((cat, ci) => (
-                      <div key={ci} className="flex flex-col items-center">
-                        <div className="w-full aspect-square border border-[#DCDCDC] rounded-xl p-1 bg-white shadow-2xs overflow-hidden">
-                          <img src={cat.img} alt={cat.name} className="w-full h-full object-cover rounded-lg" />
+                      <div className="relative z-10 p-6 sm:p-10 max-w-lg space-y-2.5 text-white">
+                        <div
+                          className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[8.5px] font-bold uppercase tracking-[0.18em]"
+                          style={{
+                            backgroundColor: "rgba(222,182,96,0.25)",
+                            color: themeConfig.accentColor || "#DEB660",
+                            borderRadius: customOverrides.badgeRadius === "rounded-full" ? "9999px" : "0px",
+                          }}
+                        >
+                          <Sparkles className="w-2.5 h-2.5" />
+                          <span>{firstSlide?.badge || customOverrides.heroBadge || "AITHRITHI BOUTIQUE"}</span>
                         </div>
-                        <span className="text-[9px] font-sans font-medium text-[#222222] mt-1 text-center truncate w-full">
-                          {cat.name}
-                        </span>
+
+                        <h2 className="text-xl sm:text-3xl font-serif font-bold leading-tight tracking-tight text-white drop-shadow-sm">
+                          {titlePng ? (
+                            <img
+                              src={titlePng}
+                              alt="PNG Hero Title"
+                              className="max-h-20 w-auto object-contain"
+                            />
+                          ) : (
+                            firstSlide?.title || themeConfig.bannerHeadline || "The Art of Kerala Designer Couture"
+                          )}
+                        </h2>
+
+                        <p className="text-[10px] sm:text-[11px] text-slate-200 line-clamp-2 leading-relaxed font-sans drop-shadow-xs">
+                          {firstSlide?.subtitle || themeConfig.bannerSubheadline || "Handcrafted pure tussar silks, artisanal sarees, and festive designer kurtis."}
+                        </p>
+
+                        <div className="pt-2 flex items-center gap-2">
+                          <button
+                            type="button"
+                            className="px-5 py-2 font-bold text-[10px] sm:text-[11px] uppercase tracking-[0.16em] bg-white text-[#222222] hover:bg-[#DEB660] hover:text-black transition-all shadow-md active:scale-95"
+                            style={{
+                              borderRadius: customOverrides.buttonRadius === "rounded-full" ? "9999px" : "0px",
+                            }}
+                          >
+                            {firstSlide?.ctaText || customOverrides.ctaPrimary || "SHOP NOW"}
+                          </button>
+                        </div>
                       </div>
-                    ))}
+
+                      {/* Bottom Pagination Dots Preview (No side arrows) */}
+                      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 z-10">
+                        <span className="w-5 h-1 rounded-full bg-white" />
+                        <span className="w-1.5 h-1 rounded-full bg-white/40" />
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {/* 3.5 Preview Product Categories (Live DB Categories Two-Way Synced) */}
+                {customOverrides.homepageSections?.showCategoriesSection !== false && (
+                  <div className="p-4 sm:p-5 border-b border-[#F0F0F0]" style={{ backgroundColor: customOverrides.cardBg || "#FFFFFF" }}>
+                    <h4 className="text-xs font-serif font-bold text-center tracking-tight mb-1" style={{ color: customOverrides.textColor || "#222222" }}>
+                      {customOverrides.homepageSections?.categoriesTitle || "Product Categories"}
+                    </h4>
+                    <div className="grid grid-cols-5 gap-2 mt-3">
+                      {(liveCatalog.categories.length > 0
+                        ? liveCatalog.categories.slice(0, 5).map((c: any) => ({
+                            name: c.name,
+                            img: c.image || "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=400&q=80",
+                          }))
+                        : [
+                            { name: "Sarees", img: "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=400&q=80" },
+                            { name: "Kurtis", img: "https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=400&q=80" },
+                            { name: "Aithrithi Lite", img: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=400&q=80" },
+                            { name: "Kanjivaram", img: "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=400&q=80" },
+                            { name: "Festive Couture", img: "https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=400&q=80" },
+                          ]
+                      ).map((cat: any, ci: number) => (
+                        <div key={ci} className="flex flex-col items-center">
+                          <div className="w-full aspect-square border border-[#DCDCDC] rounded-xl p-1 bg-white shadow-2xs overflow-hidden">
+                            <img src={cat.img} alt={cat.name} className="w-full h-full object-cover rounded-lg" />
+                          </div>
+                          <span className="text-[9px] font-sans font-medium mt-1 text-center truncate w-full" style={{ color: customOverrides.textColor || "#222222" }}>
+                            {cat.name}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                </div>
+                )}
 
                 {/* 4. Preview Trust Badges */}
                 {customOverrides.showTrustBadges !== false && (customOverrides.trustBadges || []).length > 0 && (
@@ -2774,55 +3387,118 @@ export default function ThemesAdminPage() {
                   </div>
                 )}
 
-                {/* 5. Preview Product Cards (Vedhika 2:3 Tall Portrait Cards) */}
-                <div className="p-4 sm:p-5 space-y-3 bg-[#FAF7F5]">
-                  <div className="flex items-center justify-between">
-                    <h4 className="text-xs font-serif font-bold text-[#222222] tracking-tight">
-                      New Arrivals (Sample 2:3 Grid)
-                    </h4>
-                    <span className="text-[10px] text-[#DEB660] font-bold uppercase tracking-wider">View All</span>
-                  </div>
+                {/* 5. Preview Product Cards (Live DB Products Two-Way Synced) */}
+                {customOverrides.homepageSections?.showFeaturedSection !== false && (
+                  <div className="p-4 sm:p-5 space-y-3" style={{ backgroundColor: customOverrides.backgroundColor || "#FAF7F5" }}>
+                    <div className="flex items-center justify-between">
+                      <h4 className="text-xs font-serif font-bold tracking-tight" style={{ color: customOverrides.textColor || "#222222" }}>
+                        {customOverrides.homepageSections?.featuredTitle || "New Arrivals"}
+                      </h4>
+                      <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: themeConfig.accentColor || "#DEB660" }}>
+                        {customOverrides.homepageSections?.featuredCtaText || "View More"}
+                      </span>
+                    </div>
 
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    {[
-                      { title: "Crimson Tussar Silk Saree", price: "Rs. 8,450.00", badge: "SOLD OUT", badgeBg: "#D9383A", img: "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=400&q=80" },
-                      { title: "Mustard Embroidered Anarkali", price: "Rs. 5,200.00", badge: "15% OFF", badgeBg: "#DEB660", img: "https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=400&q=80" },
-                      { title: "Aithrithi Lite Mulmul Saree", price: "Rs. 3,450.00", badge: "POPULAR", badgeBg: "#222222", img: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=400&q=80" },
-                      { title: "Gold Kanjivaram Bridal Saree", price: "Rs. 18,900.00", badge: "NEW", badgeBg: "#DEB660", img: "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=400&q=80" },
-                    ].map((p, i) => (
-                      <div
-                        key={i}
-                        className="rounded-none border border-[#EDEDED] p-2 flex flex-col justify-between shadow-2xs bg-white"
-                      >
-                        <div className="aspect-[2/3] rounded-none overflow-hidden bg-slate-100 mb-2 relative">
-                          <img src={p.img} alt={p.title} className="w-full h-full object-cover" />
-                          <span
-                            className="absolute top-1.5 left-1.5 px-1.5 py-0.2 rounded-none text-[8px] font-sans font-bold uppercase tracking-wider text-white"
-                            style={{ backgroundColor: p.badgeBg }}
-                          >
-                            {p.badge}
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                      {(liveCatalog.products.length > 0
+                        ? liveCatalog.products.slice(0, 4).map((p: any) => ({
+                            title: p.title,
+                            price: `₹${Number(p.salePrice || p.regularPrice || 0).toLocaleString("en-IN")}`,
+                            badge: p.stockQuantity <= 0 ? "SOLD OUT" : p.salePrice && p.regularPrice && p.salePrice < p.regularPrice ? "SALE" : "NEW",
+                            badgeBg: p.stockQuantity <= 0 ? "#D9383A" : themeConfig.accentColor || "#DEB660",
+                            img: p.images?.[0]?.url || "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=400&q=80",
+                          }))
+                        : [
+                            { title: "Crimson Tussar Silk Saree", price: "Rs. 8,450.00", badge: "SOLD OUT", badgeBg: "#D9383A", img: "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=400&q=80" },
+                            { title: "Mustard Embroidered Anarkali", price: "Rs. 5,200.00", badge: "15% OFF", badgeBg: "#DEB660", img: "https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=400&q=80" },
+                            { title: "Aithrithi Lite Mulmul Saree", price: "Rs. 3,450.00", badge: "POPULAR", badgeBg: "#222222", img: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=400&q=80" },
+                            { title: "Gold Kanjivaram Bridal Saree", price: "Rs. 18,900.00", badge: "NEW", badgeBg: "#DEB660", img: "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=400&q=80" },
+                          ]
+                      ).map((p: any, i: number) => (
+                        <div
+                          key={i}
+                          className="rounded-none border border-[#EDEDED] p-2 flex flex-col justify-between shadow-2xs"
+                          style={{ backgroundColor: customOverrides.cardBg || "#FFFFFF" }}
+                        >
+                          <div className="aspect-[2/3] rounded-none overflow-hidden bg-slate-100 mb-2 relative">
+                            <img src={p.img} alt={p.title} className="w-full h-full object-cover" />
+                            <span
+                              className="absolute top-1.5 left-1.5 px-1.5 py-0.2 rounded-none text-[8px] font-sans font-bold uppercase tracking-wider text-white"
+                              style={{ backgroundColor: p.badgeBg }}
+                            >
+                              {p.badge}
+                            </span>
+                          </div>
+                          <p className="text-[10px] font-sans font-medium uppercase tracking-[0.03em] truncate leading-tight" style={{ color: customOverrides.textColor || "#222222" }}>{p.title}</p>
+                          <div className="flex items-center justify-between mt-1 pt-1 border-t border-[#F0F0F0]">
+                            <span className="text-[10px] font-semibold font-sans" style={{ color: customOverrides.textColor || "#222222" }}>{p.price}</span>
+                            <span className="text-[8px] uppercase font-bold" style={{ color: themeConfig.accentColor || "#DEB660" }}>View</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* 5.5 Preview Mid-Page Editorial & Bottom Callout Banners */}
+                {customOverrides.editorialBanner?.show !== false && (
+                  <div className="px-4 pb-3 bg-white">
+                    <div className="relative h-24 overflow-hidden flex items-center px-5 text-white">
+                      <img
+                        src={customOverrides.editorialBanner?.imageUrl || "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1200&q=80"}
+                        alt="Editorial"
+                        className="absolute inset-0 w-full h-full object-cover"
+                      />
+                      <div className="absolute inset-0 bg-black/55" />
+                      <div className="relative z-10 flex items-center justify-between w-full">
+                        <div>
+                          <span className="text-[8px] uppercase tracking-widest text-[#DEB660] font-bold block">
+                            {customOverrides.editorialBanner?.badge || "Aithrithi Lite · Couture Atelier"}
                           </span>
+                          <h5 className="text-sm font-serif font-bold">
+                            {customOverrides.editorialBanner?.title || "Style Within Reach"}
+                          </h5>
                         </div>
-                        <p className="text-[10px] font-sans font-medium uppercase tracking-[0.03em] truncate leading-tight text-[#222222]">{p.title}</p>
-                        <div className="flex items-center justify-between mt-1 pt-1 border-t border-[#F0F0F0]">
-                          <span className="text-[10px] font-semibold text-[#222222] font-sans">{p.price}</span>
-                          <span className="text-[8px] uppercase font-bold text-[#DEB660]">View</span>
-                        </div>
+                        <span className="px-3 py-1 bg-white text-[#222222] text-[9px] font-bold uppercase tracking-wider">
+                          {customOverrides.editorialBanner?.ctaText || "Shop Collection"}
+                        </span>
                       </div>
-                    ))}
+                    </div>
                   </div>
-                </div>
+                )}
 
-                {/* 6. Preview Footer (Vedhika Signature Light Gray + Rich Gold Bar) */}
+                {customOverrides.calloutBanner?.show !== false && (
+                  <div
+                    className="p-4 text-center text-white space-y-1.5"
+                    style={{ backgroundColor: customOverrides.calloutBanner?.bgColor || themeConfig.primaryColor || "#58111A" }}
+                  >
+                    <span className="text-[8px] uppercase tracking-widest text-[#DEB660] font-bold block">
+                      {customOverrides.calloutBanner?.badge || "Devika's Atelier · Handcrafted Elegance"}
+                    </span>
+                    <h5 className="text-sm font-serif font-bold">
+                      {customOverrides.calloutBanner?.title || "Woven with Devotion, Styled for Royalty"}
+                    </h5>
+                  </div>
+                )}
+
+                {/* 6. Preview Footer (Synced Two-Way) */}
                 <div className="bg-[#F5F5F7] border-t border-[#E5E5E5] text-[#222222] text-[10px] mt-auto">
                   <div className="p-4 grid grid-cols-2 sm:grid-cols-4 gap-3 text-left">
                     <div>
-                      <strong className="block text-[10px] uppercase font-bold tracking-wider mb-1">Aithrithi Atelier</strong>
+                      <strong className="block text-[10px] uppercase font-bold tracking-wider mb-1">{themeConfig.brandName || "Aithrithi Atelier"}</strong>
                       <p className="text-[9px] text-slate-500">The First Designer Fashion Store from Kerala · By Devika</p>
                     </div>
                     <div>
-                      <strong className="block text-[10px] uppercase font-bold tracking-wider mb-1">Collections</strong>
-                      <p className="text-[9px] text-slate-500">Sarees · Kurtis · Aithrithi Lite</p>
+                      <strong className="block text-[10px] uppercase font-bold tracking-wider mb-1">Navigation</strong>
+                      <p className="text-[9px] text-slate-500">
+                        {(Array.isArray(customOverrides.footerMenu) && customOverrides.footerMenu.length > 0
+                          ? customOverrides.footerMenu
+                          : liveCatalog.footerMenu
+                        )
+                          .slice(0, 3)
+                          .map((m: any) => m.label)
+                          .join(" · ") || "Sarees · Kurtis · Aithrithi Lite"}
+                      </p>
                     </div>
                     <div>
                       <strong className="block text-[10px] uppercase font-bold tracking-wider mb-1">Customer Care</strong>

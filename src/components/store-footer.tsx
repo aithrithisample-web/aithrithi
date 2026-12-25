@@ -75,7 +75,14 @@ export default function StoreFooter({ theme, customPages = [], categories = [] }
   const displayCollections = categories && categories.length > 0 ? categories : defaultCollections;
 
   return (
-    <footer id="nt_footer" className="w-full bg-white border-t border-[#EBEBEB] font-sans">
+    <footer
+      id="nt_footer"
+      className="w-full border-t border-[#EBEBEB] font-sans"
+      style={{
+        backgroundColor: customOverrides?.cardBg || "#FFFFFF",
+        color: customOverrides?.textColor || "#222222",
+      }}
+    >
       {/* =====================================================
           FOOTER TOP — 4 Columns (Vedhika Boutique Shopify Style)
           ===================================================== */}

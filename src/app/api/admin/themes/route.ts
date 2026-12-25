@@ -4,6 +4,11 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { enforceApiFeatureAccess } from "@/lib/permissions";
 import { invalidateStoreThemeCache } from "@/lib/theme-cache";
+import {
+  adBannerToHeroSlide,
+  revalidateStorefrontPages,
+  syncThemeSlidesToAds,
+} from "@/lib/theme-ads-sync";
 
 export async function GET() {
   try {
@@ -53,25 +58,113 @@ export async function GET() {
     let heroSlides: any[] = [];
     let trustBadges: any[] = [];
     let showTrustBadges: boolean = true;
+    let parsedSocial: any = {};
     if (themeSetting?.socialLinksJson) {
       try {
-        const parsed = JSON.parse(themeSetting.socialLinksJson);
-        if (Array.isArray(parsed?.customThemes)) {
-          customThemes = parsed.customThemes;
+        parsedSocial = JSON.parse(themeSetting.socialLinksJson);
+        if (Array.isArray(parsedSocial?.customThemes)) {
+          customThemes = parsedSocial.customThemes;
         }
-        if (Array.isArray(parsed?.heroSlides)) {
-          heroSlides = parsed.heroSlides;
+        if (Array.isArray(parsedSocial?.heroSlides)) {
+          heroSlides = parsedSocial.heroSlides;
         }
-        if (Array.isArray(parsed?.trustBadges)) {
-          trustBadges = parsed.trustBadges;
+        if (Array.isArray(parsedSocial?.trustBadges)) {
+          trustBadges = parsedSocial.trustBadges;
         }
-        if (parsed?.showTrustBadges !== undefined) {
-          showTrustBadges = parsed.showTrustBadges;
+        if (parsedSocial?.showTrustBadges !== undefined) {
+          showTrustBadges = parsedSocial.showTrustBadges;
         }
       } catch (e) {}
     }
 
-    return NextResponse.json({ success: true, theme: themeSetting, customThemes, heroSlides, trustBadges, showTrustBadges });
+    // Load live storefront banners, menus, categories & products for true two-way sync
+    const [storeSettingsRows, liveCategories, liveProducts] = await Promise.all([
+      prisma.storeSetting
+        .findMany({
+          where: { key: { in: ["ads_banners_json", "store_header_menu", "store_footer_menu"] } },
+        })
+        .catch(() => []),
+      prisma.category
+        .findMany({
+          where: { isActive: true, parentId: null },
+          orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+          select: { id: true, name: true, slug: true, image: true },
+          take: 8,
+        })
+        .catch(() => []),
+      prisma.product
+        .findMany({
+          where: { status: "PUBLISHED" },
+          orderBy: { createdAt: "desc" },
+          select: {
+            id: true,
+            title: true,
+            slug: true,
+            regularPrice: true,
+            salePrice: true,
+            stockQuantity: true,
+            featured: true,
+            images: { take: 1, orderBy: { sortOrder: "asc" }, select: { url: true } },
+          },
+          take: 8,
+        })
+        .catch(() => []),
+    ]);
+
+    const settingsMap = new Map(storeSettingsRows.map((r) => [r.key, r.value]));
+    let promoAds: any[] = [];
+    const adsJsonRaw = settingsMap.get("ads_banners_json");
+    if (adsJsonRaw) {
+      try {
+        const parsedAds = JSON.parse(adsJsonRaw);
+        if (Array.isArray(parsedAds)) {
+          const heroAds = parsedAds.filter(
+            (ad: any) => (ad.position === "HERO_BANNER" || !ad.position) && ad.isActive !== false
+          );
+          promoAds = parsedAds.filter(
+            (ad: any) => (ad.position === "PROMO_MIDDLE" || ad.position === "FOOTER_SPOTLIGHT") && ad.isActive !== false
+          );
+          if (heroAds.length > 0) {
+            heroSlides = heroAds.map(adBannerToHeroSlide);
+          }
+        }
+      } catch {}
+    }
+
+    let headerMenu: any[] = Array.isArray(parsedSocial?.headerMenu) ? parsedSocial.headerMenu : [];
+    let footerMenu: any[] = Array.isArray(parsedSocial?.footerMenu) ? parsedSocial.footerMenu : [];
+    try {
+      const hm = settingsMap.get("store_header_menu");
+      if (hm && headerMenu.length === 0) headerMenu = JSON.parse(hm);
+    } catch {}
+    try {
+      const fm = settingsMap.get("store_footer_menu");
+      if (fm && footerMenu.length === 0) footerMenu = JSON.parse(fm);
+    } catch {}
+
+    // Keep merged theme.socialLinksJson synchronized with live heroSlides & menus when returned to Editor
+    const syncedSocialLinksJson = JSON.stringify({
+      ...parsedSocial,
+      heroSlides,
+      ...(headerMenu.length > 0 ? { headerMenu } : {}),
+      ...(footerMenu.length > 0 ? { footerMenu } : {}),
+    });
+
+    return NextResponse.json({
+      success: true,
+      theme: { ...themeSetting, socialLinksJson: syncedSocialLinksJson },
+      customThemes,
+      heroSlides,
+      trustBadges,
+      showTrustBadges,
+      liveCatalog: {
+        categories: liveCategories,
+        products: liveProducts,
+        promoAds,
+        headerMenu,
+        footerMenu,
+      },
+    });
   } catch (err: any) {
     return NextResponse.json({ success: false, error: err.message }, { status: 500 });
   }
@@ -234,12 +327,46 @@ export async function PUT(req: NextRequest) {
       },
     });
 
+    // Two-way sync back to StoreSetting (ads_banners_json HERO_BANNER slides, menus, brand name)
+    if (Array.isArray(socialObj.heroSlides)) {
+      await syncThemeSlidesToAds(socialObj.heroSlides);
+    }
+    if (Array.isArray(socialObj.headerMenu)) {
+      await prisma.storeSetting
+        .upsert({
+          where: { key: "store_header_menu" },
+          update: { value: JSON.stringify(socialObj.headerMenu) },
+          create: { key: "store_header_menu", value: JSON.stringify(socialObj.headerMenu) },
+        })
+        .catch(() => {});
+    }
+    if (Array.isArray(socialObj.footerMenu)) {
+      await prisma.storeSetting
+        .upsert({
+          where: { key: "store_footer_menu" },
+          update: { value: JSON.stringify(socialObj.footerMenu) },
+          create: { key: "store_footer_menu", value: JSON.stringify(socialObj.footerMenu) },
+        })
+        .catch(() => {});
+    }
+    if (typeof brandName === "string" && brandName.trim().length > 0) {
+      await prisma.storeSetting
+        .upsert({
+          where: { key: "store_name" },
+          update: { value: brandName.trim() },
+          create: { key: "store_name", value: brandName.trim() },
+        })
+        .catch(() => {});
+    }
+
     invalidateStoreThemeCache();
+    revalidateStorefrontPages();
     return NextResponse.json({
       success: true,
-      message: "Theme customization saved & deployed!",
+      message: "Theme customization saved & synced two-way with live storefront!",
       theme: updated,
       customThemes: socialObj.customThemes || [],
+      heroSlides: socialObj.heroSlides || [],
     });
   } catch (err: any) {
     console.error("Theme PUT error:", err);
