@@ -78,10 +78,18 @@ export async function syncAdsToThemeSlides(allAds: any[]) {
     }
 
     socialObj.heroSlides = mappedSlides;
+    if (mappedSlides.length > 0 && mappedSlides[0]?.mobileImageUrl) {
+      socialObj.heroMobileImageUrl = mappedSlides[0].mobileImageUrl;
+    }
 
     await prisma.storeThemeSetting.update({
       where: { id: themeSetting.id },
-      data: { socialLinksJson: JSON.stringify(socialObj) },
+      data: {
+        socialLinksJson: JSON.stringify(socialObj),
+        ...(mappedSlides.length > 0 && mappedSlides[0]?.mediaUrl
+          ? { bannerImageUrl: mappedSlides[0].mediaUrl }
+          : {}),
+      },
     });
   } catch (err) {
     console.error("[syncAdsToThemeSlides] failed:", err);

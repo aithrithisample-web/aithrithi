@@ -57,6 +57,8 @@ interface HeroBannerSliderProps {
   fallbackMobileTitleConfig?: Partial<HeroViewportTitleConfig>;
   fallbackTitleShadow?: boolean;
   fallbackTagline: string;
+  fallbackCtaText?: string;
+  fallbackCtaLink?: string;
   themeDef: AvroThemeDefinition;
   isDarkHero: boolean;
   primaryColor: string;
@@ -76,6 +78,8 @@ export function HeroBannerSlider({
   fallbackMobileTitleConfig,
   fallbackTitleShadow = true,
   fallbackTagline,
+  fallbackCtaText = "SHOP NOW",
+  fallbackCtaLink = "/shop",
   themeDef,
   isDarkHero,
   primaryColor,
@@ -265,10 +269,10 @@ export function HeroBannerSlider({
         {/* SHOP NOW / SHOP COLLECTION BUTTON — Anchored Gracefully to Bottom */}
         <div className="absolute bottom-7 sm:bottom-10 inset-x-0 flex justify-center z-20 pointer-events-auto px-4">
           <Link
-            href="/shop"
+            href={fallbackCtaLink || "/shop"}
             className="inline-block px-7 py-3 sm:px-9 sm:py-3.5 text-xs sm:text-[13px] font-sans font-bold uppercase tracking-[0.2em] bg-white text-black hover:bg-[#DEB660] hover:text-black transition-all duration-300 rounded-none shadow-xl active:scale-95 border border-black/10"
           >
-            SHOP NOW
+            {fallbackCtaText || "SHOP NOW"}
           </Link>
         </div>
       </div>

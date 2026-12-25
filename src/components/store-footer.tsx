@@ -191,9 +191,9 @@ export default function StoreFooter({ theme, customPages = [], categories = [] }
               Quick Links
             </h3>
             <ul className="space-y-2.5 text-[13px] text-[#878787]">
-              {dynamicQuickLinks.map((link, idx) => (
+              {dynamicQuickLinks.map((link: any, idx: number) => (
                 <li key={idx}>
-                  <Link href={link.url} className="hover:text-[#DEB660] transition-colors">
+                  <Link href={link.url || link.href || "/"} className="hover:text-[#DEB660] transition-colors">
                     {link.label}
                   </Link>
                 </li>
@@ -215,9 +215,9 @@ export default function StoreFooter({ theme, customPages = [], categories = [] }
               Customer Service
             </h3>
             <ul className="space-y-2.5 text-[13px] text-[#878787]">
-              {dynamicPolicyLinks.map((link, idx) => (
+              {dynamicPolicyLinks.map((link: any, idx: number) => (
                 <li key={idx}>
-                  <Link href={link.url} className="hover:text-[#DEB660] transition-colors">
+                  <Link href={link.url || link.href || "/"} className="hover:text-[#DEB660] transition-colors">
                     {link.label}
                   </Link>
                 </li>

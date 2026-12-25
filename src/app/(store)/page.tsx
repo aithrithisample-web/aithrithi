@@ -175,11 +175,8 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
   const textMutedColor = !themeParam && customOverrides.textMuted ? customOverrides.textMuted : themeDef.palette.textMuted;
   const buttonRadius = !themeParam && customOverrides.buttonRadius ? customOverrides.buttonRadius : themeDef.typography.buttonRadius;
   const badgeRadius = !themeParam && customOverrides.badgeRadius ? customOverrides.badgeRadius : themeDef.typography.badgeRadius;
-  const heroBadge = !themeParam && (dbTheme?.heroBadge || customOverrides.heroBadge) ? (dbTheme?.heroBadge || customOverrides.heroBadge) : themeDef.hero.badge;
-  const headlineHighlight = !themeParam && customOverrides.headlineHighlight !== undefined ? customOverrides.headlineHighlight : themeDef.hero.headlineHighlight;
   const ctaPrimary = !themeParam && (dbTheme?.heroCtaText || customOverrides.ctaPrimary) ? (dbTheme?.heroCtaText || customOverrides.ctaPrimary) : themeDef.hero.ctaPrimary;
   const ctaPrimaryLink = !themeParam && dbTheme?.heroCtaLink ? dbTheme.heroCtaLink : "/shop";
-  const ctaSecondary = !themeParam && customOverrides.ctaSecondary ? customOverrides.ctaSecondary : themeDef.hero.ctaSecondary;
   const showTrustBadges = !themeParam && customOverrides.showTrustBadges !== undefined ? customOverrides.showTrustBadges : true;
   const trustBadges = !themeParam && Array.isArray(customOverrides.trustBadges) ? customOverrides.trustBadges : themeDef.trustBadges;
 
@@ -345,12 +342,14 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
           slides={effectiveHeroSlides}
           fallbackImage={activeAds[0]?.imageUrl || heroImage || "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=2400&q=95"}
           fallbackMobileImage={customOverrides.heroMobileImageUrl || undefined}
-          fallbackTitle={themeDef.name}
+          fallbackTitle={headline}
           fallbackTitleImageUrl={customOverrides.heroTitleImageUrl || undefined}
           fallbackDesktopTitleConfig={customOverrides.heroTitleDesktop || undefined}
           fallbackMobileTitleConfig={customOverrides.heroTitleMobile || undefined}
           fallbackTitleShadow={customOverrides.heroTitleShadow !== false}
-          fallbackTagline={themeDef.tagline}
+          fallbackTagline={subheadline}
+          fallbackCtaText={ctaPrimary}
+          fallbackCtaLink={ctaPrimaryLink}
           themeDef={themeDef}
           isDarkHero={isDarkHero}
           primaryColor={primaryColor}

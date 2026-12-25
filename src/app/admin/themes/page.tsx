@@ -58,6 +58,13 @@ import { AVRO_THEMES, AvroThemeDefinition, resolveStoreTheme, getAllThemes } fro
 import { LockedFeatureBanner } from "@/components/admin/LockedFeatureBanner";
 import { PlanTier } from "@/lib/license-core";
 import { HeroPngTitleEditor } from "@/components/admin/hero-png-title-editor";
+import {
+  bgFocusToCssPosition,
+  DEFAULT_DESKTOP_HERO_TITLE_CONFIG,
+  DEFAULT_MOBILE_HERO_TITLE_CONFIG,
+  getHeroTitlePreviewStyle,
+  normalizeHeroViewportConfig,
+} from "@/lib/hero-title";
 
 const BASIC_ALLOWED_THEMES = ["VEDHIKA_BOUTIQUE", "AITHRITHI_MAROON", "COUTURE_NOVA_LOFT", "AVRO_SIGNATURE", "FASHION_NOIR", "TALIM_DEFAULT"];
 
@@ -75,10 +82,8 @@ export default function ThemesAdminPage() {
     textMuted: "#64748B",
     buttonRadius: "rounded-xl",
     badgeRadius: "rounded-full",
-    heroBadge: "AVRO STANDARD COMMERCE ENGINE 2026",
-    headlineHighlight: "favourite.",
-    ctaPrimary: "Shop By Category",
-    ctaSecondary: "Explore Products",
+    ctaPrimary: "SHOP NOW",
+    heroMobileImageUrl: "",
     announcementBg: "#0A192F",
     announcementTextColor: "#FFFFFF",
     trustBadges: [
@@ -105,20 +110,50 @@ export default function ThemesAdminPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [isUploadingHero, setIsUploadingHero] = useState(false);
+  const [isUploadingMobileHero, setIsUploadingMobileHero] = useState(false);
+  const [isUploadingBrandLogo, setIsUploadingBrandLogo] = useState(false);
+  const [isUploadingFooterLogo, setIsUploadingFooterLogo] = useState(false);
   const [selectedFilter, setSelectedFilter] = useState<string>("ALL");
   const [activatingCode, setActivatingCode] = useState<string | null>(null);
   const [uploadingThemeSlideIndex, setUploadingThemeSlideIndex] = useState<number | null>(null);
+  const [uploadingSlideMobileIndex, setUploadingSlideMobileIndex] = useState<number | null>(null);
+  const [uploadingSlidePngIndex, setUploadingSlidePngIndex] = useState<number | null>(null);
 
   // Image Studio Cropper & Resizer States
   const [isCropperOpen, setIsCropperOpen] = useState(false);
   const [cropperTargetUrl, setCropperTargetUrl] = useState<string>("");
   const [editingSlideIndex, setEditingSlideIndex] = useState<number | null>(null);
+  const [editingCropField, setEditingCropField] = useState<"desktop" | "mobile">("desktop");
 
   const handleCropperSave = (processedUrl: string) => {
     if (editingSlideIndex !== null && editingSlideIndex >= 0) {
-      handleUpdateThemeSlide(editingSlideIndex, "mediaUrl", processedUrl);
+      handleUpdateThemeSlide(
+        editingSlideIndex,
+        editingCropField === "mobile" ? "mobileImageUrl" : "mediaUrl",
+        processedUrl
+      );
+    } else if (editingCropField === "mobile") {
+      setCustomOverrides((prev: any) => {
+        const slides = Array.isArray(prev.heroSlides) ? [...prev.heroSlides] : [];
+        if (slides.length === 1) {
+          slides[0] = { ...slides[0], mobileImageUrl: processedUrl };
+        }
+        return {
+          ...prev,
+          heroMobileImageUrl: processedUrl,
+          ...(slides.length === 1 ? { heroSlides: slides } : {}),
+        };
+      });
     } else {
       setThemeConfig({ ...themeConfig, bannerImageUrl: processedUrl });
+      setCustomOverrides((prev: any) => {
+        const slides = Array.isArray(prev.heroSlides) ? [...prev.heroSlides] : [];
+        if (slides.length === 1) {
+          slides[0] = { ...slides[0], mediaUrl: processedUrl };
+          return { ...prev, heroSlides: slides };
+        }
+        return prev;
+      });
     }
   };
 
@@ -185,16 +220,11 @@ export default function ThemesAdminPage() {
   ];
 
   const heroImagePresets = [
-    { label: "Vedhika Saree Couture (High Fashion)", url: "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1200&q=85" },
-    { label: "Vedhika Festive Kurti", url: "https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=1200&q=85" },
-    { label: "Aithrithi Lite Editorial", url: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1200&q=85" },
     { label: "Aithrithi Festive Maroon", url: "https://aydgnokektxslpaukbou.supabase.co/storage/v1/object/public/store-assets/aithrithi-hero.jpg" },
-    { label: "General Retail", url: "https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1200&q=85" },
-    { label: "Fashion Lookbook", url: "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1200&q=85" },
-    { label: "Electronics & Audio", url: "https://images.unsplash.com/photo-1550009158-9ebf69173e03?auto=format&fit=crop&w=1200&q=85" },
-    { label: "Organic Botanicals", url: "https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=1200&q=85" },
-    { label: "Fine Jewelry", url: "https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?auto=format&fit=crop&w=1200&q=85" },
-    { label: "Modern Living", url: "https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&fit=crop&w=1200&q=85" },
+    { label: "Saree Couture (Editorial)", url: "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=2400&q=95" },
+    { label: "Festive Designer Kurti", url: "https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=2400&q=95" },
+    { label: "Aithrithi Lite Atelier", url: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=2400&q=95" },
+    { label: "Handloom Silk Lookbook", url: "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=2400&q=95" },
   ];
 
   const loadTheme = () => {
@@ -361,11 +391,12 @@ export default function ThemesAdminPage() {
     const newSlide = {
       id: `slide-${Date.now()}`,
       mediaType: "image",
-      mediaUrl: "https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1200&q=85",
-      badge: "",
+      mediaUrl: themeConfig?.bannerImageUrl || "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=2400&q=95",
+      mobileImageUrl: "",
+      titleImageUrl: "",
       title: "",
       subtitle: "",
-      ctaText: "Shop Offer",
+      ctaText: customOverrides.ctaPrimary || "SHOP NOW",
       ctaLink: "/shop",
     };
     setCustomOverrides({ ...customOverrides, heroSlides: [...existing, newSlide] });
@@ -1000,15 +1031,6 @@ export default function ThemesAdminPage() {
 
           <button
             type="button"
-            onClick={() => handleOpenCreateNewTheme()}
-            className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5 text-white" />
-            <span>Create Custom Theme</span>
-          </button>
-
-          <button
-            type="button"
             onClick={loadTheme}
             disabled={loading}
             title="Sync latest live website banners, menus & catalog into editor"
@@ -1431,40 +1453,20 @@ export default function ThemesAdminPage() {
               <div className="p-5 space-y-4 text-xs">
                 <div>
                   <h3 className="font-extrabold text-slate-900">Homepage Hero Banner</h3>
-                  <p className="text-[11px] text-slate-500">Edit the primary headline, highlight word, and imagery.</p>
+                  <p className="text-[11px] text-slate-500">
+                    Customize hero headline, CTA button, PNG title overlay, and separate Desktop &amp; Mobile background images.
+                  </p>
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Hero Micro-Badge</label>
+                  <label className="block font-bold text-slate-700 mb-1">Headline Text</label>
                   <input
                     type="text"
-                    value={customOverrides.heroBadge}
-                    onChange={(e) => setCustomOverrides({ ...customOverrides, heroBadge: e.target.value })}
-                    placeholder="Micro-badge text"
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs"
+                    value={themeConfig.bannerHeadline || ""}
+                    onChange={(e) => setThemeConfig({ ...themeConfig, bannerHeadline: e.target.value })}
+                    placeholder="Hero headline (optional when using PNG title or clean banner)"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs font-semibold"
                   />
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">Headline Text</label>
-                    <input
-                      type="text"
-                      value={themeConfig.bannerHeadline}
-                      onChange={(e) => setThemeConfig({ ...themeConfig, bannerHeadline: e.target.value })}
-                      className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs font-semibold"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">Accent Word (Italic)</label>
-                    <input
-                      type="text"
-                      value={customOverrides.headlineHighlight}
-                      onChange={(e) => setCustomOverrides({ ...customOverrides, headlineHighlight: e.target.value })}
-                      placeholder="Accent word / phrase"
-                      className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs"
-                    />
-                  </div>
                 </div>
 
                 {/* Hero Title Position & Show/Hide Controls */}
@@ -1509,7 +1511,7 @@ export default function ThemesAdminPage() {
                         className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 cursor-pointer"
                       />
                       <label htmlFor="showHeroTitleCheckbox" className="text-xs text-slate-600 cursor-pointer">
-                        Display Title & Description
+                        Display Title &amp; Description
                       </label>
                     </div>
                   </div>
@@ -1519,7 +1521,7 @@ export default function ThemesAdminPage() {
                   <label className="block font-bold text-slate-700 mb-1">Subheadline Description</label>
                   <textarea
                     rows={2}
-                    value={themeConfig.bannerSubheadline}
+                    value={themeConfig.bannerSubheadline || ""}
                     onChange={(e) => setThemeConfig({ ...themeConfig, bannerSubheadline: e.target.value })}
                     className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs"
                   />
@@ -1527,96 +1529,238 @@ export default function ThemesAdminPage() {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-bold text-slate-700 mb-1">Primary CTA Button</label>
+                    <label className="block font-bold text-slate-700 mb-1">CTA Button Label</label>
                     <input
                       type="text"
-                      value={customOverrides.ctaPrimary}
+                      value={customOverrides.ctaPrimary || ""}
                       onChange={(e) => setCustomOverrides({ ...customOverrides, ctaPrimary: e.target.value })}
+                      placeholder="SHOP NOW"
                       className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs"
                     />
                   </div>
                   <div>
-                    <label className="block font-bold text-slate-700 mb-1">Secondary CTA Button</label>
+                    <label className="block font-bold text-slate-700 mb-1">CTA Destination Link</label>
                     <input
                       type="text"
-                      value={customOverrides.ctaSecondary}
-                      onChange={(e) => setCustomOverrides({ ...customOverrides, ctaSecondary: e.target.value })}
-                      className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs"
+                      value={themeConfig.heroCtaLink || "/shop"}
+                      onChange={(e) => setThemeConfig({ ...themeConfig, heroCtaLink: e.target.value })}
+                      placeholder="/shop"
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs font-mono"
                     />
                   </div>
                 </div>
 
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="block font-bold text-slate-700">Hero Banner Image</label>
-                    <div className="flex items-center gap-2.5">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingSlideIndex(null);
-                          setCropperTargetUrl(themeConfig.bannerImageUrl || "");
-                          setIsCropperOpen(true);
-                        }}
-                        className="cursor-pointer text-[10px] font-bold text-purple-600 hover:text-purple-800 flex items-center gap-1"
-                      >
-                        <Crop className="w-3 h-3" />
-                        <span>Crop &amp; Resize</span>
-                      </button>
+                {/* Dual Desktop + Mobile Hero Background Image Uploads */}
+                <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-3.5">
+                  <div>
+                    <h4 className="font-extrabold text-slate-900 text-xs">
+                      Hero Background Images (Desktop &amp; Mobile UI)
+                    </h4>
+                    <p className="text-[10.5px] text-slate-500">
+                      Upload separate crisp background photography for widescreen Desktop and vertical Mobile screens.
+                    </p>
+                  </div>
 
-                      <label className="cursor-pointer text-[10px] font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1">
-                        {isUploadingHero ? (
-                          <Loader2 className="w-3 h-3 animate-spin" />
-                        ) : (
-                          <Upload className="w-3 h-3" />
-                        )}
-                        <span>{isUploadingHero ? "Uploading..." : "Upload from PC"}</span>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={async (e) => {
-                            const file = e.target.files?.[0];
-                            if (!file) return;
-                            setIsUploadingHero(true);
-                            try {
-                              const data = new FormData();
-                              data.append("file", file);
-                              const res = await fetch("/api/admin/media", {
-                                method: "POST",
-                                body: data,
-                              });
-                              const result = await res.json();
-                              if (result.success && result.url) {
-                                setThemeConfig({ ...themeConfig, bannerImageUrl: result.url });
-                              }
-                            } catch (err) {
-                              console.error(err);
-                            } finally {
-                              setIsUploadingHero(false);
-                            }
-                          }}
-                        />
+                  {/* Desktop Background Image */}
+                  <div className="space-y-1.5 bg-white p-3 rounded-xl border border-slate-200">
+                    <div className="flex items-center justify-between">
+                      <label className="font-bold text-slate-800 flex items-center gap-1.5">
+                        <Monitor className="w-3.5 h-3.5 text-slate-600" />
+                        <span>Desktop Hero Background</span>
                       </label>
+                      <div className="flex items-center gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingSlideIndex(null);
+                            setEditingCropField("desktop");
+                            setCropperTargetUrl(themeConfig.bannerImageUrl || "");
+                            setIsCropperOpen(true);
+                          }}
+                          className="cursor-pointer text-[10px] font-bold text-purple-600 hover:text-purple-800 flex items-center gap-1"
+                        >
+                          <Crop className="w-3 h-3" />
+                          <span>Crop &amp; Resize</span>
+                        </button>
+
+                        <label className="cursor-pointer text-[10px] font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1">
+                          {isUploadingHero ? (
+                            <Loader2 className="w-3 h-3 animate-spin" />
+                          ) : (
+                            <Upload className="w-3 h-3" />
+                          )}
+                          <span>{isUploadingHero ? "Uploading..." : "Upload Desktop"}</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={async (e) => {
+                              const file = e.target.files?.[0];
+                              if (!file) return;
+                              setIsUploadingHero(true);
+                              try {
+                                const data = new FormData();
+                                data.append("file", file);
+                                const res = await fetch("/api/admin/media", { method: "POST", body: data });
+                                const result = await res.json();
+                                if (result.success && result.url) {
+                                  setThemeConfig({ ...themeConfig, bannerImageUrl: result.url });
+                                  setCustomOverrides((prev: any) => {
+                                    const slides = Array.isArray(prev.heroSlides) ? [...prev.heroSlides] : [];
+                                    if (slides.length === 1) {
+                                      slides[0] = { ...slides[0], mediaUrl: result.url, mediaType: "image" };
+                                      return { ...prev, heroSlides: slides };
+                                    }
+                                    return prev;
+                                  });
+                                }
+                              } catch (err) {
+                                console.error(err);
+                              } finally {
+                                setIsUploadingHero(false);
+                              }
+                            }}
+                          />
+                        </label>
+                      </div>
+                    </div>
+                    <input
+                      type="text"
+                      value={themeConfig.bannerImageUrl || ""}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setThemeConfig({ ...themeConfig, bannerImageUrl: val });
+                        setCustomOverrides((prev: any) => {
+                          const slides = Array.isArray(prev.heroSlides) ? [...prev.heroSlides] : [];
+                          if (slides.length === 1) {
+                            slides[0] = { ...slides[0], mediaUrl: val };
+                            return { ...prev, heroSlides: slides };
+                          }
+                          return prev;
+                        });
+                      }}
+                      placeholder="https://..."
+                      className="w-full px-3 py-1.5 border border-slate-200 rounded-lg text-[11px] font-mono"
+                    />
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {heroImagePresets.map((preset, i) => (
+                        <button
+                          key={i}
+                          type="button"
+                          onClick={() => {
+                            setThemeConfig({ ...themeConfig, bannerImageUrl: preset.url });
+                            setCustomOverrides((prev: any) => {
+                              const slides = Array.isArray(prev.heroSlides) ? [...prev.heroSlides] : [];
+                              if (slides.length === 1) {
+                                slides[0] = { ...slides[0], mediaUrl: preset.url };
+                                return { ...prev, heroSlides: slides };
+                              }
+                              return prev;
+                            });
+                          }}
+                          className="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-[10px] text-slate-700 font-semibold"
+                        >
+                          {preset.label}
+                        </button>
+                      ))}
                     </div>
                   </div>
-                  <input
-                    type="text"
-                    value={themeConfig.bannerImageUrl || ""}
-                    onChange={(e) => setThemeConfig({ ...themeConfig, bannerImageUrl: e.target.value })}
-                    placeholder="https://images.unsplash.com/..."
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs font-mono"
-                  />
-                  <div className="flex flex-wrap gap-1.5 pt-2">
-                    {heroImagePresets.map((preset, i) => (
-                      <button
-                        key={i}
-                        type="button"
-                        onClick={() => setThemeConfig({ ...themeConfig, bannerImageUrl: preset.url })}
-                        className="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-[10px] text-slate-700 font-semibold"
-                      >
-                        {preset.label}
-                      </button>
-                    ))}
+
+                  {/* Mobile Background Image */}
+                  <div className="space-y-1.5 bg-white p-3 rounded-xl border border-slate-200">
+                    <div className="flex items-center justify-between">
+                      <label className="font-bold text-slate-800 flex items-center gap-1.5">
+                        <Smartphone className="w-3.5 h-3.5 text-slate-600" />
+                        <span>Mobile Hero Background (Portrait)</span>
+                      </label>
+                      <div className="flex items-center gap-2.5">
+                        {customOverrides.heroMobileImageUrl && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingSlideIndex(null);
+                                setEditingCropField("mobile");
+                                setCropperTargetUrl(customOverrides.heroMobileImageUrl || "");
+                                setIsCropperOpen(true);
+                              }}
+                              className="cursor-pointer text-[10px] font-bold text-purple-600 hover:text-purple-800 flex items-center gap-1"
+                            >
+                              <Crop className="w-3 h-3" />
+                              <span>Crop</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setCustomOverrides((prev: any) => {
+                                  const slides = Array.isArray(prev.heroSlides) ? [...prev.heroSlides] : [];
+                                  if (slides.length === 1) slides[0] = { ...slides[0], mobileImageUrl: "" };
+                                  return { ...prev, heroMobileImageUrl: "", ...(slides.length === 1 ? { heroSlides: slides } : {}) };
+                                })
+                              }
+                              className="cursor-pointer text-[10px] font-bold text-rose-600 hover:underline"
+                            >
+                              Clear
+                            </button>
+                          </>
+                        )}
+                        <label className="cursor-pointer text-[10px] font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1">
+                          {isUploadingMobileHero ? (
+                            <Loader2 className="w-3 h-3 animate-spin" />
+                          ) : (
+                            <Upload className="w-3 h-3" />
+                          )}
+                          <span>{isUploadingMobileHero ? "Uploading..." : "Upload Mobile"}</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={async (e) => {
+                              const file = e.target.files?.[0];
+                              if (!file) return;
+                              setIsUploadingMobileHero(true);
+                              try {
+                                const data = new FormData();
+                                data.append("file", file);
+                                const res = await fetch("/api/admin/media", { method: "POST", body: data });
+                                const result = await res.json();
+                                if (result.success && result.url) {
+                                  setCustomOverrides((prev: any) => {
+                                    const slides = Array.isArray(prev.heroSlides) ? [...prev.heroSlides] : [];
+                                    if (slides.length === 1) {
+                                      slides[0] = { ...slides[0], mobileImageUrl: result.url };
+                                    }
+                                    return {
+                                      ...prev,
+                                      heroMobileImageUrl: result.url,
+                                      ...(slides.length === 1 ? { heroSlides: slides } : {}),
+                                    };
+                                  });
+                                }
+                              } catch (err) {
+                                console.error(err);
+                              } finally {
+                                setIsUploadingMobileHero(false);
+                              }
+                            }}
+                          />
+                        </label>
+                      </div>
+                    </div>
+                    <input
+                      type="text"
+                      value={customOverrides.heroMobileImageUrl || ""}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setCustomOverrides((prev: any) => {
+                          const slides = Array.isArray(prev.heroSlides) ? [...prev.heroSlides] : [];
+                          if (slides.length === 1) slides[0] = { ...slides[0], mobileImageUrl: val };
+                          return { ...prev, heroMobileImageUrl: val, ...(slides.length === 1 ? { heroSlides: slides } : {}) };
+                        });
+                      }}
+                      placeholder="Optional separate mobile hero image URL (defaults to desktop if empty)"
+                      className="w-full px-3 py-1.5 border border-slate-200 rounded-lg text-[11px] font-mono"
+                    />
                   </div>
                 </div>
 
@@ -1651,9 +1795,9 @@ export default function ThemesAdminPage() {
                 <div className="pt-4 border-t border-slate-100 space-y-3">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h4 className="font-bold text-slate-900 text-xs">Hero Banner Ads & Video Scroller</h4>
+                      <h4 className="font-bold text-slate-900 text-xs">Hero Banner Slides (Two-Way Synced)</h4>
                       <p className="text-[10px] text-slate-500">
-                        {Array.isArray(customOverrides.heroSlides) ? customOverrides.heroSlides.length : 0} active slide(s) on right carousel.
+                        {Array.isArray(customOverrides.heroSlides) ? customOverrides.heroSlides.length : 0} active slide(s) synced with storefront hero carousel.
                       </p>
                     </div>
                     <button
@@ -1662,14 +1806,16 @@ export default function ThemesAdminPage() {
                       className="px-2.5 py-1.5 rounded-lg bg-purple-50 text-purple-700 hover:bg-purple-100 font-bold text-[11px] border border-purple-200 flex items-center gap-1 cursor-pointer"
                     >
                       <Plus className="w-3 h-3" />
-                      <span>Add Ad Slide</span>
+                      <span>Add Slide</span>
                     </button>
                   </div>
 
                   {Array.isArray(customOverrides.heroSlides) && customOverrides.heroSlides.length > 0 && (
-                    <div className="space-y-3 max-h-80 overflow-y-auto pr-1">
+                    <div className="space-y-3 max-h-[420px] overflow-y-auto pr-1">
                       {customOverrides.heroSlides.map((slide: any, idx: number) => {
                         const isUploading = uploadingThemeSlideIndex === idx;
+                        const isUploadingSlideMob = uploadingSlideMobileIndex === idx;
+                        const isUploadingSlidePng = uploadingSlidePngIndex === idx;
 
                         return (
                           <div
@@ -1705,64 +1851,157 @@ export default function ThemesAdminPage() {
                               </div>
                             </div>
 
-                            <div className="flex items-center gap-2">
-                              {slide.mediaType !== "video" && (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setEditingSlideIndex(idx);
-                                    setCropperTargetUrl(slide.mediaUrl || "");
-                                    setIsCropperOpen(true);
-                                  }}
-                                  className="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-purple-700 hover:bg-purple-50 text-[11px] font-bold flex items-center gap-1 cursor-pointer shrink-0"
-                                >
-                                  <Crop className="w-3 h-3" />
-                                  <span>Crop &amp; Resize</span>
-                                </button>
-                              )}
-                              <label className="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 text-[11px] font-bold flex items-center gap-1 cursor-pointer shrink-0">
-                                {isUploading ? (
-                                  <Loader2 className="w-3 h-3 animate-spin" />
-                                ) : (
-                                  <Upload className="w-3 h-3" />
+                            {/* Slide Desktop Background */}
+                            <div className="space-y-1">
+                              <span className="text-[10px] font-bold text-slate-600 block">
+                                Desktop {slide.mediaType === "video" ? "Video" : "Background Image"}
+                              </span>
+                              <div className="flex items-center gap-1.5">
+                                {slide.mediaType !== "video" && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setEditingSlideIndex(idx);
+                                      setEditingCropField("desktop");
+                                      setCropperTargetUrl(slide.mediaUrl || "");
+                                      setIsCropperOpen(true);
+                                    }}
+                                    className="px-2 py-1 rounded-lg bg-white border border-slate-300 text-purple-700 hover:bg-purple-50 text-[10.5px] font-bold flex items-center gap-1 cursor-pointer shrink-0"
+                                  >
+                                    <Crop className="w-3 h-3" />
+                                    <span>Crop</span>
+                                  </button>
                                 )}
-                                <span>Upload File from PC</span>
+                                <label className="px-2 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 text-[10.5px] font-bold flex items-center gap-1 cursor-pointer shrink-0">
+                                  {isUploading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Upload className="w-3 h-3" />}
+                                  <span>Upload Desktop</span>
+                                  <input
+                                    type="file"
+                                    accept={slide.mediaType === "video" ? "video/*" : "image/*"}
+                                    className="hidden"
+                                    onChange={(e) => {
+                                      if (e.target.files?.[0]) {
+                                        handleThemeSlideFileUpload(e.target.files[0], idx);
+                                      }
+                                    }}
+                                  />
+                                </label>
                                 <input
-                                  type="file"
-                                  accept={slide.mediaType === "video" ? "video/*" : "image/*"}
-                                  className="hidden"
-                                  onChange={(e) => {
-                                    if (e.target.files?.[0]) {
-                                      handleThemeSlideFileUpload(e.target.files[0], idx);
-                                    }
-                                  }}
+                                  type="text"
+                                  value={slide.mediaUrl || ""}
+                                  onChange={(e) => handleUpdateThemeSlide(idx, "mediaUrl", e.target.value)}
+                                  placeholder="Desktop image/video URL"
+                                  className="flex-1 px-2 py-1 border border-slate-200 rounded-lg text-[10.5px] font-mono bg-white"
                                 />
-                              </label>
-                              <input
-                                type="text"
-                                value={slide.mediaUrl || ""}
-                                onChange={(e) => handleUpdateThemeSlide(idx, "mediaUrl", e.target.value)}
-                                placeholder="Media URL link"
-                                className="flex-1 px-2.5 py-1 border border-slate-200 rounded-lg text-[11px] font-mono bg-white"
-                              />
+                              </div>
                             </div>
 
-                            <div className="grid grid-cols-2 gap-2">
-                              <input
-                                type="text"
-                                value={slide.badge || ""}
-                                onChange={(e) => handleUpdateThemeSlide(idx, "badge", e.target.value)}
-                                placeholder="Badge label"
-                                className="px-2 py-1 border border-slate-200 rounded bg-white text-[11px]"
-                              />
-                              <input
-                                type="text"
-                                value={slide.title || ""}
-                                onChange={(e) => handleUpdateThemeSlide(idx, "title", e.target.value)}
-                                placeholder="Slide title (optional)"
-                                className="px-2 py-1 border border-slate-200 rounded bg-white text-[11px] font-bold"
-                              />
+                            {/* Slide Mobile Background (Separate Mobile UI Image) */}
+                            {slide.mediaType !== "video" && (
+                              <div className="space-y-1">
+                                <span className="text-[10px] font-bold text-slate-600 block">
+                                  Mobile Portrait Background (Optional)
+                                </span>
+                                <div className="flex items-center gap-1.5">
+                                  {slide.mobileImageUrl && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setEditingSlideIndex(idx);
+                                        setEditingCropField("mobile");
+                                        setCropperTargetUrl(slide.mobileImageUrl || "");
+                                        setIsCropperOpen(true);
+                                      }}
+                                      className="px-2 py-1 rounded-lg bg-white border border-slate-300 text-purple-700 hover:bg-purple-50 text-[10.5px] font-bold flex items-center gap-1 cursor-pointer shrink-0"
+                                    >
+                                      <Crop className="w-3 h-3" />
+                                      <span>Crop</span>
+                                    </button>
+                                  )}
+                                  <label className="px-2 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 text-[10.5px] font-bold flex items-center gap-1 cursor-pointer shrink-0">
+                                    {isUploadingSlideMob ? <Loader2 className="w-3 h-3 animate-spin" /> : <Smartphone className="w-3 h-3" />}
+                                    <span>Upload Mobile</span>
+                                    <input
+                                      type="file"
+                                      accept="image/*"
+                                      className="hidden"
+                                      onChange={async (e) => {
+                                        const file = e.target.files?.[0];
+                                        if (!file) return;
+                                        setUploadingSlideMobileIndex(idx);
+                                        try {
+                                          const fd = new FormData();
+                                          fd.append("file", file);
+                                          const res = await fetch("/api/admin/media", { method: "POST", body: fd });
+                                          const r = await res.json();
+                                          if (r.success && r.url) {
+                                            handleUpdateThemeSlide(idx, "mobileImageUrl", r.url);
+                                          }
+                                        } finally {
+                                          setUploadingSlideMobileIndex(null);
+                                        }
+                                      }}
+                                    />
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={slide.mobileImageUrl || ""}
+                                    onChange={(e) => handleUpdateThemeSlide(idx, "mobileImageUrl", e.target.value)}
+                                    placeholder="Mobile image URL (optional)"
+                                    className="flex-1 px-2 py-1 border border-slate-200 rounded-lg text-[10.5px] font-mono bg-white"
+                                  />
+                                </div>
+                              </div>
+                            )}
+
+                            {/* Slide PNG Title Graphic (Optional) */}
+                            <div className="space-y-1">
+                              <span className="text-[10px] font-bold text-slate-600 block">
+                                Slide PNG Title Overlay (Optional)
+                              </span>
+                              <div className="flex items-center gap-1.5">
+                                <label className="px-2 py-1 rounded-lg bg-white border border-slate-300 text-indigo-700 text-[10.5px] font-bold flex items-center gap-1 cursor-pointer shrink-0">
+                                  {isUploadingSlidePng ? <Loader2 className="w-3 h-3 animate-spin" /> : <Upload className="w-3 h-3" />}
+                                  <span>Upload PNG</span>
+                                  <input
+                                    type="file"
+                                    accept="image/png,image/webp,image/svg+xml,.png"
+                                    className="hidden"
+                                    onChange={async (e) => {
+                                      const file = e.target.files?.[0];
+                                      if (!file) return;
+                                      setUploadingSlidePngIndex(idx);
+                                      try {
+                                        const fd = new FormData();
+                                        fd.append("file", file);
+                                        const res = await fetch("/api/admin/media", { method: "POST", body: fd });
+                                        const r = await res.json();
+                                        if (r.success && r.url) {
+                                          handleUpdateThemeSlide(idx, "titleImageUrl", r.url);
+                                        }
+                                      } finally {
+                                        setUploadingSlidePngIndex(null);
+                                      }
+                                    }}
+                                  />
+                                </label>
+                                <input
+                                  type="text"
+                                  value={slide.titleImageUrl || ""}
+                                  onChange={(e) => handleUpdateThemeSlide(idx, "titleImageUrl", e.target.value)}
+                                  placeholder="PNG title URL (inherits global PNG if empty)"
+                                  className="flex-1 px-2 py-1 border border-slate-200 rounded-lg text-[10.5px] font-mono bg-white"
+                                />
+                              </div>
                             </div>
+
+                            <input
+                              type="text"
+                              value={slide.title || ""}
+                              onChange={(e) => handleUpdateThemeSlide(idx, "title", e.target.value)}
+                              placeholder="Slide title (optional)"
+                              className="w-full px-2 py-1 border border-slate-200 rounded bg-white text-[11px] font-bold"
+                            />
 
                             <div className="grid grid-cols-2 gap-2">
                               <input
@@ -2043,17 +2282,104 @@ export default function ThemesAdminPage() {
             {editorSection === "FOOTER" && (
               <div className="p-5 space-y-4 text-xs">
                 <div>
-                  <h3 className="font-extrabold text-slate-900">Brand Name & Footer</h3>
-                  <p className="text-[11px] text-slate-500">Configure global merchant branding and footer disclaimers.</p>
+                  <h3 className="font-extrabold text-slate-900">Brand Logos, Contact &amp; Footer</h3>
+                  <p className="text-[11px] text-slate-500">Two-way synced with Store Header, Footer, and General Settings.</p>
                 </div>
 
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Store / Brand Name</label>
                   <input
                     type="text"
-                    value={themeConfig.brandName}
+                    value={themeConfig.brandName || ""}
                     onChange={(e) => setThemeConfig({ ...themeConfig, brandName: e.target.value })}
                     className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs font-semibold"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="font-bold text-slate-700">Header Logo URL</label>
+                      <label className="cursor-pointer text-[10px] font-bold text-blue-600 hover:underline flex items-center gap-1">
+                        {isUploadingBrandLogo ? <Loader2 className="w-3 h-3 animate-spin" /> : <Upload className="w-3 h-3" />}
+                        <span>Upload</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={async (e) => {
+                            const f = e.target.files?.[0];
+                            if (!f) return;
+                            setIsUploadingBrandLogo(true);
+                            try {
+                              const fd = new FormData();
+                              fd.append("file", f);
+                              const res = await fetch("/api/admin/media", { method: "POST", body: fd });
+                              const d = await res.json();
+                              if (d.success && d.url) setThemeConfig({ ...themeConfig, logoUrl: d.url });
+                            } finally {
+                              setIsUploadingBrandLogo(false);
+                            }
+                          }}
+                        />
+                      </label>
+                    </div>
+                    <input
+                      type="text"
+                      value={themeConfig.logoUrl || ""}
+                      onChange={(e) => setThemeConfig({ ...themeConfig, logoUrl: e.target.value })}
+                      placeholder="https://..."
+                      className="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-[11px] font-mono"
+                    />
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="font-bold text-slate-700">Footer Logo URL</label>
+                      <label className="cursor-pointer text-[10px] font-bold text-blue-600 hover:underline flex items-center gap-1">
+                        {isUploadingFooterLogo ? <Loader2 className="w-3 h-3 animate-spin" /> : <Upload className="w-3 h-3" />}
+                        <span>Upload</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={async (e) => {
+                            const f = e.target.files?.[0];
+                            if (!f) return;
+                            setIsUploadingFooterLogo(true);
+                            try {
+                              const fd = new FormData();
+                              fd.append("file", f);
+                              const res = await fetch("/api/admin/media", { method: "POST", body: fd });
+                              const d = await res.json();
+                              if (d.success && d.url) setCustomOverrides({ ...customOverrides, footerLogoUrl: d.url });
+                            } finally {
+                              setIsUploadingFooterLogo(false);
+                            }
+                          }}
+                        />
+                      </label>
+                    </div>
+                    <input
+                      type="text"
+                      value={customOverrides.footerLogoUrl || ""}
+                      onChange={(e) => setCustomOverrides({ ...customOverrides, footerLogoUrl: e.target.value })}
+                      placeholder="Uses Header Logo if empty"
+                      className="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-[11px] font-mono"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Support Email</label>
+                  <input
+                    type="email"
+                    value={customOverrides.supportEmail || themeConfig.supportEmail || ""}
+                    onChange={(e) =>
+                      setCustomOverrides({ ...customOverrides, supportEmail: e.target.value })
+                    }
+                    placeholder="info@aithrithi.in"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs"
                   />
                 </div>
 
@@ -2658,6 +2984,46 @@ export default function ThemesAdminPage() {
                     </div>
                     <div>
                       <label className="block text-[10px] font-bold text-slate-600 mb-1">
+                        New Arrivals Subtitle
+                      </label>
+                      <input
+                        type="text"
+                        value={customOverrides.homepageSections?.featuredSubtitle || ""}
+                        onChange={(e) =>
+                          setCustomOverrides({
+                            ...customOverrides,
+                            homepageSections: {
+                              ...(customOverrides.homepageSections || {}),
+                              featuredSubtitle: e.target.value,
+                            },
+                          })
+                        }
+                        placeholder="Handpicked designer creations..."
+                        className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-600 mb-1">
+                        New Arrivals CTA Label
+                      </label>
+                      <input
+                        type="text"
+                        value={customOverrides.homepageSections?.featuredCtaText || ""}
+                        onChange={(e) =>
+                          setCustomOverrides({
+                            ...customOverrides,
+                            homepageSections: {
+                              ...(customOverrides.homepageSections || {}),
+                              featuredCtaText: e.target.value,
+                            },
+                          })
+                        }
+                        placeholder="View More"
+                        className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-600 mb-1">
                         Best Sellers Title
                       </label>
                       <input
@@ -2673,6 +3039,26 @@ export default function ThemesAdminPage() {
                           })
                         }
                         placeholder="Best Sellers"
+                        className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-600 mb-1">
+                        Best Sellers Subtitle
+                      </label>
+                      <input
+                        type="text"
+                        value={customOverrides.homepageSections?.bestSellersSubtitle || ""}
+                        onChange={(e) =>
+                          setCustomOverrides({
+                            ...customOverrides,
+                            homepageSections: {
+                              ...(customOverrides.homepageSections || {}),
+                              bestSellersSubtitle: e.target.value,
+                            },
+                          })
+                        }
+                        placeholder="Our most coveted handcrafted drapes..."
                         className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg"
                       />
                     </div>
@@ -2915,6 +3301,22 @@ export default function ThemesAdminPage() {
                     />
                   </div>
 
+                  <div>
+                    <label className="block text-[10px] font-bold text-slate-600 mb-1">Subtitle</label>
+                    <input
+                      type="text"
+                      value={customOverrides.calloutBanner?.subtitle || ""}
+                      onChange={(e) =>
+                        setCustomOverrides({
+                          ...customOverrides,
+                          calloutBanner: { ...(customOverrides.calloutBanner || {}), subtitle: e.target.value },
+                        })
+                      }
+                      placeholder="Experience the timeless allure of authentic artisanal sarees..."
+                      className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg"
+                    />
+                  </div>
+
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div>
                       <label className="block text-[10px] font-bold text-slate-600 mb-1">Primary Button Text</label>
@@ -3118,7 +3520,7 @@ export default function ThemesAdminPage() {
             {/* Canvas Container */}
             <div className="bg-slate-200/70 p-4 rounded-2xl flex justify-center overflow-x-auto min-h-[640px]">
               <div
-                className={`bg-white rounded-xl shadow-xl overflow-hidden border border-slate-300 transition-all duration-300 flex flex-col ${previewWidthClass}`}
+                className={`relative bg-white rounded-xl shadow-xl overflow-hidden border border-slate-300 transition-all duration-300 flex flex-col ${previewWidthClass}`}
                 style={{
                   fontFamily: themeConfig.fontFamily,
                   backgroundColor: customOverrides.backgroundColor,
@@ -3133,7 +3535,7 @@ export default function ThemesAdminPage() {
                     <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
                   </div>
                   <span className="font-mono text-slate-300 bg-slate-800 px-3 py-0.5 rounded-md">
-                    https://yourstore.com
+                    https://aithrithi.in
                   </span>
                   <div className="w-8" />
                 </div>
@@ -3143,7 +3545,7 @@ export default function ThemesAdminPage() {
                   <div
                     className="py-1 px-4 text-center text-[10px] font-semibold"
                     style={{
-                      backgroundColor: customOverrides.announcementBg || "#0A192F",
+                      backgroundColor: customOverrides.announcementBg || "#58111A",
                       color: customOverrides.announcementTextColor || "#FFFFFF",
                     }}
                   >
@@ -3151,7 +3553,7 @@ export default function ThemesAdminPage() {
                   </div>
                 )}
 
-                {/* 2. Preview Header / Nav (Dual-Row Centered Header Synced to Editor) */}
+                {/* 2. Preview Header / Nav (Dual-Row Centered Header Synced to StoreNav) */}
                 <div
                   className="border-b"
                   style={{
@@ -3159,37 +3561,33 @@ export default function ThemesAdminPage() {
                     borderColor: "rgba(0,0,0,0.06)",
                   }}
                 >
-                  {/* Top Row: Search, Centered Logo + Tagline, Utility Icons */}
+                  {/* Top Row */}
                   <div className="px-4 py-2.5 flex items-center justify-between">
-                    <div className="flex items-center gap-1.5 text-slate-500 text-[10px] uppercase tracking-wider font-medium">
-                      <Search className="w-3.5 h-3.5" />
-                      <span className="hidden sm:inline">Search</span>
-                    </div>
+                    {viewportMode === "mobile" ? (
+                      <div className="w-7 h-7 flex items-center justify-center text-slate-700 font-bold text-sm">☰</div>
+                    ) : (
+                      <div className="flex items-center gap-1.5 text-slate-500 text-[10px] uppercase tracking-wider font-medium">
+                        <Search className="w-3.5 h-3.5" />
+                        <span>Search Catalog</span>
+                      </div>
+                    )}
 
                     <div className="text-center flex flex-col items-center">
                       {themeConfig.logoUrl ? (
                         <img
                           src={themeConfig.logoUrl}
-                          alt={themeConfig.brandName || "Store"}
+                          alt={themeConfig.brandName || "Aithrithi"}
                           className="h-8 w-auto object-contain"
                         />
                       ) : (
-                        <>
-                          <span className="font-extrabold text-sm sm:text-base tracking-tight" style={{ color: customOverrides.textColor }}>
-                            {themeConfig.brandName || "Aithrithi.in"}
-                          </span>
-                          <span className="text-[8px] uppercase tracking-[0.2em] font-serif text-[#C5A880]">
-                            The First Designer Fashion Store from Kerala
-                          </span>
-                        </>
+                        <span className="font-extrabold text-sm sm:text-base tracking-tight" style={{ color: customOverrides.textColor }}>
+                          {themeConfig.brandName || "Aithrithi.in"}
+                        </span>
                       )}
                     </div>
 
                     <div className="flex items-center gap-2 text-slate-700">
-                      <div className="relative">
-                        <Heart className="w-3.5 h-3.5" />
-                        <span className="absolute -top-1 -right-1.5 w-3 h-3 bg-rose-500 text-white rounded-full text-[7px] flex items-center justify-center font-bold">1</span>
-                      </div>
+                      <Heart className="w-3.5 h-3.5" />
                       <div className="relative">
                         <ShoppingBag className="w-3.5 h-3.5" />
                         <span
@@ -3202,42 +3600,42 @@ export default function ThemesAdminPage() {
                     </div>
                   </div>
 
-                  {/* Second Row: Centered Navigation Menu (Synced two-way with live headerMenu) */}
-                  <div
-                    className="hidden sm:flex items-center justify-center gap-4 py-2 text-[9.5px] uppercase font-medium tracking-[0.12em] text-white"
-                    style={{ backgroundColor: themeConfig.primaryColor || "#58111A" }}
-                  >
-                    {(Array.isArray(customOverrides.headerMenu) && customOverrides.headerMenu.length > 0
-                      ? customOverrides.headerMenu
-                      : liveCatalog.headerMenu.length > 0
-                      ? liveCatalog.headerMenu
-                      : [
-                          { label: "Home" },
-                          { label: "Sarees" },
-                          { label: "Kurtis" },
-                          { label: "Aithrithi Lite" },
-                          { label: "Kanjivaram" },
-                          { label: "Collections" },
-                        ]
-                    )
-                      .slice(0, 7)
-                      .map((m: any, mi: number) => (
-                        <span
-                          key={mi}
-                          style={mi === 0 ? { color: themeConfig.accentColor || "#DEB660" } : undefined}
-                        >
-                          {m.label}
-                        </span>
-                      ))}
-                  </div>
+                  {/* Second Row: Centered Navigation Menu (Hidden in mobile preview, synced to headerMenu) */}
+                  {viewportMode !== "mobile" && (
+                    <div
+                      className="flex items-center justify-center gap-4 py-2 text-[9.5px] uppercase font-medium tracking-[0.12em] text-white"
+                      style={{ backgroundColor: themeConfig.primaryColor || "#58111A" }}
+                    >
+                      {(Array.isArray(customOverrides.headerMenu) && customOverrides.headerMenu.length > 0
+                        ? customOverrides.headerMenu
+                        : liveCatalog.headerMenu.length > 0
+                        ? liveCatalog.headerMenu
+                        : [
+                            { label: "Home" },
+                            { label: "Sarees" },
+                            { label: "Kurtis" },
+                            { label: "Aithrithi Lite" },
+                            { label: "Kanjivaram" },
+                            { label: "Collections" },
+                          ]
+                      )
+                        .slice(0, 7)
+                        .map((m: any, mi: number) => (
+                          <span
+                            key={mi}
+                            style={mi === 0 ? { color: themeConfig.accentColor || "#DEB660" } : undefined}
+                          >
+                            {m.label}
+                          </span>
+                        ))}
+                    </div>
+                  )}
                 </div>
 
-                {/* 3. Preview Hero Section (Synced two-way with live Hero Slides & PNG Title) */}
+                {/* 3. Preview Hero Section (Synced 1:1 with Live HeroBannerSlider Desktop/Mobile, PNG Title & No Micro-Badge) */}
                 {(() => {
-                  const firstSlide =
-                    Array.isArray(customOverrides.heroSlides) && customOverrides.heroSlides.length > 0
-                      ? customOverrides.heroSlides[0]
-                      : null;
+                  const slidesList = Array.isArray(customOverrides.heroSlides) ? customOverrides.heroSlides : [];
+                  const firstSlide = slidesList.length > 0 ? slidesList[0] : null;
                   const heroSrc =
                     viewportMode === "mobile"
                       ? firstSlide?.mobileImageUrl ||
@@ -3246,80 +3644,161 @@ export default function ThemesAdminPage() {
                         themeConfig.bannerImageUrl ||
                         activeThemeObj.hero.imageUrl
                       : firstSlide?.mediaUrl || themeConfig.bannerImageUrl || activeThemeObj.hero.imageUrl;
-                  const titlePng = firstSlide?.titleImageUrl || customOverrides.heroTitleImageUrl;
+                  const titlePng = firstSlide?.titleImageUrl || customOverrides.heroTitleImageUrl || "";
+                  const pos = firstSlide?.titlePosition || customOverrides.heroTitlePosition || "center";
+                  const isHidden =
+                    firstSlide?.showTitle === false ||
+                    customOverrides.showHeroTitle === false ||
+                    pos === "hidden" ||
+                    pos === "none";
+                  const dCfg = normalizeHeroViewportConfig(
+                    firstSlide?.desktopTitleConfig || customOverrides.heroTitleDesktop,
+                    { ...DEFAULT_DESKTOP_HERO_TITLE_CONFIG, align: pos }
+                  );
+                  const mCfg = normalizeHeroViewportConfig(
+                    firstSlide?.mobileTitleConfig || customOverrides.heroTitleMobile,
+                    { ...DEFAULT_MOBILE_HERO_TITLE_CONFIG, align: pos }
+                  );
+                  const activeHeroCfg = viewportMode === "mobile" ? mCfg : dCfg;
+                  const shadowOn =
+                    firstSlide?.titleShadow !== undefined
+                      ? firstSlide.titleShadow
+                      : customOverrides.heroTitleShadow !== false;
+                  const rawHeadline = (firstSlide?.title || themeConfig.bannerHeadline || "").trim();
+                  const rawSubheadline = (firstSlide?.subtitle || themeConfig.bannerSubheadline || "").trim();
+
+                  const posContainerClass =
+                    pos === "top"
+                      ? "items-start justify-center pt-5 text-center"
+                      : pos === "bottom"
+                      ? "items-end justify-center pb-14 text-center"
+                      : pos === "left"
+                      ? "items-center justify-start text-left"
+                      : pos === "right"
+                      ? "items-center justify-end text-right"
+                      : "items-center justify-center text-center";
+
                   return (
                     <div
-                      className="relative overflow-hidden min-h-[260px] sm:min-h-[340px] flex items-center select-none"
+                      className={`relative overflow-hidden flex select-none ${
+                        viewportMode === "mobile" ? "aspect-[3/4] min-h-[340px]" : "min-h-[260px] sm:min-h-[340px]"
+                      }`}
                       style={{
-                        backgroundColor: customOverrides.cardBg,
+                        backgroundColor: customOverrides.cardBg || "#FAF7F5",
                         borderColor: "rgba(0,0,0,0.06)",
                       }}
                     >
                       <img
                         src={heroSrc}
                         alt="Hero Preview"
+                        style={{ objectPosition: bgFocusToCssPosition(activeHeroCfg.bgFocus) }}
                         className="absolute inset-0 w-full h-full object-cover"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/20" />
+                      <div
+                        className={`absolute inset-0 pointer-events-none ${
+                          !isHidden && (titlePng || rawHeadline || rawSubheadline)
+                            ? "bg-gradient-to-t from-black/40 via-black/10 to-black/5"
+                            : "bg-gradient-to-t from-black/20 via-transparent to-transparent"
+                        }`}
+                      />
 
-                      <div className="relative z-10 p-6 sm:p-10 max-w-lg space-y-2.5 text-white">
-                        <div
-                          className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[8.5px] font-bold uppercase tracking-[0.18em]"
-                          style={{
-                            backgroundColor: "rgba(222,182,96,0.25)",
-                            color: themeConfig.accentColor || "#DEB660",
-                            borderRadius: customOverrides.badgeRadius === "rounded-full" ? "9999px" : "0px",
-                          }}
-                        >
-                          <Sparkles className="w-2.5 h-2.5" />
-                          <span>{firstSlide?.badge || customOverrides.heroBadge || "AITHRITHI BOUTIQUE"}</span>
-                        </div>
-
-                        <h2 className="text-xl sm:text-3xl font-serif font-bold leading-tight tracking-tight text-white drop-shadow-sm">
-                          {titlePng ? (
+                      {/* PNG Title Overlay */}
+                      {!isHidden && titlePng && (
+                        <div className="absolute inset-x-4 sm:inset-x-8 top-4 bottom-16 z-15 pointer-events-none">
+                          <div style={getHeroTitlePreviewStyle(activeHeroCfg)}>
                             <img
                               src={titlePng}
                               alt="PNG Hero Title"
-                              className="max-h-20 w-auto object-contain"
+                              className={`w-full h-auto max-h-full object-contain ${
+                                shadowOn ? "drop-shadow-[0_6px_18px_rgba(0,0,0,0.45)]" : ""
+                              }`}
                             />
-                          ) : (
-                            firstSlide?.title || themeConfig.bannerHeadline || "The Art of Kerala Designer Couture"
-                          )}
-                        </h2>
-
-                        <p className="text-[10px] sm:text-[11px] text-slate-200 line-clamp-2 leading-relaxed font-sans drop-shadow-xs">
-                          {firstSlide?.subtitle || themeConfig.bannerSubheadline || "Handcrafted pure tussar silks, artisanal sarees, and festive designer kurtis."}
-                        </p>
-
-                        <div className="pt-2 flex items-center gap-2">
-                          <button
-                            type="button"
-                            className="px-5 py-2 font-bold text-[10px] sm:text-[11px] uppercase tracking-[0.16em] bg-white text-[#222222] hover:bg-[#DEB660] hover:text-black transition-all shadow-md active:scale-95"
-                            style={{
-                              borderRadius: customOverrides.buttonRadius === "rounded-full" ? "9999px" : "0px",
-                            }}
-                          >
-                            {firstSlide?.ctaText || customOverrides.ctaPrimary || "SHOP NOW"}
-                          </button>
+                          </div>
                         </div>
+                      )}
+
+                      {/* Fallback Text Title (No Hero Micro-Badge) */}
+                      {!isHidden && !titlePng && (rawHeadline || rawSubheadline) && (
+                        <div className={`relative z-10 w-full p-6 sm:p-10 flex ${posContainerClass}`}>
+                          <div className="max-w-lg space-y-2 text-white">
+                            {rawHeadline && (
+                              <h2 className="text-xl sm:text-3xl font-sans font-medium leading-tight tracking-tight text-white drop-shadow-md">
+                                {rawHeadline}
+                              </h2>
+                            )}
+                            {rawSubheadline && (
+                              <p className="text-[10px] sm:text-[11px] text-slate-100 line-clamp-2 leading-relaxed font-sans drop-shadow-xs">
+                                {rawSubheadline}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Bottom-Anchored CTA Button */}
+                      <div className="absolute bottom-6 inset-x-0 flex justify-center z-20 px-4">
+                        <button
+                          type="button"
+                          className="px-6 py-2 font-bold text-[10px] sm:text-[11px] uppercase tracking-[0.18em] bg-white text-black shadow-lg"
+                          style={{
+                            borderRadius: customOverrides.buttonRadius === "rounded-full" ? "9999px" : "0px",
+                          }}
+                        >
+                          {firstSlide?.ctaText || customOverrides.ctaPrimary || "SHOP NOW"}
+                        </button>
                       </div>
 
-                      {/* Bottom Pagination Dots Preview (No side arrows) */}
-                      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 z-10">
-                        <span className="w-5 h-1 rounded-full bg-white" />
-                        <span className="w-1.5 h-1 rounded-full bg-white/40" />
-                      </div>
+                      {/* Bottom Pagination Dots Preview (Multi-slide, No side arrows) */}
+                      {slidesList.length > 1 && (
+                        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-1.5 z-20">
+                          {slidesList.map((_: any, di: number) => (
+                            <span
+                              key={di}
+                              className={`h-1 ${di === 0 ? "w-5 bg-[#DEB660]" : "w-1.5 bg-white/60"}`}
+                            />
+                          ))}
+                        </div>
+                      )}
                     </div>
                   );
                 })()}
 
+                {/* 3.2 Preview Quick Category Chips */}
+                {customOverrides.homepageSections?.showQuickChips !== false && (
+                  <div
+                    className="px-3 py-2.5 border-b border-[#F0F0F0] flex items-center gap-1.5 overflow-x-auto no-scrollbar"
+                    style={{ backgroundColor: customOverrides.cardBg || "#FFFFFF" }}
+                  >
+                    {(liveCatalog.categories.length > 0
+                      ? liveCatalog.categories.slice(0, 6).map((c: any) => c.name)
+                      : ["Sarees", "Kurtis", "Aithrithi Lite", "Kanjivaram", "New Arrivals"]
+                    ).map((chip: string, ci: number) => (
+                      <span
+                        key={ci}
+                        className="px-2.5 py-1 text-[8.5px] font-medium uppercase tracking-wider border border-[#E5E5E5] bg-white whitespace-nowrap shrink-0"
+                        style={{
+                          borderRadius: customOverrides.buttonRadius === "rounded-full" ? "9999px" : "0px",
+                          color: customOverrides.textColor || "#222222",
+                        }}
+                      >
+                        {chip}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
                 {/* 3.5 Preview Product Categories (Live DB Categories Two-Way Synced) */}
                 {customOverrides.homepageSections?.showCategoriesSection !== false && (
                   <div className="p-4 sm:p-5 border-b border-[#F0F0F0]" style={{ backgroundColor: customOverrides.cardBg || "#FFFFFF" }}>
-                    <h4 className="text-xs font-serif font-bold text-center tracking-tight mb-1" style={{ color: customOverrides.textColor || "#222222" }}>
+                    <h4 className="text-xs font-serif font-bold text-center tracking-tight" style={{ color: customOverrides.textColor || "#222222" }}>
                       {customOverrides.homepageSections?.categoriesTitle || "Product Categories"}
                     </h4>
-                    <div className="grid grid-cols-5 gap-2 mt-3">
+                    {customOverrides.homepageSections?.categoriesSubtitle && (
+                      <p className="text-[9px] text-center mt-0.5 line-clamp-1" style={{ color: customOverrides.textMuted || "#878787" }}>
+                        {customOverrides.homepageSections.categoriesSubtitle}
+                      </p>
+                    )}
+                    <div className={`grid ${viewportMode === "mobile" ? "grid-cols-3" : "grid-cols-5"} gap-2 mt-3`}>
                       {(liveCatalog.categories.length > 0
                         ? liveCatalog.categories.slice(0, 5).map((c: any) => ({
                             name: c.name,
@@ -3387,19 +3866,40 @@ export default function ThemesAdminPage() {
                   </div>
                 )}
 
+                {/* 4.5 Preview Mid-Page Promo Ads (Live Synced) */}
+                {customOverrides.homepageSections?.showPromoAds !== false && liveCatalog.promoAds.length > 0 && (
+                  <div className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-3" style={{ backgroundColor: customOverrides.cardBg || "#FFFFFF" }}>
+                    {liveCatalog.promoAds.slice(0, 2).map((ad: any, ai: number) => (
+                      <div key={ad.id || ai} className="relative h-24 overflow-hidden bg-slate-900">
+                        <img src={ad.imageUrl} alt={ad.title || "Promo"} className="w-full h-full object-cover" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent flex items-end p-2.5">
+                          <span className="text-[10px] font-bold text-white uppercase tracking-wider truncate">{ad.title || "Special Collection"}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
                 {/* 5. Preview Product Cards (Live DB Products Two-Way Synced) */}
                 {customOverrides.homepageSections?.showFeaturedSection !== false && (
                   <div className="p-4 sm:p-5 space-y-3" style={{ backgroundColor: customOverrides.backgroundColor || "#FAF7F5" }}>
-                    <div className="flex items-center justify-between">
-                      <h4 className="text-xs font-serif font-bold tracking-tight" style={{ color: customOverrides.textColor || "#222222" }}>
-                        {customOverrides.homepageSections?.featuredTitle || "New Arrivals"}
-                      </h4>
-                      <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: themeConfig.accentColor || "#DEB660" }}>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <h4 className="text-xs font-serif font-bold tracking-tight" style={{ color: customOverrides.textColor || "#222222" }}>
+                          {customOverrides.homepageSections?.featuredTitle || "New Arrivals"}
+                        </h4>
+                        {customOverrides.homepageSections?.featuredSubtitle && (
+                          <p className="text-[9px] truncate" style={{ color: customOverrides.textMuted || "#878787" }}>
+                            {customOverrides.homepageSections.featuredSubtitle}
+                          </p>
+                        )}
+                      </div>
+                      <span className="text-[10px] font-bold uppercase tracking-wider shrink-0" style={{ color: themeConfig.accentColor || "#DEB660" }}>
                         {customOverrides.homepageSections?.featuredCtaText || "View More"}
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div className={`grid ${viewportMode === "mobile" ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-4"} gap-3`}>
                       {(liveCatalog.products.length > 0
                         ? liveCatalog.products.slice(0, 4).map((p: any) => ({
                             title: p.title,
@@ -3440,26 +3940,29 @@ export default function ThemesAdminPage() {
                   </div>
                 )}
 
-                {/* 5.5 Preview Mid-Page Editorial & Bottom Callout Banners */}
+                {/* 5.5 Preview Mid-Page Editorial Banner */}
                 {customOverrides.editorialBanner?.show !== false && (
-                  <div className="px-4 pb-3 bg-white">
-                    <div className="relative h-24 overflow-hidden flex items-center px-5 text-white">
+                  <div className="px-4 py-3" style={{ backgroundColor: customOverrides.cardBg || "#FFFFFF" }}>
+                    <div className="relative h-28 overflow-hidden flex items-center px-5 text-white">
                       <img
                         src={customOverrides.editorialBanner?.imageUrl || "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1200&q=80"}
                         alt="Editorial"
                         className="absolute inset-0 w-full h-full object-cover"
                       />
                       <div className="absolute inset-0 bg-black/55" />
-                      <div className="relative z-10 flex items-center justify-between w-full">
-                        <div>
-                          <span className="text-[8px] uppercase tracking-widest text-[#DEB660] font-bold block">
+                      <div className="relative z-10 flex items-center justify-between w-full gap-3">
+                        <div className="min-w-0">
+                          <span className="text-[8px] uppercase tracking-widest text-[#DEB660] font-bold block truncate">
                             {customOverrides.editorialBanner?.badge || "Aithrithi Lite · Couture Atelier"}
                           </span>
-                          <h5 className="text-sm font-serif font-bold">
+                          <h5 className="text-sm font-serif font-bold truncate">
                             {customOverrides.editorialBanner?.title || "Style Within Reach"}
                           </h5>
+                          {customOverrides.editorialBanner?.subtitle && (
+                            <p className="text-[9px] text-white/80 truncate">{customOverrides.editorialBanner.subtitle}</p>
+                          )}
                         </div>
-                        <span className="px-3 py-1 bg-white text-[#222222] text-[9px] font-bold uppercase tracking-wider">
+                        <span className="px-3 py-1 bg-white text-[#222222] text-[9px] font-bold uppercase tracking-wider shrink-0">
                           {customOverrides.editorialBanner?.ctaText || "Shop Collection"}
                         </span>
                       </div>
@@ -3467,6 +3970,57 @@ export default function ThemesAdminPage() {
                   </div>
                 )}
 
+                {/* 5.6 Preview Best Sellers Row */}
+                {customOverrides.homepageSections?.showBestSellersSection !== false && liveCatalog.products.length > 0 && (
+                  <div className="px-4 py-3 border-t border-black/5 space-y-2" style={{ backgroundColor: customOverrides.backgroundColor || "#FAF7F5" }}>
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h4 className="text-xs font-serif font-bold" style={{ color: customOverrides.textColor || "#222222" }}>
+                          {customOverrides.homepageSections?.bestSellersTitle || "Best Sellers"}
+                        </h4>
+                        {customOverrides.homepageSections?.bestSellersSubtitle && (
+                          <p className="text-[9px] truncate" style={{ color: customOverrides.textMuted || "#878787" }}>
+                            {customOverrides.homepageSections.bestSellersSubtitle}
+                          </p>
+                        )}
+                      </div>
+                      <span className="text-[9px] font-bold uppercase" style={{ color: themeConfig.accentColor || "#DEB660" }}>Explore</span>
+                    </div>
+                    <div className={`grid ${viewportMode === "mobile" ? "grid-cols-2" : "grid-cols-4"} gap-2`}>
+                      {liveCatalog.products.slice(0, 4).map((p: any, i: number) => (
+                        <div key={p.id || i} className="p-1.5 border border-[#EDEDED]" style={{ backgroundColor: customOverrides.cardBg || "#FFFFFF" }}>
+                          <div className="aspect-[2/3] bg-slate-100 overflow-hidden mb-1">
+                            <img src={p.images?.[0]?.url || "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=400&q=80"} alt={p.title} className="w-full h-full object-cover" />
+                          </div>
+                          <p className="text-[9px] font-medium truncate" style={{ color: customOverrides.textColor || "#222222" }}>{p.title}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* 5.7 Preview Instagram Lookbook */}
+                {customOverrides.showInstagramSection !== false && Array.isArray(customOverrides.instagramPosts) && customOverrides.instagramPosts.length > 0 && (
+                  <div className="p-4 border-t border-black/5 space-y-2" style={{ backgroundColor: customOverrides.cardBg || "#FFFFFF" }}>
+                    <div className="text-center">
+                      <h4 className="text-xs font-serif font-bold" style={{ color: customOverrides.textColor || "#222222" }}>
+                        {customOverrides.instagramTitle || "Atelier on Instagram"}
+                      </h4>
+                      {customOverrides.instagramSubtitle && (
+                        <p className="text-[9px]" style={{ color: customOverrides.textMuted || "#878787" }}>{customOverrides.instagramSubtitle}</p>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-4 gap-1.5">
+                      {customOverrides.instagramPosts.slice(0, 4).map((post: any, idx: number) => (
+                        <div key={post.id || idx} className="aspect-square overflow-hidden bg-slate-100">
+                          <img src={post.imageUrl} alt={post.category || "Lookbook"} className="w-full h-full object-cover" />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* 5.8 Preview Bottom Atelier Callout Banner */}
                 {customOverrides.calloutBanner?.show !== false && (
                   <div
                     className="p-4 text-center text-white space-y-1.5"
@@ -3478,18 +4032,52 @@ export default function ThemesAdminPage() {
                     <h5 className="text-sm font-serif font-bold">
                       {customOverrides.calloutBanner?.title || "Woven with Devotion, Styled for Royalty"}
                     </h5>
+                    {customOverrides.calloutBanner?.subtitle && (
+                      <p className="text-[9px] text-white/80 max-w-md mx-auto line-clamp-2">{customOverrides.calloutBanner.subtitle}</p>
+                    )}
+                    <div className="flex items-center justify-center gap-2 pt-1">
+                      <span className="px-2.5 py-1 bg-white text-[#222222] text-[8.5px] font-bold uppercase tracking-wider">
+                        {customOverrides.calloutBanner?.ctaPrimaryText || "Explore Sarees & Kurtis"}
+                      </span>
+                      <span className="px-2.5 py-1 border border-white/40 text-white text-[8.5px] font-bold uppercase tracking-wider">
+                        {customOverrides.calloutBanner?.ctaSecondaryText || "Track My Order"}
+                      </span>
+                    </div>
                   </div>
                 )}
 
-                {/* 6. Preview Footer (Synced Two-Way) */}
-                <div className="bg-[#F5F5F7] border-t border-[#E5E5E5] text-[#222222] text-[10px] mt-auto">
+                {/* 6. Preview Footer (Synced 1:1 with StoreFooter) */}
+                <div
+                  className="border-t border-[#E5E5E5] text-[10px] mt-auto"
+                  style={{
+                    backgroundColor: customOverrides.cardBg || "#FFFFFF",
+                    color: customOverrides.textColor || "#222222",
+                  }}
+                >
                   <div className="p-4 grid grid-cols-2 sm:grid-cols-4 gap-3 text-left">
                     <div>
-                      <strong className="block text-[10px] uppercase font-bold tracking-wider mb-1">{themeConfig.brandName || "Aithrithi Atelier"}</strong>
-                      <p className="text-[9px] text-slate-500">The First Designer Fashion Store from Kerala · By Devika</p>
+                      {customOverrides.footerLogoUrl || themeConfig.logoUrl ? (
+                        <img
+                          src={customOverrides.footerLogoUrl || themeConfig.logoUrl}
+                          alt={themeConfig.brandName || "Aithrithi"}
+                          className="h-7 w-auto object-contain mb-1"
+                        />
+                      ) : (
+                        <strong className="block text-[10px] uppercase font-bold tracking-wider mb-1">{themeConfig.brandName || "Aithrithi"}</strong>
+                      )}
+                      <p className="text-[9px] text-slate-500 truncate">{customOverrides.supportEmail || themeConfig.supportEmail || "info@aithrithi.in"}</p>
+                      <p className="text-[9px] text-slate-500 truncate">{customOverrides.whatsappNumber || themeConfig.supportPhone || "+91 94965 90984"}</p>
                     </div>
                     <div>
-                      <strong className="block text-[10px] uppercase font-bold tracking-wider mb-1">Navigation</strong>
+                      <strong className="block text-[10px] uppercase font-bold tracking-wider mb-1">Collections</strong>
+                      <p className="text-[9px] text-slate-500">
+                        {liveCatalog.categories.length > 0
+                          ? liveCatalog.categories.slice(0, 3).map((c: any) => c.name).join(" · ")
+                          : "Sarees · Kurtis · Aithrithi Lite"}
+                      </p>
+                    </div>
+                    <div>
+                      <strong className="block text-[10px] uppercase font-bold tracking-wider mb-1">Quick Links</strong>
                       <p className="text-[9px] text-slate-500">
                         {(Array.isArray(customOverrides.footerMenu) && customOverrides.footerMenu.length > 0
                           ? customOverrides.footerMenu
@@ -3497,24 +4085,35 @@ export default function ThemesAdminPage() {
                         )
                           .slice(0, 3)
                           .map((m: any) => m.label)
-                          .join(" · ") || "Sarees · Kurtis · Aithrithi Lite"}
+                          .join(" · ") || "About · Track Order · Contact"}
                       </p>
                     </div>
                     <div>
-                      <strong className="block text-[10px] uppercase font-bold tracking-wider mb-1">Customer Care</strong>
-                      <p className="text-[9px] text-slate-500">Track Order · WhatsApp Concierge</p>
-                    </div>
-                    <div>
-                      <strong className="block text-[10px] uppercase font-bold tracking-wider mb-1">Legal</strong>
-                      <p className="text-[9px] text-slate-500">Privacy Policy · Terms · Refunds</p>
+                      <strong className="block text-[10px] uppercase font-bold tracking-wider mb-1">Customer Service</strong>
+                      <p className="text-[9px] text-slate-500">Shipping · Returns · Privacy Policy</p>
                     </div>
                   </div>
-                  {/* Signature Antique Gold Bar */}
-                  <div className="bg-[#C4962E] text-white py-2 px-3 text-center text-[9px] font-sans flex items-center justify-between">
-                    <span>Copyright © 2026 {themeConfig.brandName || "Aithrithi.in"}. All rights reserved.</span>
-                    <span className="opacity-90">Powered by AVRO Commerce</span>
+                  {/* Footer Bottom Bar */}
+                  <div
+                    className="text-white py-2 px-3 text-center text-[9px] font-sans flex items-center justify-between"
+                    style={{ backgroundColor: customOverrides.footerBg || "#222222" }}
+                  >
+                    <span>{themeConfig.footerText?.trim() || `Copyright © 2026 ${themeConfig.brandName || "Aithrithi"}. All rights reserved.`}</span>
+                    <span className="opacity-90 text-[#DEB660] font-semibold">Powered by AVRO CART</span>
                   </div>
                 </div>
+
+                {/* 7. Preview Floating WhatsApp Concierge */}
+                {customOverrides.showWhatsAppButton !== false && (
+                  <div
+                    className={`absolute bottom-10 ${
+                      customOverrides.whatsappPosition === "bottom-left" ? "left-3" : "right-3"
+                    } z-30 flex items-center gap-1.5 bg-[#25D366] text-white px-2.5 py-1.5 rounded-full shadow-lg text-[9px] font-bold`}
+                  >
+                    <MessageCircle className="w-3 h-3 fill-white" />
+                    <span>{customOverrides.whatsappTooltip || "WhatsApp"}</span>
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -4271,30 +4870,6 @@ export default function ThemesAdminPage() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block font-bold text-slate-700 mb-1">Hero Micro-Badge</label>
-                      <input
-                        type="text"
-                        value={ctHeroBadge}
-                        onChange={(e) => setCtHeroBadge(e.target.value)}
-                        placeholder="Micro-badge text"
-                        className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block font-bold text-slate-700 mb-1">Primary CTA Button</label>
-                      <input
-                        type="text"
-                        value={ctHeroCtaPrimary}
-                        onChange={(e) => setCtHeroCtaPrimary(e.target.value)}
-                        placeholder="Button label"
-                        className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
                       <label className="block font-bold text-slate-700 mb-1">Main Headline</label>
                       <input
                         type="text"
@@ -4306,12 +4881,12 @@ export default function ThemesAdminPage() {
                     </div>
 
                     <div>
-                      <label className="block font-bold text-slate-700 mb-1">Accent Word (Italic)</label>
+                      <label className="block font-bold text-slate-700 mb-1">Primary CTA Button</label>
                       <input
                         type="text"
-                        value={ctHeroHighlight}
-                        onChange={(e) => setCtHeroHighlight(e.target.value)}
-                        placeholder="Accent word / phrase"
+                        value={ctHeroCtaPrimary}
+                        onChange={(e) => setCtHeroCtaPrimary(e.target.value)}
+                        placeholder="Button label"
                         className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"
                       />
                     </div>
@@ -4462,26 +5037,11 @@ export default function ThemesAdminPage() {
 
                   {/* Mockup Hero */}
                   <div className="p-4 space-y-2.5 relative overflow-hidden">
-                    <span
-                      className="inline-block px-2 py-0.5 text-[8px] font-black uppercase tracking-wider rounded-full shadow-2xs"
-                      style={{
-                        backgroundColor: ctPrimary,
-                        color: "#FFFFFF",
-                      }}
-                    >
-                      {ctHeroBadge || "EXCLUSIVE COLLECTION"}
-                    </span>
-
                     <h4
                       className="text-base font-black leading-tight tracking-tight line-clamp-2"
                       style={{ color: ctText }}
                     >
-                      {ctHeroHeadline.trim() || ctName.trim() || "Your Store Headline"}{" "}
-                      {ctHeroHighlight && (
-                        <span className="italic" style={{ color: ctAccent }}>
-                          {ctHeroHighlight}
-                        </span>
-                      )}
+                      {ctHeroHeadline.trim() || ctName.trim() || "Your Store Headline"}
                     </h4>
 
                     <p className="text-[10px] line-clamp-2 leading-relaxed" style={{ color: ctTextMuted }}>
@@ -4641,8 +5201,12 @@ export default function ThemesAdminPage() {
         <ImageCropResizeModal
           isOpen={isCropperOpen}
           initialImageUrl={cropperTargetUrl}
-          title="Hero Banner Studio · Crop & Resize"
-          defaultAspect="16:9"
+          title={
+            editingCropField === "mobile"
+              ? "Mobile Hero Portrait Studio · Crop & Resize"
+              : "Desktop Hero Studio · Crop & Resize"
+          }
+          defaultAspect={editingCropField === "mobile" ? "4:5" : "16:9"}
           onClose={() => setIsCropperOpen(false)}
           onSave={handleCropperSave}
         />

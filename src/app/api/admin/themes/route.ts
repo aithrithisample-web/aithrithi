@@ -142,17 +142,40 @@ export async function GET() {
       if (fm && footerMenu.length === 0) footerMenu = JSON.parse(fm);
     } catch {}
 
+    const normalizeMenuItems = (items: any[]) =>
+      (Array.isArray(items) ? items : []).map((m: any) => ({
+        ...m,
+        label: m?.label || "",
+        url: m?.url || m?.href || "/",
+        href: m?.href || m?.url || "/",
+      }));
+
+    headerMenu = normalizeMenuItems(headerMenu);
+    footerMenu = normalizeMenuItems(footerMenu);
+
+    const syncedMobileBg =
+      (heroSlides.length > 0 && heroSlides[0]?.mobileImageUrl) || parsedSocial?.heroMobileImageUrl || "";
+    const syncedDesktopBg =
+      (heroSlides.length > 0 && heroSlides[0]?.mediaUrl) || themeSetting.bannerImageUrl || "";
+
     // Keep merged theme.socialLinksJson synchronized with live heroSlides & menus when returned to Editor
     const syncedSocialLinksJson = JSON.stringify({
       ...parsedSocial,
       heroSlides,
+      ...(syncedMobileBg ? { heroMobileImageUrl: syncedMobileBg } : {}),
+      ...(!parsedSocial?.supportEmail && themeSetting.supportEmail ? { supportEmail: themeSetting.supportEmail } : {}),
+      ...(!parsedSocial?.whatsappNumber && themeSetting.supportPhone ? { whatsappNumber: themeSetting.supportPhone } : {}),
       ...(headerMenu.length > 0 ? { headerMenu } : {}),
       ...(footerMenu.length > 0 ? { footerMenu } : {}),
     });
 
     return NextResponse.json({
       success: true,
-      theme: { ...themeSetting, socialLinksJson: syncedSocialLinksJson },
+      theme: {
+        ...themeSetting,
+        bannerImageUrl: syncedDesktopBg,
+        socialLinksJson: syncedSocialLinksJson,
+      },
       customThemes,
       heroSlides,
       trustBadges,
@@ -267,6 +290,32 @@ export async function PUT(req: NextRequest) {
     if (body?.whatsappTooltip !== undefined) socialObj.whatsappTooltip = body.whatsappTooltip;
     if (body?.whatsappPosition !== undefined) socialObj.whatsappPosition = body.whatsappPosition;
 
+    // Normalize headerMenu and footerMenu items for universal compatibility (url & href)
+    if (Array.isArray(socialObj.headerMenu)) {
+      socialObj.headerMenu = socialObj.headerMenu.map((m: any) => ({
+        ...m,
+        label: m?.label || "",
+        url: m?.url || m?.href || "/",
+        href: m?.href || m?.url || "/",
+      }));
+    }
+    if (Array.isArray(socialObj.footerMenu)) {
+      socialObj.footerMenu = socialObj.footerMenu.map((m: any) => ({
+        ...m,
+        label: m?.label || "",
+        url: m?.url || m?.href || "/",
+        href: m?.href || m?.url || "/",
+      }));
+    }
+    if (body?.footerLogoUrl !== undefined) socialObj.footerLogoUrl = body.footerLogoUrl;
+    if (socialObj.ctaPrimary && !heroCtaText) {
+      // Keep top-level heroCtaText aligned with Theme Editor's ctaPrimary
+    }
+
+    const effectiveSupportEmail = socialObj.supportEmail || supportEmail;
+    const effectiveSupportPhone = socialObj.whatsappNumber || supportPhone;
+    const effectiveHeroCtaText = heroCtaText || socialObj.ctaPrimary;
+
     const finalSocialLinksJson = JSON.stringify(socialObj);
 
     const updated = await prisma.storeThemeSetting.upsert({
@@ -282,16 +331,16 @@ export async function PUT(req: NextRequest) {
         bannerHeadline,
         bannerSubheadline,
         bannerImageUrl,
-        heroBadge,
-        heroCtaText,
+        heroBadge: "",
+        heroCtaText: effectiveHeroCtaText,
         heroCtaLink,
         companyAddress,
         companyCity,
         companyState,
         companyPostalCode,
         companyCountry,
-        supportEmail,
-        supportPhone,
+        supportEmail: effectiveSupportEmail,
+        supportPhone: effectiveSupportPhone,
         taxId,
         announcementBarText,
         showAnnouncementBar: Boolean(showAnnouncementBar),
