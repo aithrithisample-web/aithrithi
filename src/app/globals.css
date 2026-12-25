@@ -345,3 +345,31 @@ a, button, input, select, textarea, [role="button"] {
   outline-offset: 2px;
   border-radius: 4px;
 }
+
+/* Responsive Hero Background Focal & Transparent PNG Title Placement */
+.hero-bg-focal {
+  object-position: var(--hero-bg-pos-m, center center);
+}
+
+.hero-png-title-box {
+  position: absolute;
+  width: var(--hero-w-m, 74%);
+  max-height: 90%;
+  left: var(--hero-l-m, 50%);
+  top: var(--hero-t-m, 50%);
+  transform: translate(var(--hero-tx-m, -50%), var(--hero-ty-m, -50%));
+}
+
+@media (min-width: 768px) {
+  .hero-bg-focal {
+    object-position: var(--hero-bg-pos-d, center center);
+  }
+
+  .hero-png-title-box {
+    width: var(--hero-w-d, 42%);
+    max-height: 92%;
+    left: var(--hero-l-d, 50%);
+    top: var(--hero-t-d, 50%);
+    transform: translate(var(--hero-tx-d, -50%), var(--hero-ty-d, -50%));
+  }
+}

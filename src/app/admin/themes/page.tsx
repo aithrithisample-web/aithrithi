@@ -57,6 +57,7 @@ const UpgradePlanModal = dynamic(
 import { AVRO_THEMES, AvroThemeDefinition, resolveStoreTheme, getAllThemes } from "@/lib/themes-registry";
 import { LockedFeatureBanner } from "@/components/admin/LockedFeatureBanner";
 import { PlanTier } from "@/lib/license-core";
+import { HeroPngTitleEditor } from "@/components/admin/hero-png-title-editor";
 
 const BASIC_ALLOWED_THEMES = ["VEDHIKA_BOUTIQUE", "AITHRITHI_MAROON", "COUTURE_NOVA_LOFT", "AVRO_SIGNATURE", "FASHION_NOIR", "TALIM_DEFAULT"];
 
@@ -1567,6 +1568,33 @@ export default function ThemesAdminPage() {
                   </div>
                 </div>
 
+                {/* PNG Hero Title & Responsive Desktop/Mobile Adjuster */}
+                <div className="pt-2">
+                  <HeroPngTitleEditor
+                    desktopBgUrl={
+                      themeConfig.bannerImageUrl ||
+                      (Array.isArray(customOverrides.heroSlides) && customOverrides.heroSlides[0]?.mediaUrl) ||
+                      activeThemeObj.hero.imageUrl
+                    }
+                    mobileBgUrl={customOverrides.heroMobileImageUrl || ""}
+                    titleImageUrl={customOverrides.heroTitleImageUrl || ""}
+                    desktopConfig={customOverrides.heroTitleDesktop}
+                    mobileConfig={customOverrides.heroTitleMobile}
+                    titleShadow={customOverrides.heroTitleShadow !== false}
+                    ctaLabel={customOverrides.ctaPrimary || "SHOP COLLECTION"}
+                    onChange={(patch) => {
+                      setCustomOverrides((prev: any) => ({
+                        ...prev,
+                        ...(patch.titleImageUrl !== undefined ? { heroTitleImageUrl: patch.titleImageUrl } : {}),
+                        ...(patch.mobileImageUrl !== undefined ? { heroMobileImageUrl: patch.mobileImageUrl } : {}),
+                        ...(patch.desktopTitleConfig !== undefined ? { heroTitleDesktop: patch.desktopTitleConfig } : {}),
+                        ...(patch.mobileTitleConfig !== undefined ? { heroTitleMobile: patch.mobileTitleConfig } : {}),
+                        ...(patch.titleShadow !== undefined ? { heroTitleShadow: patch.titleShadow } : {}),
+                      }));
+                    }}
+                  />
+                </div>
+
                 {/* HERO BANNER ADS & SLIDER (IMAGES & VIDEO) */}
                 <div className="pt-4 border-t border-slate-100 space-y-3">
                   <div className="flex items-center justify-between">
@@ -2643,7 +2671,15 @@ export default function ThemesAdminPage() {
                     </div>
 
                     <h2 className="text-xl sm:text-3xl font-serif font-bold leading-tight tracking-tight text-white drop-shadow-sm">
-                      {themeConfig.bannerHeadline || "The Art of Kerala Designer Couture"}
+                      {customOverrides.heroTitleImageUrl ? (
+                        <img
+                          src={customOverrides.heroTitleImageUrl}
+                          alt="PNG Hero Title"
+                          className="max-h-20 w-auto object-contain"
+                        />
+                      ) : (
+                        themeConfig.bannerHeadline || "The Art of Kerala Designer Couture"
+                      )}
                     </h2>
 
                     <p className="text-[10px] sm:text-[11px] text-slate-200 line-clamp-2 leading-relaxed font-sans drop-shadow-xs">

@@ -25,6 +25,12 @@ const ImageCropResizeModal = dynamic(
   () => import("@/components/admin/image-crop-resize-modal"),
   { ssr: false }
 );
+import { HeroPngTitleEditor } from "@/components/admin/hero-png-title-editor";
+import {
+  DEFAULT_DESKTOP_HERO_TITLE_CONFIG,
+  DEFAULT_MOBILE_HERO_TITLE_CONFIG,
+  HeroViewportTitleConfig,
+} from "@/lib/hero-title";
 
 interface AdBanner {
   id: string;
@@ -32,6 +38,11 @@ interface AdBanner {
   link: string;
   description?: string;
   imageUrl: string;
+  mobileImageUrl?: string;
+  titleImageUrl?: string;
+  desktopTitleConfig?: HeroViewportTitleConfig;
+  mobileTitleConfig?: HeroViewportTitleConfig;
+  titleShadow?: boolean;
   position: string;
   isActive: boolean;
 }
@@ -51,11 +62,28 @@ export default function AdsAdminPage() {
   const [isUploadingFromSystem, setIsUploadingFromSystem] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [formState, setFormState] = useState({
+  const [formState, setFormState] = useState<{
+    title: string;
+    link: string;
+    description: string;
+    imageUrl: string;
+    mobileImageUrl: string;
+    titleImageUrl: string;
+    desktopTitleConfig: HeroViewportTitleConfig;
+    mobileTitleConfig: HeroViewportTitleConfig;
+    titleShadow: boolean;
+    position: string;
+    isActive: boolean;
+  }>({
     title: "",
     link: "/shop",
     description: "",
     imageUrl: "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=2400&q=95",
+    mobileImageUrl: "",
+    titleImageUrl: "",
+    desktopTitleConfig: DEFAULT_DESKTOP_HERO_TITLE_CONFIG,
+    mobileTitleConfig: DEFAULT_MOBILE_HERO_TITLE_CONFIG,
+    titleShadow: true,
     position: "HERO_BANNER",
     isActive: true,
   });
@@ -91,6 +119,11 @@ export default function AdsAdminPage() {
       link: "/shop",
       description: "",
       imageUrl: "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=2400&q=95",
+      mobileImageUrl: "",
+      titleImageUrl: "",
+      desktopTitleConfig: DEFAULT_DESKTOP_HERO_TITLE_CONFIG,
+      mobileTitleConfig: DEFAULT_MOBILE_HERO_TITLE_CONFIG,
+      titleShadow: true,
       position: "HERO_BANNER",
       isActive: true,
     });
@@ -104,6 +137,11 @@ export default function AdsAdminPage() {
       link: item.link || "/shop",
       description: item.description || "",
       imageUrl: item.imageUrl,
+      mobileImageUrl: item.mobileImageUrl || "",
+      titleImageUrl: item.titleImageUrl || "",
+      desktopTitleConfig: item.desktopTitleConfig || DEFAULT_DESKTOP_HERO_TITLE_CONFIG,
+      mobileTitleConfig: item.mobileTitleConfig || DEFAULT_MOBILE_HERO_TITLE_CONFIG,
+      titleShadow: item.titleShadow !== false,
       position: item.position || "HERO_BANNER",
       isActive: Boolean(item.isActive),
     });
@@ -167,8 +205,9 @@ export default function AdsAdminPage() {
       const localPreviewUrl = URL.createObjectURL(file);
       setFormState((prev) => ({ ...prev, imageUrl: localPreviewUrl }));
 
-      // 2. Preserve original uncompressed quality for files under 3.5MB
-      const shouldCompress = file.size > 3.5 * 1024 * 1024;
+      // 2. Preserve PNG transparency and original uncompressed quality under 3.5MB
+      const isPng = file.type === "image/png" || file.name.toLowerCase().endsWith(".png");
+      const shouldCompress = !isPng && file.size > 3.5 * 1024 * 1024;
       const uploadBlob = shouldCompress ? await compressImageForWeb(file) : file;
       const uploadFile = shouldCompress
         ? new File([uploadBlob], file.name.replace(/\.[^/.]+$/, "") + ".jpg", { type: "image/jpeg" })
@@ -457,7 +496,11 @@ export default function AdsAdminPage() {
       {/* Create / Edit Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl border border-slate-200 max-w-lg w-full shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+          <div
+            className={`bg-white rounded-3xl border border-slate-200 ${
+              formState.position === "HERO_BANNER" ? "max-w-2xl" : "max-w-lg"
+            } w-full shadow-2xl overflow-hidden flex flex-col max-h-[92vh]`}
+          >
             <div className="px-6 py-4 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800">
               <div className="flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-purple-400" />
@@ -564,6 +607,18 @@ export default function AdsAdminPage() {
                   className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-medium focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500"
                 />
               </div>
+
+              {formState.position === "HERO_BANNER" && (
+                <HeroPngTitleEditor
+                  desktopBgUrl={formState.imageUrl}
+                  mobileBgUrl={formState.mobileImageUrl}
+                  titleImageUrl={formState.titleImageUrl}
+                  desktopConfig={formState.desktopTitleConfig}
+                  mobileConfig={formState.mobileTitleConfig}
+                  titleShadow={formState.titleShadow}
+                  onChange={(patch) => setFormState((prev) => ({ ...prev, ...patch }))}
+                />
+              )}
 
               <div className="grid grid-cols-2 gap-3">
                 <div>

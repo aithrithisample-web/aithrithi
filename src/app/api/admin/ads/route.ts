@@ -28,7 +28,20 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { id, title, link, description, imageUrl, position, isActive } = body;
+    const {
+      id,
+      title,
+      link,
+      description,
+      imageUrl,
+      mobileImageUrl,
+      titleImageUrl,
+      desktopTitleConfig,
+      mobileTitleConfig,
+      titleShadow,
+      position,
+      isActive,
+    } = body;
     const normalizedTitle = typeof title === "string" ? title.trim() : "";
 
     const setting = await prisma.storeSetting.findUnique({
@@ -51,6 +64,13 @@ export async function POST(req: NextRequest) {
               link: link || "/shop",
               description: description || "",
               imageUrl: imageUrl || item.imageUrl,
+              mobileImageUrl: mobileImageUrl !== undefined ? mobileImageUrl : item.mobileImageUrl,
+              titleImageUrl: titleImageUrl !== undefined ? titleImageUrl : item.titleImageUrl,
+              desktopTitleConfig:
+                desktopTitleConfig !== undefined ? desktopTitleConfig : item.desktopTitleConfig,
+              mobileTitleConfig:
+                mobileTitleConfig !== undefined ? mobileTitleConfig : item.mobileTitleConfig,
+              titleShadow: titleShadow !== undefined ? Boolean(titleShadow) : item.titleShadow,
               position: position || "HERO_BANNER",
               isActive: isActive !== undefined ? Boolean(isActive) : true,
             }
@@ -63,6 +83,11 @@ export async function POST(req: NextRequest) {
         link: link || "/shop",
         description: description || "",
         imageUrl: imageUrl || "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1200&q=80",
+        mobileImageUrl: mobileImageUrl || "",
+        titleImageUrl: titleImageUrl || "",
+        desktopTitleConfig: desktopTitleConfig || undefined,
+        mobileTitleConfig: mobileTitleConfig || undefined,
+        titleShadow: titleShadow !== undefined ? Boolean(titleShadow) : true,
         position: position || "HERO_BANNER",
         isActive: isActive !== undefined ? Boolean(isActive) : true,
       };

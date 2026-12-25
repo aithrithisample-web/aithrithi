@@ -7,15 +7,43 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { AvroThemeDefinition } from "@/lib/themes-registry";
+import {
+  DEFAULT_DESKTOP_HERO_TITLE_CONFIG,
+  DEFAULT_MOBILE_HERO_TITLE_CONFIG,
+  getHeroBgCssVars,
+  getHeroTitleCssVars,
+  HeroViewportTitleConfig,
+  normalizeHeroViewportConfig,
+} from "@/lib/hero-title";
 
-export type HeroTitlePosition = "top" | "bottom" | "left" | "right" | "center" | "hidden" | "none";
+export type HeroTitlePosition =
+  | "top"
+  | "bottom"
+  | "left"
+  | "right"
+  | "center"
+  | "top-left"
+  | "top-center"
+  | "top-right"
+  | "center-left"
+  | "center-right"
+  | "bottom-left"
+  | "bottom-center"
+  | "bottom-right"
+  | "hidden"
+  | "none";
 
 export interface HeroBannerSlide {
   id: string;
   mediaType: "image" | "video";
   mediaUrl: string;
+  mobileImageUrl?: string;
   badge?: string;
   title?: string;
+  titleImageUrl?: string;
+  desktopTitleConfig?: Partial<HeroViewportTitleConfig>;
+  mobileTitleConfig?: Partial<HeroViewportTitleConfig>;
+  titleShadow?: boolean;
   subtitle?: string;
   ctaText?: string;
   ctaLink?: string;
@@ -26,7 +54,12 @@ export interface HeroBannerSlide {
 interface HeroBannerSliderProps {
   slides?: HeroBannerSlide[];
   fallbackImage: string;
+  fallbackMobileImage?: string;
   fallbackTitle: string;
+  fallbackTitleImageUrl?: string;
+  fallbackDesktopTitleConfig?: Partial<HeroViewportTitleConfig>;
+  fallbackMobileTitleConfig?: Partial<HeroViewportTitleConfig>;
+  fallbackTitleShadow?: boolean;
   fallbackTagline: string;
   themeDef: AvroThemeDefinition;
   isDarkHero: boolean;
@@ -40,7 +73,12 @@ interface HeroBannerSliderProps {
 export function HeroBannerSlider({
   slides = [],
   fallbackImage,
+  fallbackMobileImage,
   fallbackTitle,
+  fallbackTitleImageUrl,
+  fallbackDesktopTitleConfig,
+  fallbackMobileTitleConfig,
+  fallbackTitleShadow = true,
   fallbackTagline,
   themeDef,
   isDarkHero,
@@ -151,37 +189,68 @@ export function HeroBannerSlider({
 
   // 1. Single Fallback Hero Banner (No Slides) — Crisp Proportional Framing (Vedhika Style)
   if (totalSlides === 0) {
-    const showTitleBlock =
-      globalShowTitle !== false &&
-      globalTitlePosition !== "hidden" &&
-      globalTitlePosition !== "none" &&
+    const dCfg = normalizeHeroViewportConfig(
+      fallbackDesktopTitleConfig,
+      { ...DEFAULT_DESKTOP_HERO_TITLE_CONFIG, align: globalTitlePosition }
+    );
+    const mCfg = normalizeHeroViewportConfig(
+      fallbackMobileTitleConfig,
+      { ...DEFAULT_MOBILE_HERO_TITLE_CONFIG, align: globalTitlePosition }
+    );
+    const hasPngTitle = Boolean(fallbackTitleImageUrl && fallbackTitleImageUrl.trim().length > 0);
+    const isHidden = globalShowTitle === false || globalTitlePosition === "hidden" || globalTitlePosition === "none";
+    const showPngBlock = !isHidden && hasPngTitle;
+    const showTextBlock =
+      !isHidden &&
+      !hasPngTitle &&
       (hasMeaningfulText(fallbackTitle) || hasMeaningfulText(fallbackTagline));
 
     return (
       <div className="relative w-full overflow-hidden h-[58vh] min-h-[380px] max-h-[540px] sm:h-auto sm:aspect-[16/9] md:aspect-[16/8.2] lg:aspect-[16/7.6] sm:max-h-[680px] flex items-center justify-center select-none bg-[#FAF7F5]">
-        {/* Background Ad Image - Full bleed, razor sharp */}
-        <img
-          src={getCrispHeroUrl(fallbackImage)}
-          alt={hasMeaningfulText(fallbackTitle) ? fallbackTitle : "Featured Hero Banner"}
-          fetchPriority="high"
-          decoding="sync"
-          onError={(e) => {
-            (e.target as HTMLImageElement).src = "/aithrithi-hero.jpg";
-          }}
-          className="absolute inset-0 w-full h-full object-cover object-center"
-        />
+        {/* Background Ad Image - Desktop & optional Mobile image + Responsive Focal Point */}
+        <picture className="absolute inset-0 w-full h-full">
+          {fallbackMobileImage && (
+            <source media="(max-width: 767px)" srcSet={getCrispHeroUrl(fallbackMobileImage)} />
+          )}
+          <img
+            src={getCrispHeroUrl(fallbackImage)}
+            alt={hasMeaningfulText(fallbackTitle) ? fallbackTitle : "Featured Hero Banner"}
+            fetchPriority="high"
+            decoding="sync"
+            onError={(e) => {
+              (e.target as HTMLImageElement).src = "/aithrithi-hero.jpg";
+            }}
+            style={getHeroBgCssVars(mCfg, dCfg)}
+            className="w-full h-full object-cover hero-bg-focal"
+          />
+        </picture>
 
         {/* Subtle Bottom Vignette Only — Keeps hero photography bright, crisp & vibrant */}
         <div
           className={`absolute inset-0 pointer-events-none ${
-            showTitleBlock
-              ? "bg-gradient-to-t from-black/45 via-black/15 to-black/5"
+            showPngBlock || showTextBlock
+              ? "bg-gradient-to-t from-black/40 via-black/10 to-black/5"
               : "bg-gradient-to-t from-black/20 via-transparent to-transparent"
           }`}
         />
 
-        {/* Optional Title Block with Position Controls */}
-        {showTitleBlock && (
+        {/* PNG Title Overlay adjusted per Desktop & Mobile */}
+        {showPngBlock && (
+          <div className="absolute inset-x-4 sm:inset-x-10 md:inset-x-16 top-4 sm:top-8 bottom-20 sm:bottom-24 z-15 pointer-events-none">
+            <div style={getHeroTitleCssVars(mCfg, dCfg)} className="hero-png-title-box">
+              <img
+                src={fallbackTitleImageUrl}
+                alt={hasMeaningfulText(fallbackTitle) ? fallbackTitle : "Hero Title"}
+                className={`w-full h-auto max-h-full object-contain ${
+                  fallbackTitleShadow ? "drop-shadow-[0_6px_22px_rgba(0,0,0,0.45)]" : ""
+                }`}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Fallback Text Title Block */}
+        {showTextBlock && (
           <div className={getPositionClasses(globalTitlePosition)}>
             {hasMeaningfulText(fallbackTitle) && (
               <h1 className="text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-sans font-medium text-white tracking-tight leading-snug drop-shadow-md max-w-2xl">
@@ -226,12 +295,28 @@ export function HeroBannerSlider({
   const rawSubtitle = currentSlide?.subtitle;
   const slideTitle = hasMeaningfulText(rawTitle) ? rawTitle : "";
   const slideSubtitle = hasMeaningfulText(rawSubtitle) ? rawSubtitle : "";
+  const slideTitleImageUrl =
+    currentSlide?.titleImageUrl && currentSlide.titleImageUrl.trim().length > 0
+      ? currentSlide.titleImageUrl
+      : fallbackTitleImageUrl || "";
+  const slideDesktopCfg = normalizeHeroViewportConfig(
+    currentSlide?.desktopTitleConfig || fallbackDesktopTitleConfig,
+    { ...DEFAULT_DESKTOP_HERO_TITLE_CONFIG, align: effectiveTitlePosition }
+  );
+  const slideMobileCfg = normalizeHeroViewportConfig(
+    currentSlide?.mobileTitleConfig || fallbackMobileTitleConfig,
+    { ...DEFAULT_MOBILE_HERO_TITLE_CONFIG, align: effectiveTitlePosition }
+  );
+  const slideTitleShadow =
+    currentSlide?.titleShadow !== undefined ? currentSlide.titleShadow : fallbackTitleShadow;
+  const isSlideHidden =
+    currentSlide?.showTitle === false ||
+    globalShowTitle === false ||
+    effectiveTitlePosition === "hidden" ||
+    effectiveTitlePosition === "none";
+  const showSlidePngTitle = !isSlideHidden && Boolean(slideTitleImageUrl);
   const isSlideTitleVisible =
-    currentSlide?.showTitle !== false &&
-    globalShowTitle !== false &&
-    effectiveTitlePosition !== "hidden" &&
-    effectiveTitlePosition !== "none" &&
-    Boolean(slideTitle || slideSubtitle);
+    !isSlideHidden && !showSlidePngTitle && Boolean(slideTitle || slideSubtitle);
 
   const ctaText = currentSlide?.ctaText || "Shop Collection";
   const ctaLink = currentSlide?.ctaLink || "/shop";
@@ -248,6 +333,15 @@ export function HeroBannerSlider({
       <div className="absolute inset-0 w-full h-full">
         {activeSlides.map((slide, idx) => {
           const isActive = idx === currentIndex;
+          const sDCfg = normalizeHeroViewportConfig(
+            slide.desktopTitleConfig || fallbackDesktopTitleConfig,
+            DEFAULT_DESKTOP_HERO_TITLE_CONFIG
+          );
+          const sMCfg = normalizeHeroViewportConfig(
+            slide.mobileTitleConfig || fallbackMobileTitleConfig,
+            DEFAULT_MOBILE_HERO_TITLE_CONFIG
+          );
+          const sMobileImg = slide.mobileImageUrl || fallbackMobileImage;
           return (
             <div
               key={slide.id || idx}
@@ -267,24 +361,31 @@ export function HeroBannerSlider({
                   muted
                   playsInline
                   preload={idx === 0 ? "auto" : "metadata"}
-                  className="w-full h-full object-cover object-center"
+                  style={getHeroBgCssVars(sMCfg, sDCfg)}
+                  className="w-full h-full object-cover hero-bg-focal"
                 />
               ) : (
-                <img
-                  src={getCrispHeroUrl(slide.mediaUrl)}
-                  alt={hasMeaningfulText(slide.title) ? slide.title! : "Hero Banner"}
-                  className="w-full h-full object-cover object-center transform-gpu"
-                  loading={idx <= 1 ? "eager" : "lazy"}
-                  fetchPriority={idx === 0 ? "high" : "low"}
-                  decoding={idx === 0 ? "sync" : "async"}
-                />
+                <picture className="block w-full h-full">
+                  {sMobileImg && (
+                    <source media="(max-width: 767px)" srcSet={getCrispHeroUrl(sMobileImg)} />
+                  )}
+                  <img
+                    src={getCrispHeroUrl(slide.mediaUrl)}
+                    alt={hasMeaningfulText(slide.title) ? slide.title! : "Hero Banner"}
+                    style={getHeroBgCssVars(sMCfg, sDCfg)}
+                    className="w-full h-full object-cover hero-bg-focal transform-gpu"
+                    loading={idx <= 1 ? "eager" : "lazy"}
+                    fetchPriority={idx === 0 ? "high" : "low"}
+                    decoding={idx === 0 ? "sync" : "async"}
+                  />
+                </picture>
               )}
 
               {/* Minimal Bottom Vignette Only — Preserves full hero image sharpness & brightness */}
               <div
                 className={`absolute inset-0 pointer-events-none transition-opacity duration-700 ${
-                  isSlideTitleVisible
-                    ? "bg-gradient-to-t from-black/45 via-black/15 to-black/5"
+                  isSlideTitleVisible || showSlidePngTitle
+                    ? "bg-gradient-to-t from-black/40 via-black/10 to-black/5"
                     : "bg-gradient-to-t from-black/20 via-transparent to-transparent"
                 }`}
               />
@@ -292,6 +393,24 @@ export function HeroBannerSlider({
           );
         })}
       </div>
+
+      {/* Floating Transparent PNG Hero Title (Adjusted Independently for Desktop & Mobile) */}
+      {showSlidePngTitle && (
+        <div
+          key={`png-${currentSlide?.id || currentIndex}`}
+          className="absolute inset-x-4 sm:inset-x-10 md:inset-x-16 top-4 sm:top-8 bottom-20 sm:bottom-24 z-15 pointer-events-none animate-in fade-in duration-700"
+        >
+          <div style={getHeroTitleCssVars(slideMobileCfg, slideDesktopCfg)} className="hero-png-title-box">
+            <img
+              src={slideTitleImageUrl}
+              alt={slideTitle || "Hero Title"}
+              className={`w-full h-auto max-h-full object-contain ${
+                slideTitleShadow ? "drop-shadow-[0_6px_22px_rgba(0,0,0,0.45)]" : ""
+              }`}
+            />
+          </div>
+        </div>
+      )}
 
       {/* Floating Content Over Background (Animated Entrance on Slide Change) */}
       {isSlideTitleVisible && (slideTitle || slideSubtitle) && (

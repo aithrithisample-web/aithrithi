@@ -146,7 +146,12 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
     id: ad.id,
     mediaType: "image",
     mediaUrl: ad.imageUrl,
+    mobileImageUrl: ad.mobileImageUrl || customOverrides.heroMobileImageUrl || undefined,
     title: ad.title || "",
+    titleImageUrl: ad.titleImageUrl || customOverrides.heroTitleImageUrl || undefined,
+    desktopTitleConfig: ad.desktopTitleConfig || customOverrides.heroTitleDesktop || undefined,
+    mobileTitleConfig: ad.mobileTitleConfig || customOverrides.heroTitleMobile || undefined,
+    titleShadow: ad.titleShadow !== undefined ? ad.titleShadow : customOverrides.heroTitleShadow,
     subtitle: ad.description || "",
     ctaText: "Shop Collection",
     ctaLink: ad.link || "/shop",
@@ -282,7 +287,12 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
         <HeroBannerSlider
           slides={effectiveHeroSlides}
           fallbackImage={activeAds[0]?.imageUrl || heroImage || "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=2400&q=95"}
+          fallbackMobileImage={customOverrides.heroMobileImageUrl || undefined}
           fallbackTitle={themeDef.name}
+          fallbackTitleImageUrl={customOverrides.heroTitleImageUrl || undefined}
+          fallbackDesktopTitleConfig={customOverrides.heroTitleDesktop || undefined}
+          fallbackMobileTitleConfig={customOverrides.heroTitleMobile || undefined}
+          fallbackTitleShadow={customOverrides.heroTitleShadow !== false}
           fallbackTagline={themeDef.tagline}
           themeDef={themeDef}
           isDarkHero={isDarkHero}

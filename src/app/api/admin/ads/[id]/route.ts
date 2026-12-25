@@ -13,7 +13,19 @@ export async function PUT(
   try {
     const { id } = await params;
     const body = await req.json();
-    const { title, link, description, imageUrl, position, isActive } = body;
+    const {
+      title,
+      link,
+      description,
+      imageUrl,
+      mobileImageUrl,
+      titleImageUrl,
+      desktopTitleConfig,
+      mobileTitleConfig,
+      titleShadow,
+      position,
+      isActive,
+    } = body;
 
     const setting = await prisma.storeSetting.findUnique({
       where: { key: "ads_banners_json" },
@@ -36,6 +48,13 @@ export async function PUT(
           link: link !== undefined ? link : item.link,
           description: description !== undefined ? description : item.description,
           imageUrl: imageUrl || item.imageUrl,
+          mobileImageUrl: mobileImageUrl !== undefined ? mobileImageUrl : item.mobileImageUrl,
+          titleImageUrl: titleImageUrl !== undefined ? titleImageUrl : item.titleImageUrl,
+          desktopTitleConfig:
+            desktopTitleConfig !== undefined ? desktopTitleConfig : item.desktopTitleConfig,
+          mobileTitleConfig:
+            mobileTitleConfig !== undefined ? mobileTitleConfig : item.mobileTitleConfig,
+          titleShadow: titleShadow !== undefined ? Boolean(titleShadow) : item.titleShadow,
           position: position || item.position,
           isActive: isActive !== undefined ? Boolean(isActive) : item.isActive,
         };
@@ -50,6 +69,11 @@ export async function PUT(
         link: link || "/shop",
         description: description || "",
         imageUrl: imageUrl || "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1200&q=80",
+        mobileImageUrl: mobileImageUrl || "",
+        titleImageUrl: titleImageUrl || "",
+        desktopTitleConfig: desktopTitleConfig || undefined,
+        mobileTitleConfig: mobileTitleConfig || undefined,
+        titleShadow: titleShadow !== undefined ? Boolean(titleShadow) : true,
         position: position || "HERO_BANNER",
         isActive: isActive !== undefined ? Boolean(isActive) : true,
       });
