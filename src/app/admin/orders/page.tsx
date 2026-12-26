@@ -837,6 +837,11 @@ export default function OrdersAdminPage() {
                             <span className="text-[10px] text-slate-400 block truncate max-w-[140px]">
                               {ord.customerEmail}
                             </span>
+                            {String(ord.adminNotes || "").includes("[VIP PRIORITY MEMBER") && (
+                              <span className="mt-0.5 inline-flex items-center px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 text-[9px] font-extrabold uppercase tracking-wider">
+                                ★ VIP Priority
+                              </span>
+                            )}
                           </div>
                         </div>
                       </td>

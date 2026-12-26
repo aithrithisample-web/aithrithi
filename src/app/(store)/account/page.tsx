@@ -78,15 +78,19 @@ export default function CustomerAccountPage() {
             {customer?.name?.charAt(0)?.toUpperCase() || "C"}
           </div>
           <div className="space-y-0.5">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-2xl font-black text-slate-900 tracking-tight">{customer?.name}</h1>
-              {customer?.isGuest ? (
+              {customer?.membership?.isMember ? (
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-900 border border-amber-300 uppercase">
+                  ★ {customer.membership.planName || "VIP Member"}
+                </span>
+              ) : customer?.isGuest ? (
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-50 text-amber-700 border border-amber-200 uppercase">
                   Guest
                 </span>
               ) : (
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-50 text-emerald-700 border border-emerald-200 uppercase">
-                  Verified Member
+                  Verified Customer
                 </span>
               )}
             </div>
@@ -96,6 +100,12 @@ export default function CustomerAccountPage() {
         </div>
 
         <div className="flex items-center gap-3 self-end md:self-auto">
+          <Link
+            href="/membership"
+            className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-amber-300 bg-amber-50 text-amber-950 hover:bg-amber-100 text-xs font-bold transition shadow-2xs"
+          >
+            <span>{customer?.membership?.isMember ? "Membership Pass" : "Join VIP Club"}</span>
+          </Link>
           <Link
             href="/wishlist"
             className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold transition shadow-2xs"
@@ -112,6 +122,46 @@ export default function CustomerAccountPage() {
           </button>
         </div>
       </div>
+
+      {/* Membership Perks Strip */}
+      {customer?.membership?.isMember ? (
+        <div className="bg-gradient-to-r from-[#58111A] to-[#7A1826] text-white p-6 rounded-3xl border border-[#DEB660]/50 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#DEB660]">
+              Active VIP Membership · {customer.membership.daysRemaining} Days Remaining
+            </span>
+            <h2 className="text-lg font-bold">{customer.membership.planName}</h2>
+            <p className="text-xs text-white/85">
+              {customer.membership.discountPercent > 0 ? `${customer.membership.discountPercent}% automatic checkout savings` : "Exclusive member privileges"}
+              {customer.membership.freeShipping ? " · Free Express Shipping" : ""}
+              {customer.membership.prioritySupport ? " · Priority Support Concierge" : ""}
+            </p>
+          </div>
+          {customer.membership.prioritySupport && (
+            <a
+              href={`https://wa.me/${String(customer.membership.priorityWhatsAppNumber || "+919496590984").replace(/[^0-9]/g, "")}?text=${encodeURIComponent(`[VIP PRIORITY SUPPORT · ${customer.membership.planName} · ${customer.name}] Hello! I need priority concierge assistance.`)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-5 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#1FB658] text-white text-xs font-bold uppercase tracking-wider shrink-0 text-center"
+            >
+              Priority WhatsApp Concierge
+            </a>
+          )}
+        </div>
+      ) : (
+        <div className="bg-amber-50/70 border border-amber-200 rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <strong className="text-sm text-amber-950 block">Unlock Member-Only Discounts, Free Shipping &amp; Priority Support</strong>
+            <span className="text-xs text-amber-900/80">Join our membership club from the website for instant perks on every order.</span>
+          </div>
+          <Link
+            href="/membership"
+            className="px-5 py-2.5 rounded-xl bg-[#58111A] hover:bg-[#191919] text-white text-xs font-bold uppercase tracking-wider shrink-0 text-center"
+          >
+            Explore Membership Plans
+          </Link>
+        </div>
+      )}
 
       {/* Orders Section */}
       <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs p-6 sm:p-8 space-y-6">

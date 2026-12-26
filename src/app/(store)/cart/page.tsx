@@ -11,9 +11,12 @@ export default function CartPage() {
     updateQuantity,
     removeFromCart,
     subtotal,
+    couponDiscount,
+    memberDiscount,
     discount,
     shippingFee,
     total,
+    membership,
     appliedCoupon,
     applyCoupon,
     removeCoupon,
@@ -153,20 +156,57 @@ export default function CartPage() {
                 <strong className="text-[#222222]">Rs. {subtotal.toLocaleString("en-IN")}.00</strong>
               </div>
 
-              {discount > 0 && (
+              {couponDiscount > 0 && (
                 <div className="flex justify-between text-emerald-700">
                   <span>Privilege Savings ({appliedCoupon?.code})</span>
-                  <strong>-Rs. {discount.toLocaleString("en-IN")}.00</strong>
+                  <strong>-Rs. {couponDiscount.toLocaleString("en-IN")}.00</strong>
+                </div>
+              )}
+
+              {memberDiscount > 0 && (
+                <div className="flex justify-between text-amber-800">
+                  <span>
+                    {membership.planName || "VIP Member"} ({membership.discountPercent}% Offer)
+                  </span>
+                  <strong>-Rs. {memberDiscount.toLocaleString("en-IN")}.00</strong>
                 </div>
               )}
 
               <div className="flex justify-between text-stone-600">
-                <span>Estimated Shipping</span>
+                <span>
+                  Estimated Shipping
+                  {membership?.isMember && membership?.freeShipping ? " (VIP Free)" : ""}
+                </span>
                 <strong className="text-[#222222]">
                   {shippingFee === 0 ? "Complimentary" : `Rs. ${shippingFee.toLocaleString("en-IN")}.00`}
                 </strong>
               </div>
             </div>
+
+            {membership?.isMember ? (
+              <div className="p-3 border border-amber-200 bg-amber-50/70 text-[11px] text-amber-950 space-y-0.5">
+                <strong className="block uppercase tracking-wider text-[10px]">
+                  {membership.planName || "VIP Member"} Active
+                </strong>
+                <span>
+                  {membership.discountPercent > 0 ? `${membership.discountPercent}% member savings` : "Member perks"}
+                  {membership.freeShipping ? " · Free shipping unlocked" : ""}
+                  {membership.prioritySupport ? " · Priority support" : ""}
+                </span>
+              </div>
+            ) : (
+              <Link
+                href="/membership"
+                className="block p-3 border border-[#DEB660]/50 bg-[#FDFBF7] hover:bg-[#FAF5EB] text-[11px] text-[#222222] transition-colors"
+              >
+                <strong className="block uppercase tracking-wider text-[10px] text-[#58111A]">
+                  Unlock VIP Member Perks →
+                </strong>
+                <span className="text-stone-600">
+                  Get extra member offers, complimentary shipping &amp; priority concierge.
+                </span>
+              </Link>
+            )}
 
             {/* Coupon Box */}
             <div className="space-y-2">

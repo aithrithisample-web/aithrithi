@@ -6,19 +6,34 @@ import {
   computeEffectiveProductPrice,
   parseFlatRateShippingConfig,
 } from "@/lib/pricing";
+import {
+  extractCustomerFromRequest,
+  findActiveMembershipForCustomer,
+} from "@/lib/membership";
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const rawItems = Array.isArray(body?.items) ? body.items : [];
+    const sessionCustomer = extractCustomerFromRequest(req);
+    const lookupEmail =
+      typeof body?.customerEmail === "string" && body.customerEmail.trim()
+        ? body.customerEmail.trim().toLowerCase()
+        : sessionCustomer?.email;
 
-    const flatRateSetting = await prisma.shippingProviderSetting
-      .findUnique({ where: { provider: "FLAT_RATE" } })
-      .catch(() => null);
+    const [flatRateSetting, membership] = await Promise.all([
+      prisma.shippingProviderSetting
+        .findUnique({ where: { provider: "FLAT_RATE" } })
+        .catch(() => null),
+      findActiveMembershipForCustomer({
+        customerId: sessionCustomer?.id,
+        email: lookupEmail,
+      }),
+    ]);
     const shippingConfig = parseFlatRateShippingConfig(flatRateSetting?.configJson);
 
     if (rawItems.length === 0) {
-      return NextResponse.json({ success: true, items: [], shippingConfig });
+      return NextResponse.json({ success: true, items: [], shippingConfig, membership });
     }
 
     const productIds: string[] = Array.from(
@@ -30,7 +45,7 @@ export async function POST(req: NextRequest) {
     );
 
     if (productIds.length === 0) {
-      return NextResponse.json({ success: true, items: rawItems, shippingConfig });
+      return NextResponse.json({ success: true, items: rawItems, shippingConfig, membership });
     }
 
     const products = await prisma.product.findMany({
@@ -89,7 +104,7 @@ export async function POST(req: NextRequest) {
       };
     });
 
-    return NextResponse.json({ success: true, items: syncedItems, shippingConfig });
+    return NextResponse.json({ success: true, items: syncedItems, shippingConfig, membership });
   } catch (err: any) {
     console.error("POST /api/store/cart-sync error:", err);
     return NextResponse.json(

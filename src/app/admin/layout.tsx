@@ -284,6 +284,7 @@ export default function StoreAdminLayout({
         { label: "Discounts & Coupons", href: "/admin/coupons", icon: Tag },
         { label: "Ads & Banners", href: "/admin/ads", icon: ImageIcon },
         { label: "Customers", href: "/admin/customers", icon: Users },
+        { label: "Memberships & VIP", href: "/admin/membership", icon: Star },
         { label: "Customer Segments", href: "/admin/customers/segments", icon: UserCheck },
         { label: "B2B Companies", href: "/admin/customers/companies", icon: Building2, featureKey: "b2bCommerce" },
         { label: "Analytics & Reports", href: "/admin/reports", icon: PieChart },

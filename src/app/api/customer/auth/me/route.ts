@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import jwt from "jsonwebtoken";
+import { findActiveMembershipForCustomer } from "@/lib/membership";
 
 const JWT_SECRET = process.env.JWT_SECRET || "avro_customer_secret_key_default";
 
@@ -32,6 +33,11 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ authenticated: false, customer: null });
     }
 
+    const membership = await findActiveMembershipForCustomer({
+      customerId: customer.id,
+      email: customer.email,
+    });
+
     return NextResponse.json({
       authenticated: true,
       customer: {
@@ -42,6 +48,7 @@ export async function GET(req: NextRequest) {
         isGuest: customer.isGuest,
         ordersCount: customer._count.orders,
         wishlistCount: customer._count.wishlist,
+        membership,
       },
     });
   } catch (err: any) {

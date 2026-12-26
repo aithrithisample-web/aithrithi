@@ -76,9 +76,11 @@ export function parseFlatRateShippingConfig(configJson?: string | null): StoreSh
 
 export function computeShippingFee(
   subtotal: number,
-  config?: Partial<StoreShippingConfig> | null
+  config?: Partial<StoreShippingConfig> | null,
+  options?: { isMemberFreeShipping?: boolean }
 ): number {
   if (subtotal <= 0) return 0;
+  if (options?.isMemberFreeShipping) return 0;
   const rate =
     config?.rate !== undefined ? Math.max(0, Number(config.rate) || 0) : DEFAULT_SHIPPING_CONFIG.rate;
   const freeEnabled = config?.freeShippingEnabled !== false;

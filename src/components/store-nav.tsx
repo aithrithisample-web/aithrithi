@@ -409,6 +409,13 @@ export function StoreNav({
                         <span>Order History & Account</span>
                       </Link>
                       <Link
+                        href="/membership"
+                        onClick={() => setUserDropdownOpen(false)}
+                        className="flex items-center justify-between gap-2 p-2 hover:bg-amber-50 rounded-lg font-semibold text-amber-900 transition"
+                      >
+                        <span>{(customer as any)?.membership?.isMember ? `★ ${(customer as any).membership.planName}` : "★ Join VIP Membership"}</span>
+                      </Link>
+                      <Link
                         href="/track"
                         onClick={() => setUserDropdownOpen(false)}
                         className="flex items-center gap-2 p-2 hover:bg-slate-100 rounded-lg font-medium text-slate-700 transition"
@@ -441,6 +448,13 @@ export function StoreNav({
                       >
                         <UserPlus className="w-3.5 h-3.5 text-blue-600" />
                         <span>Create Account</span>
+                      </Link>
+                      <Link
+                        href="/membership"
+                        onClick={() => setUserDropdownOpen(false)}
+                        className="flex items-center gap-2 p-2 hover:bg-amber-50 rounded-lg font-semibold text-amber-900 transition"
+                      >
+                        <span>★ VIP Membership Club</span>
                       </Link>
                       <div className="border-t border-slate-100 my-1" />
                       <button
@@ -644,6 +658,13 @@ export function StoreNav({
             {/* Drawer Bottom Section: Account, Tracking, Social */}
             <div className="p-4 border-t border-[#F0F0F0] bg-[#FAF7F5] space-y-3">
               <div className="space-y-1 text-xs">
+                <Link
+                  href="/membership"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex items-center gap-2 py-1.5 font-bold text-[#58111A] hover:text-[#DEB660] transition-colors"
+                >
+                  <span>★ VIP Membership Club</span>
+                </Link>
                 <Link
                   href="/track"
                   onClick={() => setMobileMenuOpen(false)}

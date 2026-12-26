@@ -12,6 +12,7 @@ import {
   sendOrderConfirmationWhatsApp,
   sendMerchantNewOrderAlertWhatsApp,
 } from "@/lib/whatsapp-service";
+import { findActiveMembershipForCustomer } from "@/lib/membership";
 
 export async function POST(req: NextRequest) {
   try {
@@ -123,10 +124,32 @@ export async function POST(req: NextRequest) {
       .catch(() => null);
     const liveShippingConfig = parseFlatRateShippingConfig(flatRateSetting?.configJson);
 
+    const activeMembership = await findActiveMembershipForCustomer({
+      customerId: customer.id,
+      email: customerEmail,
+    });
+
     const serverSubtotal = resolvedItems.reduce((sum: number, it: any) => sum + it.total, 0);
-    const parsedDiscount = Math.min(parseFloat(discount) || 0, serverSubtotal);
-    const parsedShippingFee = computeShippingFee(serverSubtotal, liveShippingConfig);
+
+    // Authoritative Member Extra Offer Discount + Coupon Discount
+    const serverMemberDiscount =
+      activeMembership.isMember && activeMembership.discountPercent > 0
+        ? Math.round((serverSubtotal * activeMembership.discountPercent) / 100)
+        : 0;
+    const requestedCouponDiscount = Number(body.couponDiscount);
+    const rawDiscount = Number.isFinite(requestedCouponDiscount)
+      ? Math.max(0, requestedCouponDiscount) + serverMemberDiscount
+      : Math.max(parseFloat(discount) || 0, serverMemberDiscount);
+    const parsedDiscount = Math.min(rawDiscount, serverSubtotal);
+
+    const parsedShippingFee = computeShippingFee(serverSubtotal, liveShippingConfig, {
+      isMemberFreeShipping: activeMembership.isMember && activeMembership.freeShipping,
+    });
     const serverTotal = Math.max(0, serverSubtotal - parsedDiscount + parsedShippingFee);
+    const vipPriorityNote =
+      activeMembership.isMember && activeMembership.prioritySupport
+        ? `[VIP PRIORITY MEMBER · ${activeMembership.planName}${activeMembership.discountPercent > 0 ? ` · ${activeMembership.discountPercent}% Offer` : ""}${activeMembership.freeShipping ? " · Free Shipping" : ""}]`
+        : null;
 
     // 5. Create Order & items in transaction
     const paymentStatus = paymentMethod === "COD" || paymentMethod === "BANK_TRANSFER" ? "PENDING" : "PAID";
@@ -151,6 +174,7 @@ export async function POST(req: NextRequest) {
         paymentStatus,
         transactionId: body.transactionId || null,
         customerNotes: notes || null,
+        adminNotes: vipPriorityNote,
         items: {
           create: resolvedItems,
         },

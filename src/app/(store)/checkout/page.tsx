@@ -34,7 +34,19 @@ const FALLBACK_GATEWAYS = [
 ];
 
 export default function StoreCheckoutPage() {
-  const { items, subtotal, discount, shippingFee, total, appliedCoupon, clearCart, syncCartPrices } = useCart();
+  const {
+    items,
+    subtotal,
+    couponDiscount,
+    memberDiscount,
+    discount,
+    shippingFee,
+    total,
+    membership,
+    appliedCoupon,
+    clearCart,
+    syncCartPrices,
+  } = useCart();
 
   const [availableGateways, setAvailableGateways] = useState<any[]>(FALLBACK_GATEWAYS);
   const [selectedGateway, setSelectedGateway] = useState("COD");
@@ -90,6 +102,16 @@ export default function StoreCheckoutPage() {
 
   useEffect(() => {
     syncCartPrices();
+    fetch("/api/customer/auth/me")
+      .then((res) => res.json())
+      .then((d) => {
+        if (d?.authenticated && d.customer) {
+          setName((prev) => prev || d.customer.name || "");
+          setEmail((prev) => prev || d.customer.email || "");
+          setPhone((prev) => prev || d.customer.phone || "");
+        }
+      })
+      .catch(() => {});
     fetch("/api/admin/settings/payments")
       .then((res) => res.json())
       .then((data) => {
@@ -105,10 +127,22 @@ export default function StoreCheckoutPage() {
       .finally(() => setLoadingGateways(false));
   }, []);
 
+  // Re-evaluate membership perks if user enters a member email during checkout
+  useEffect(() => {
+    const clean = email.trim();
+    if (!clean.includes("@")) return;
+    const t = setTimeout(() => {
+      syncCartPrices(undefined, clean);
+    }, 450);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [email]);
+
   // Submit order to backend
-  const submitOrderToBackend = async (transactionId?: string, overrideTotals?: { items: any[]; subtotal: number; discount: number; shippingFee: number; total: number }) => {
+  const submitOrderToBackend = async (transactionId?: string, overrideTotals?: { items: any[]; subtotal: number; couponDiscount?: number; discount: number; shippingFee: number; total: number }) => {
     const activeItems = overrideTotals?.items ?? items;
     const activeSubtotal = overrideTotals?.subtotal ?? subtotal;
+    const activeCouponDiscount = overrideTotals?.couponDiscount ?? couponDiscount;
     const activeDiscount = overrideTotals?.discount ?? discount;
     const activeShippingFee = overrideTotals?.shippingFee ?? shippingFee;
     const activeTotal = overrideTotals?.total ?? total;
@@ -139,6 +173,7 @@ export default function StoreCheckoutPage() {
         transactionId: transactionId || null,
         couponCode: appliedCoupon?.code,
         subtotal: activeSubtotal,
+        couponDiscount: activeCouponDiscount,
         discount: activeDiscount,
         shippingFee: activeShippingFee,
         total: activeTotal,
@@ -163,8 +198,8 @@ export default function StoreCheckoutPage() {
     setErrorMsg("");
 
     try {
-      // Always synchronize cart item prices with live DB before payment
-      const freshTotals = await syncCartPrices();
+      // Always synchronize cart item prices & membership perks with live DB before payment
+      const freshTotals = await syncCartPrices(undefined, email.trim() || undefined);
 
       // 1. If Razorpay is selected and available
       if (selectedGateway === "RAZORPAY") {
@@ -647,20 +682,48 @@ export default function StoreCheckoutPage() {
                   ₹{subtotal.toLocaleString("en-IN")}
                 </span>
               </div>
-              {discount > 0 && (
+              {couponDiscount > 0 && (
                 <div className="flex justify-between text-emerald-700">
-                  <span>Coupon Discount</span>
+                  <span>Coupon Discount ({appliedCoupon?.code})</span>
                   <span className="font-sans font-medium tabular-nums">
-                    -₹{discount.toLocaleString("en-IN")}
+                    -₹{couponDiscount.toLocaleString("en-IN")}
+                  </span>
+                </div>
+              )}
+              {memberDiscount > 0 && (
+                <div className="flex justify-between text-amber-800">
+                  <span>
+                    {membership.planName || "VIP Member"} ({membership.discountPercent}% Offer)
+                  </span>
+                  <span className="font-sans font-medium tabular-nums">
+                    -₹{memberDiscount.toLocaleString("en-IN")}
                   </span>
                 </div>
               )}
               <div className="flex justify-between text-[#878787]">
-                <span>Express Courier Shipping</span>
+                <span>
+                  Express Courier Shipping
+                  {membership?.isMember && membership?.freeShipping ? " (VIP Free)" : ""}
+                </span>
                 <span className="font-medium text-[#191919] tabular-nums">
                   {shippingFee === 0 ? "COMPLIMENTARY" : `₹${shippingFee.toLocaleString("en-IN")}`}
                 </span>
               </div>
+              {membership?.isMember ? (
+                <div className="p-2.5 bg-amber-50 border border-amber-200 text-[11px] text-amber-950 flex items-center justify-between">
+                  <span className="font-semibold">
+                    {membership.planName || "VIP Member"} · Priority Fulfillment
+                  </span>
+                  <span className="text-[10px] uppercase tracking-wider font-bold text-amber-700">ACTIVE</span>
+                </div>
+              ) : (
+                <Link
+                  href="/membership"
+                  className="block p-2.5 bg-[#FAF7F5] border border-[#E7E7E7] hover:border-[#DEB660] text-[11px] text-[#58111A] font-medium transition-colors"
+                >
+                  Save extra &amp; unlock free shipping with VIP Membership →
+                </Link>
+              )}
               <div className="flex justify-between font-medium text-base text-[#191919] pt-2 border-t border-[#E7E7E7]">
                 <span>Total Amount</span>
                 <span className="font-sans font-semibold tabular-nums">

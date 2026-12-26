@@ -42,6 +42,7 @@ export default function StoreFooter({ theme, customPages = [], categories = [] }
 
   // Dynamic Footer Navigation Links synced with Admin Panel (/admin/content/menus)
   const defaultQuickLinks = [
+    { label: "VIP Membership Club", url: "/membership" },
     { label: "About Our Brand", url: "/about" },
     { label: "Contact Us & Atelier", url: "/contact" },
     { label: "Track My Order", url: "/track" },

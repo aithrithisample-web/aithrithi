@@ -21,12 +21,25 @@ export interface CartItem {
   comboDiscountPercent?: number;
 }
 
+export interface MemberBenefits {
+  isMember: boolean;
+  planName?: string;
+  discountPercent: number;
+  freeShipping: boolean;
+  prioritySupport: boolean;
+  prioritySupportLabel?: string;
+  expiresAt?: string;
+}
+
 export interface SyncedCartTotals {
   items: CartItem[];
   subtotal: number;
+  couponDiscount: number;
+  memberDiscount: number;
   discount: number;
   shippingFee: number;
   total: number;
+  membership: MemberBenefits;
 }
 
 interface CartContextType {
@@ -35,37 +48,54 @@ interface CartContextType {
   updateQuantity: (id: string, quantity: number) => void;
   removeFromCart: (id: string) => void;
   clearCart: () => void;
-  syncCartPrices: (overrideItems?: CartItem[]) => Promise<SyncedCartTotals>;
+  syncCartPrices: (overrideItems?: CartItem[], customerEmail?: string) => Promise<SyncedCartTotals>;
   shippingConfig: StoreShippingConfig;
+  membership: MemberBenefits;
   appliedCoupon: { code: string; discountType: string; discountValue: number } | null;
   applyCoupon: (code: string) => Promise<{ success: boolean; message: string }>;
   removeCoupon: () => void;
   subtotal: number;
+  couponDiscount: number;
+  memberDiscount: number;
   discount: number;
   shippingFee: number;
   total: number;
   itemCount: number;
 }
 
+const DEFAULT_MEMBER_BENEFITS: MemberBenefits = {
+  isMember: false,
+  discountPercent: 0,
+  freeShipping: false,
+  prioritySupport: false,
+};
+
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
 function computeTotalsForItems(
   cartItems: CartItem[],
   coupon: { code: string; discountType: string; discountValue: number } | null,
-  shippingConfig: StoreShippingConfig
+  shippingConfig: StoreShippingConfig,
+  membership: MemberBenefits
 ): SyncedCartTotals {
   const subtotal = cartItems.reduce((acc, i) => acc + Number(i.price || 0) * Number(i.quantity || 1), 0);
-  let discount = 0;
+  let couponDiscount = 0;
   if (coupon) {
-    discount =
+    couponDiscount =
       coupon.discountType === "PERCENTAGE"
         ? (subtotal * coupon.discountValue) / 100
         : coupon.discountValue;
   }
-  discount = Math.min(discount, subtotal);
-  const shippingFee = computeShippingFee(subtotal, shippingConfig);
+  const memberDiscount =
+    membership?.isMember && membership.discountPercent > 0
+      ? Math.round((subtotal * membership.discountPercent) / 100)
+      : 0;
+  const discount = Math.min(couponDiscount + memberDiscount, subtotal);
+  const shippingFee = computeShippingFee(subtotal, shippingConfig, {
+    isMemberFreeShipping: Boolean(membership?.isMember && membership?.freeShipping),
+  });
   const total = Math.max(0, subtotal - discount + shippingFee);
-  return { items: cartItems, subtotal, discount, shippingFee, total };
+  return { items: cartItems, subtotal, couponDiscount, memberDiscount, discount, shippingFee, total, membership };
 }
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
@@ -73,36 +103,47 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [shippingConfig, setShippingConfig] = useState<StoreShippingConfig>(
     DEFAULT_SHIPPING_CONFIG
   );
+  const [membership, setMembership] = useState<MemberBenefits>(DEFAULT_MEMBER_BENEFITS);
   const [appliedCoupon, setAppliedCoupon] = useState<{
     code: string;
     discountType: string;
     discountValue: number;
   } | null>(null);
 
-  const syncCartPrices = async (overrideItems?: CartItem[]): Promise<SyncedCartTotals> => {
+  const syncCartPrices = async (
+    overrideItems?: CartItem[],
+    customerEmail?: string
+  ): Promise<SyncedCartTotals> => {
     const sourceItems = overrideItems ?? items;
     try {
       const res = await fetch("/api/store/cart-sync", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ items: sourceItems }),
+        body: JSON.stringify({
+          items: sourceItems,
+          ...(customerEmail ? { customerEmail } : {}),
+        }),
       });
       const data = await res.json();
       const nextShipping: StoreShippingConfig = data.shippingConfig || shippingConfig;
+      const nextMembership: MemberBenefits = data.membership || membership;
       if (data.shippingConfig) {
         setShippingConfig(nextShipping);
       }
+      if (data.membership) {
+        setMembership(nextMembership);
+      }
       if (data.success && Array.isArray(data.items) && sourceItems.length > 0) {
         setItems(data.items);
-        return computeTotalsForItems(data.items, appliedCoupon, nextShipping);
+        return computeTotalsForItems(data.items, appliedCoupon, nextShipping, nextMembership);
       }
-      return computeTotalsForItems(sourceItems, appliedCoupon, nextShipping);
+      return computeTotalsForItems(sourceItems, appliedCoupon, nextShipping, nextMembership);
     } catch {}
 
-    return computeTotalsForItems(sourceItems, appliedCoupon, shippingConfig);
+    return computeTotalsForItems(sourceItems, appliedCoupon, shippingConfig, membership);
   };
 
-  // Load from localStorage and refresh live DB prices + shipping rules immediately
+  // Load from localStorage and refresh live DB prices + shipping + membership rules immediately
   useEffect(() => {
     try {
       const saved = localStorage.getItem("avro_store_cart");
@@ -118,6 +159,15 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     } catch (e) {}
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    const onAuthChange = () => {
+      syncCartPrices();
+    };
+    window.addEventListener("avro-auth-updated", onAuthChange);
+    return () => window.removeEventListener("avro-auth-updated", onAuthChange);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items, appliedCoupon]);
 
   // Save to localStorage
   useEffect(() => {
@@ -173,20 +223,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setAppliedCoupon(null);
   };
 
-  const subtotal = items.reduce((acc, i) => acc + i.price * i.quantity, 0);
-
-  let discount = 0;
-  if (appliedCoupon) {
-    if (appliedCoupon.discountType === "PERCENTAGE") {
-      discount = (subtotal * appliedCoupon.discountValue) / 100;
-    } else {
-      discount = appliedCoupon.discountValue;
-    }
-  }
-  discount = Math.min(discount, subtotal);
-
-  const shippingFee = computeShippingFee(subtotal, shippingConfig);
-  const total = Math.max(0, subtotal - discount + shippingFee);
+  const computed = computeTotalsForItems(items, appliedCoupon, shippingConfig, membership);
+  const { subtotal, couponDiscount, memberDiscount, discount, shippingFee, total } = computed;
   const itemCount = items.reduce((acc, i) => acc + i.quantity, 0);
 
   return (
@@ -199,10 +237,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         clearCart,
         syncCartPrices,
         shippingConfig,
+        membership,
         appliedCoupon,
         applyCoupon,
         removeCoupon,
         subtotal,
+        couponDiscount,
+        memberDiscount,
         discount,
         shippingFee,
         total,
