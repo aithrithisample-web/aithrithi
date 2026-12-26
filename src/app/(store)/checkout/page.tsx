@@ -188,6 +188,9 @@ export default function StoreCheckoutPage() {
 
     setConfirmedOrder(data.order);
     clearCart();
+    if (data.membership) {
+      window.dispatchEvent(new Event("avro-auth-updated"));
+    }
   };
 
   const handlePlaceOrder = async (e: React.FormEvent) => {

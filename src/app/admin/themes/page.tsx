@@ -2907,6 +2907,7 @@ export default function ThemesAdminPage() {
                       { key: "showPromoAds", label: "Mid-Page Promo Ad Cards" },
                       { key: "showFeaturedSection", label: "New Arrivals Section" },
                       { key: "showBestSellersSection", label: "Best Sellers Section" },
+                      { key: "showMembershipSection", label: "VIP Membership Section (Home)" },
                     ].map((item) => {
                       const hs = customOverrides.homepageSections || {};
                       const checked = hs[item.key] !== false;
@@ -2973,6 +2974,46 @@ export default function ThemesAdminPage() {
                           })
                         }
                         placeholder="Explore handcrafted silhouettes..."
+                        className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-600 mb-1">
+                        VIP Membership Section Title
+                      </label>
+                      <input
+                        type="text"
+                        value={customOverrides.homepageSections?.membershipTitle || ""}
+                        onChange={(e) =>
+                          setCustomOverrides({
+                            ...customOverrides,
+                            homepageSections: {
+                              ...(customOverrides.homepageSections || {}),
+                              membershipTitle: e.target.value,
+                            },
+                          })
+                        }
+                        placeholder="VIP Boutique Membership"
+                        className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-600 mb-1">
+                        VIP Membership Subtitle
+                      </label>
+                      <input
+                        type="text"
+                        value={customOverrides.homepageSections?.membershipSubtitle || ""}
+                        onChange={(e) =>
+                          setCustomOverrides({
+                            ...customOverrides,
+                            homepageSections: {
+                              ...(customOverrides.homepageSections || {}),
+                              membershipSubtitle: e.target.value,
+                            },
+                          })
+                        }
+                        placeholder="Unlock member-only pricing & free delivery"
                         className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg"
                       />
                     </div>

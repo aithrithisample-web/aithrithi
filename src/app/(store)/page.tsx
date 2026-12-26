@@ -20,12 +20,14 @@ import {
 } from "lucide-react";
 import { AVRO_THEMES, AvroThemeDefinition, resolveStoreTheme } from "@/lib/themes-registry";
 import { ProductCard } from "@/components/product-card";
+import { HomeMembershipSection } from "@/components/home-membership-section";
 import { HeroBannerSlider, HeroBannerSlide } from "@/components/hero-banner-slider";
 import {
   getCachedCategories,
   getCachedStoreSettingsMap,
   getCachedStoreTheme,
 } from "@/lib/theme-cache";
+import { getMembershipConfig } from "@/lib/membership";
 import { getStorePermissions } from "@/lib/permissions";
 
 const HOMEPAGE_PRODUCT_SELECT = {
@@ -88,6 +90,7 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
     dbCategories,
     dbFeaturedProducts,
     dbProducts,
+    membershipConfig,
   ] = await Promise.all([
     getCachedStoreTheme().catch(() => null),
     getStorePermissions().catch(() => null),
@@ -109,6 +112,7 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
         orderBy: { createdAt: "desc" },
       })
       .catch(() => []),
+    getMembershipConfig().catch(() => null),
   ]);
 
   // Find theme definition matching query param OR db setting (supports both presets and custom merchant themes)
@@ -200,6 +204,9 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
   const bestSellersSubtitle =
     homepageSections.bestSellersSubtitle ||
     "Our most coveted handcrafted drapes and signature couture ensembles.";
+  const showMembershipSection = homepageSections.showMembershipSection !== false;
+  const membershipTitle = homepageSections.membershipTitle || membershipConfig?.programName;
+  const membershipSubtitle = homepageSections.membershipSubtitle || membershipConfig?.tagline;
 
   const editorialBanner = (!themeParam && customOverrides.editorialBanner) || {};
   const showEditorialBanner = editorialBanner.show !== false;
@@ -359,7 +366,7 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
           showTitle={customOverrides.showHeroTitle !== false && customOverrides.heroTitlePosition !== "hidden"}
         />
 
-        {/* Quick Category Chips — Clean Navigation Strip Synced with Theme Editor */}
+        {/* Quick Category Chips — Clean Navigation Strip + VIP Membership Button */}
         {showQuickChips && heroQuickChips.length > 0 && (
           <div className="w-full border-t border-[#F0F0F0] bg-white" style={{ backgroundColor: cardBgColor }}>
             <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3.5 sm:py-5">
@@ -374,6 +381,20 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
                     {item.label}
                   </Link>
                 ))}
+                {membershipConfig?.enabled && showMembershipSection && (
+                  <Link
+                    href="#membership"
+                    style={{
+                      borderRadius: btnBorderRadius,
+                      backgroundColor: primaryColor,
+                      borderColor: accentColor,
+                      color: "#FFFFFF",
+                    }}
+                    className="px-4 py-2 sm:px-6 sm:py-2.5 text-[11px] sm:text-xs font-sans font-bold tracking-[0.14em] uppercase border shadow-2xs transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md flex-shrink-0 whitespace-nowrap active:scale-95"
+                  >
+                    ★ VIP Membership
+                  </Link>
+                )}
               </div>
             </div>
           </div>
@@ -680,6 +701,23 @@ export default async function StoreHomePage({ searchParams }: PageProps) {
             ))}
           </div>
         </section>
+      )}
+
+      {/* =====================================================
+          5.3 VIP MEMBERSHIP BUYING SECTION (Product-Style Cards)
+          ===================================================== */}
+      {showMembershipSection && membershipConfig?.enabled && (
+        <HomeMembershipSection
+          config={membershipConfig}
+          sectionTitle={membershipTitle}
+          sectionSubtitle={membershipSubtitle}
+          cardBgColor={cardBgColor}
+          textColor={textColor}
+          textMutedColor={textMutedColor}
+          primaryColor={primaryColor}
+          accentColor={accentColor}
+          btnBorderRadius={btnBorderRadius}
+        />
       )}
 
       {/* =====================================================

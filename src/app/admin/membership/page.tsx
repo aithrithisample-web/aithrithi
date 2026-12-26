@@ -37,6 +37,7 @@ export default function MembershipAdminPage() {
   const [grantFreeShipping, setGrantFreeShipping] = useState(true);
   const [grantPriority, setGrantPriority] = useState(true);
   const [granting, setGranting] = useState(false);
+  const [uploadingPlanImgIdx, setUploadingPlanImgIdx] = useState<number | null>(null);
 
   const showNotice = (msg: string) => {
     setToast(msg);
@@ -514,6 +515,43 @@ export default function MembershipAdminPage() {
                       )
                     }
                     className="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="font-bold text-slate-600">Membership Card Image (Optional · Product Style)</label>
+                    <label className="text-[11px] font-bold text-blue-600 hover:underline cursor-pointer">
+                      {uploadingPlanImgIdx === idx ? "Uploading..." : "Upload Image"}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          setUploadingPlanImgIdx(idx);
+                          try {
+                            const fd = new FormData();
+                            fd.append("file", file);
+                            const res = await fetch("/api/admin/media", { method: "POST", body: fd });
+                            const d = await res.json();
+                            if (d.success && d.url) {
+                              handleUpdatePlan(idx, "imageUrl", d.url);
+                            }
+                          } finally {
+                            setUploadingPlanImgIdx(null);
+                          }
+                        }}
+                      />
+                    </label>
+                  </div>
+                  <input
+                    type="text"
+                    value={plan.imageUrl || ""}
+                    onChange={(e) => handleUpdatePlan(idx, "imageUrl", e.target.value)}
+                    placeholder="https://... (uses luxury Royal Pass artwork if empty)"
+                    className="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg font-mono text-[11px]"
                   />
                 </div>
               </div>

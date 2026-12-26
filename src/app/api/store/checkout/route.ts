@@ -12,7 +12,12 @@ import {
   sendOrderConfirmationWhatsApp,
   sendMerchantNewOrderAlertWhatsApp,
 } from "@/lib/whatsapp-service";
-import { findActiveMembershipForCustomer } from "@/lib/membership";
+import {
+  activateMembershipFromPlan,
+  findActiveMembershipForCustomer,
+  getMembershipConfig,
+  signCustomerCookieToken,
+} from "@/lib/membership";
 
 export async function POST(req: NextRequest) {
   try {
@@ -80,9 +85,15 @@ export async function POST(req: NextRequest) {
     });
 
     // 4. Authoritative server-side pricing resolution from live DB
+    const membershipConfig = await getMembershipConfig();
+    const membershipPlanMap = new Map(
+      (membershipConfig.plans || []).filter((p) => p.isActive).map((p) => [p.id, p])
+    );
+
     const productIds: string[] = Array.from(
       new Set<string>(
         items
+          .filter((it: any) => !it?.isMembershipItem && !String(it?.productId || "").startsWith("membership:"))
           .map((it: any) => it?.productId)
           .filter((id: any): id is string => typeof id === "string" && id.length > 0)
       )
@@ -95,7 +106,25 @@ export async function POST(req: NextRequest) {
       : [];
     const dbProductMap = new Map(dbProducts.map((p) => [p.id, p]));
 
+    const purchasedMembershipPlans: any[] = [];
     const resolvedItems = items.map((it: any) => {
+      if (it?.isMembershipItem || String(it?.productId || "").startsWith("membership:")) {
+        const planId = it.membershipPlanId || String(it.productId || "").replace("membership:", "");
+        const plan = membershipPlanMap.get(planId);
+        if (plan) purchasedMembershipPlans.push(plan);
+        const unitPrice = plan ? plan.price : parseFloat(it.price) || 0;
+        return {
+          productId: it.productId,
+          variantId: null,
+          title: plan?.name || it.title,
+          variantTitle: plan ? `${plan.durationDays} Days VIP Pass` : it.variantTitle || "VIP Membership",
+          sku: it.sku || `VIP-${planId}`,
+          price: unitPrice,
+          quantity: 1,
+          total: unitPrice,
+        };
+      }
+
       const dbProd = dbProductMap.get(it.productId);
       const qty = Math.max(1, parseInt(it.quantity) || 1);
       let unitPrice = parseFloat(it.price) || 0;
@@ -130,11 +159,15 @@ export async function POST(req: NextRequest) {
     });
 
     const serverSubtotal = resolvedItems.reduce((sum: number, it: any) => sum + it.total, 0);
+    const nonMembershipSubtotal = resolvedItems
+      .filter((it: any) => !String(it.productId || "").startsWith("membership:"))
+      .reduce((sum: number, it: any) => sum + it.total, 0);
+    const hasOnlyMembership = resolvedItems.length > 0 && nonMembershipSubtotal === 0;
 
     // Authoritative Member Extra Offer Discount + Coupon Discount
     const serverMemberDiscount =
       activeMembership.isMember && activeMembership.discountPercent > 0
-        ? Math.round((serverSubtotal * activeMembership.discountPercent) / 100)
+        ? Math.round((nonMembershipSubtotal * activeMembership.discountPercent) / 100)
         : 0;
     const requestedCouponDiscount = Number(body.couponDiscount);
     const rawDiscount = Number.isFinite(requestedCouponDiscount)
@@ -142,9 +175,11 @@ export async function POST(req: NextRequest) {
       : Math.max(parseFloat(discount) || 0, serverMemberDiscount);
     const parsedDiscount = Math.min(rawDiscount, serverSubtotal);
 
-    const parsedShippingFee = computeShippingFee(serverSubtotal, liveShippingConfig, {
-      isMemberFreeShipping: activeMembership.isMember && activeMembership.freeShipping,
-    });
+    const parsedShippingFee = hasOnlyMembership
+      ? 0
+      : computeShippingFee(serverSubtotal, liveShippingConfig, {
+          isMemberFreeShipping: activeMembership.isMember && activeMembership.freeShipping,
+        });
     const serverTotal = Math.max(0, serverSubtotal - parsedDiscount + parsedShippingFee);
     const vipPriorityNote =
       activeMembership.isMember && activeMembership.prioritySupport
@@ -182,8 +217,11 @@ export async function POST(req: NextRequest) {
       include: { items: true },
     });
 
-    // 5. Decrement inventory
+    // 5. Decrement inventory for physical products & activate any purchased membership plans
     for (const item of items) {
+      if (item?.isMembershipItem || String(item?.productId || "").startsWith("membership:")) {
+        continue;
+      }
       if (item.variantId) {
         await prisma.productVariant.update({
           where: { id: item.variantId },
@@ -204,6 +242,17 @@ export async function POST(req: NextRequest) {
           reason: "ORDER_PLACED",
           notes: `Deducted for order ${orderNumber}`,
         },
+      });
+    }
+
+    let activatedMembershipResult: any = null;
+    if (purchasedMembershipPlans.length > 0) {
+      const targetPlan = purchasedMembershipPlans[purchasedMembershipPlans.length - 1];
+      activatedMembershipResult = await activateMembershipFromPlan({
+        customer,
+        plan: targetPlan,
+        paymentMethod,
+        transactionId: body.transactionId || orderNumber,
       });
     }
 
@@ -258,11 +307,32 @@ export async function POST(req: NextRequest) {
       })
       .catch(() => {});
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       success: true,
       message: `Order ${orderNumber} placed successfully!`,
       order,
+      ...(activatedMembershipResult ? { membership: activatedMembershipResult.membership } : {}),
     });
+
+    if (activatedMembershipResult) {
+      const token = signCustomerCookieToken({
+        id: customer.id,
+        email: customer.email,
+        name: customer.name,
+        isGuest: false,
+      });
+      response.cookies.set({
+        name: "customer_token",
+        value: token,
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        path: "/",
+        sameSite: "lax",
+        maxAge: 60 * 60 * 24 * 30,
+      });
+    }
+
+    return response;
   } catch (err: any) {
     console.error("Checkout submission error:", err);
     return NextResponse.json(

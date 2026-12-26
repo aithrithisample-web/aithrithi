@@ -19,6 +19,8 @@ export interface CartItem {
   image?: string;
   isComboItem?: boolean;
   comboDiscountPercent?: number;
+  isMembershipItem?: boolean;
+  membershipPlanId?: string;
 }
 
 export interface MemberBenefits {
@@ -79,6 +81,10 @@ function computeTotalsForItems(
   membership: MemberBenefits
 ): SyncedCartTotals {
   const subtotal = cartItems.reduce((acc, i) => acc + Number(i.price || 0) * Number(i.quantity || 1), 0);
+  const productSubtotal = cartItems
+    .filter((i) => !i.isMembershipItem)
+    .reduce((acc, i) => acc + Number(i.price || 0) * Number(i.quantity || 1), 0);
+  const hasOnlyMembership = cartItems.length > 0 && cartItems.every((i) => Boolean(i.isMembershipItem));
   let couponDiscount = 0;
   if (coupon) {
     couponDiscount =
@@ -88,12 +94,14 @@ function computeTotalsForItems(
   }
   const memberDiscount =
     membership?.isMember && membership.discountPercent > 0
-      ? Math.round((subtotal * membership.discountPercent) / 100)
+      ? Math.round((productSubtotal * membership.discountPercent) / 100)
       : 0;
   const discount = Math.min(couponDiscount + memberDiscount, subtotal);
-  const shippingFee = computeShippingFee(subtotal, shippingConfig, {
-    isMemberFreeShipping: Boolean(membership?.isMember && membership?.freeShipping),
-  });
+  const shippingFee = hasOnlyMembership
+    ? 0
+    : computeShippingFee(subtotal, shippingConfig, {
+        isMemberFreeShipping: Boolean(membership?.isMember && membership?.freeShipping),
+      });
   const total = Math.max(0, subtotal - discount + shippingFee);
   return { items: cartItems, subtotal, couponDiscount, memberDiscount, discount, shippingFee, total, membership };
 }

@@ -9,6 +9,7 @@ import {
 import {
   extractCustomerFromRequest,
   findActiveMembershipForCustomer,
+  getMembershipConfig,
 } from "@/lib/membership";
 
 export async function POST(req: NextRequest) {
@@ -21,7 +22,7 @@ export async function POST(req: NextRequest) {
         ? body.customerEmail.trim().toLowerCase()
         : sessionCustomer?.email;
 
-    const [flatRateSetting, membership] = await Promise.all([
+    const [flatRateSetting, membership, membershipConfig] = await Promise.all([
       prisma.shippingProviderSetting
         .findUnique({ where: { provider: "FLAT_RATE" } })
         .catch(() => null),
@@ -29,6 +30,7 @@ export async function POST(req: NextRequest) {
         customerId: sessionCustomer?.id,
         email: lookupEmail,
       }),
+      getMembershipConfig(),
     ]);
     const shippingConfig = parseFlatRateShippingConfig(flatRateSetting?.configJson);
 
@@ -36,16 +38,37 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: true, items: [], shippingConfig, membership });
     }
 
+    const membershipPlanMap = new Map(
+      (membershipConfig.plans || []).filter((p) => p.isActive).map((p) => [p.id, p])
+    );
+
     const productIds: string[] = Array.from(
       new Set<string>(
         rawItems
+          .filter((it: any) => !it?.isMembershipItem && !String(it?.productId || "").startsWith("membership:"))
           .map((it: any) => it?.productId)
           .filter((id: any): id is string => typeof id === "string" && id.length > 0)
       )
     );
 
     if (productIds.length === 0) {
-      return NextResponse.json({ success: true, items: rawItems, shippingConfig, membership });
+      const onlyMembershipSynced = rawItems.map((item: any) => {
+        if (item?.isMembershipItem || String(item?.productId || "").startsWith("membership:")) {
+          const planId = item.membershipPlanId || String(item.productId || "").replace("membership:", "");
+          const plan = membershipPlanMap.get(planId);
+          if (plan) {
+            return {
+              ...item,
+              title: plan.name,
+              variantTitle: `${plan.durationDays} Days VIP Pass`,
+              price: plan.price,
+              quantity: 1,
+            };
+          }
+        }
+        return item;
+      });
+      return NextResponse.json({ success: true, items: onlyMembershipSynced, shippingConfig, membership });
     }
 
     const products = await prisma.product.findMany({
@@ -73,6 +96,20 @@ export async function POST(req: NextRequest) {
     const productMap = new Map(products.map((p) => [p.id, p]));
 
     const syncedItems = rawItems.map((item: any) => {
+      if (item?.isMembershipItem || String(item?.productId || "").startsWith("membership:")) {
+        const planId = item.membershipPlanId || String(item.productId || "").replace("membership:", "");
+        const plan = membershipPlanMap.get(planId);
+        if (plan) {
+          return {
+            ...item,
+            title: plan.name,
+            variantTitle: `${plan.durationDays} Days VIP Pass`,
+            price: plan.price,
+            quantity: 1,
+          };
+        }
+        return item;
+      }
       const prod = productMap.get(item.productId);
       if (!prod) return item;
 

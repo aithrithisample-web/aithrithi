@@ -17,6 +17,7 @@ export interface MembershipPlan {
   freeShipping: boolean;
   prioritySupport: boolean;
   badgeText?: string;
+  imageUrl?: string;
   perks: string[];
   isActive: boolean;
 }
@@ -136,6 +137,7 @@ export function normalizeMembershipConfig(raw: any): MembershipConfig {
       freeShipping: p.freeShipping !== false,
       prioritySupport: p.prioritySupport !== false,
       badgeText: p.badgeText ? String(p.badgeText) : "",
+      imageUrl: p.imageUrl ? String(p.imageUrl) : "",
       perks: Array.isArray(p.perks)
         ? p.perks.map((x: any) => String(x)).filter(Boolean)
         : [],
@@ -331,4 +333,51 @@ export function signCustomerCookieToken(customer: {
     JWT_SECRET,
     { expiresIn: "30d" }
   );
+}
+
+export async function activateMembershipFromPlan(params: {
+  customer: { id: string; email: string; name: string; phone?: string | null };
+  plan: MembershipPlan;
+  paymentMethod?: string;
+  transactionId?: string | null;
+}) {
+  const [config, records] = await Promise.all([
+    getMembershipConfig(),
+    getAllCustomerMemberships(),
+  ]);
+  const cleanEmail = params.customer.email.trim().toLowerCase();
+  const now = Date.now();
+
+  const updatedRecords: CustomerMembershipRecord[] = records.map((r) => {
+    const sameCustomer =
+      r.customerId === params.customer.id || r.customerEmail?.toLowerCase() === cleanEmail;
+    if (sameCustomer && r.status === "ACTIVE") {
+      return { ...r, status: "EXPIRED" };
+    }
+    return r;
+  });
+
+  const newRecord: CustomerMembershipRecord = {
+    id: `mem-${now}`,
+    customerId: params.customer.id,
+    customerEmail: cleanEmail,
+    customerName: params.customer.name,
+    customerPhone: params.customer.phone || "",
+    planId: params.plan.id,
+    planName: params.plan.name,
+    pricePaid: params.plan.price,
+    paymentMethod: params.paymentMethod || "RAZORPAY",
+    transactionId: params.transactionId || `MEM_TXN_${now}`,
+    discountPercent: params.plan.discountPercent,
+    freeShipping: params.plan.freeShipping,
+    prioritySupport: params.plan.prioritySupport,
+    status: "ACTIVE",
+    startedAt: new Date(now).toISOString(),
+    expiresAt: new Date(now + params.plan.durationDays * 24 * 60 * 60 * 1000).toISOString(),
+  };
+
+  updatedRecords.unshift(newRecord);
+  await saveAllCustomerMemberships(updatedRecords);
+  const membership = resolveMembershipBenefits(newRecord, config);
+  return { record: newRecord, membership };
 }
