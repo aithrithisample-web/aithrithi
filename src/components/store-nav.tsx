@@ -69,6 +69,37 @@ export function StoreNav({
     customOverrides = {};
   }
 
+  const activeCategorySlug = (searchParams?.get("category") || "").toLowerCase();
+  const activeFeaturedParam = searchParams?.get("featured");
+  const activeSearchQuery = searchParams?.get("q");
+
+  const isNavItemActive = (href: string, subCats: Array<{ slug: string }> = []) => {
+    const [itemPath, itemQuery] = (href || "/").split("?");
+    if (itemPath === "/") {
+      return pathname === "/";
+    }
+    if (itemQuery) {
+      if (pathname !== itemPath) return false;
+      const expected = new URLSearchParams(itemQuery);
+      let allMatch = true;
+      expected.forEach((val, key) => {
+        const currentVal = searchParams?.get(key) || "";
+        if (key === "category") {
+          const matchesDirect = currentVal.toLowerCase() === val.toLowerCase();
+          const matchesSub = subCats.some((s) => s.slug?.toLowerCase() === currentVal.toLowerCase());
+          if (!matchesDirect && !matchesSub) allMatch = false;
+        } else if (currentVal.toLowerCase() !== val.toLowerCase()) {
+          allMatch = false;
+        }
+      });
+      return allMatch;
+    }
+    if (itemPath === "/shop") {
+      return pathname === "/shop" && !activeCategorySlug && !activeFeaturedParam && !activeSearchQuery;
+    }
+    return pathname === itemPath;
+  };
+
   // Preserve store brand name without overriding on theme switch
   const brandName = theme?.brandName || "AVRO Store";
   const announcementText = theme?.announcementBarText || matchingThemeDef.announcementBar.text;
@@ -455,7 +486,6 @@ export function StoreNav({
         >
           <nav className="max-w-7xl mx-auto px-3 sm:px-6 flex items-center justify-start md:justify-center gap-4 sm:gap-6 lg:gap-8 h-[48px] sm:h-[52px] text-[12px] sm:text-[13px] font-medium tracking-[0.12em] uppercase font-sans text-white whitespace-nowrap">
             {dynamicHeaderLinks.map((item) => {
-              const isActive = item.href === "/" ? pathname === "/" : pathname === item.href;
               const catSlugMatch = item.href.match(/[?&]category=([^&]+)/);
               const targetSlug = catSlugMatch ? decodeURIComponent(catSlugMatch[1]) : null;
               const matchedCat = targetSlug
@@ -464,6 +494,7 @@ export function StoreNav({
               const subCats = matchedCat
                 ? categories.filter((c) => c.parentId === matchedCat.id)
                 : [];
+              const isActive = isNavItemActive(item.href, subCats);
 
               return (
                 <div key={item.label} className="relative group h-full flex items-center shrink-0">
@@ -582,10 +613,11 @@ export function StoreNav({
                         href={item.href}
                         onClick={() => setMobileMenuOpen(false)}
                         className={`flex items-center justify-between py-2.5 px-3 rounded-none transition-colors ${
-                          pathname === item.href
-                            ? "text-[#58111A] font-bold bg-[#FAF7F5]"
-                            : "text-[#222222] hover:text-[#58111A] hover:bg-[#FAF7F5]"
+                          isNavItemActive(item.href, subCats)
+                            ? "font-bold bg-[#FAF7F5]"
+                            : "text-[#222222] hover:bg-[#FAF7F5]"
                         }`}
+                        style={isNavItemActive(item.href, subCats) ? { color: navPrimaryColor } : undefined}
                       >
                         <span>{item.label}</span>
                       </Link>

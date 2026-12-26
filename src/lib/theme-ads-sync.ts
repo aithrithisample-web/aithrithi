@@ -78,8 +78,22 @@ export async function syncAdsToThemeSlides(allAds: any[]) {
     }
 
     socialObj.heroSlides = mappedSlides;
-    if (mappedSlides.length > 0 && mappedSlides[0]?.mobileImageUrl) {
-      socialObj.heroMobileImageUrl = mappedSlides[0].mobileImageUrl;
+    if (mappedSlides.length > 0) {
+      if (mappedSlides[0]?.mobileImageUrl !== undefined) {
+        socialObj.heroMobileImageUrl = mappedSlides[0].mobileImageUrl;
+      }
+      if (mappedSlides[0]?.titleImageUrl) {
+        socialObj.heroTitleImageUrl = mappedSlides[0].titleImageUrl;
+      }
+      if (mappedSlides[0]?.desktopTitleConfig) {
+        socialObj.heroTitleDesktop = mappedSlides[0].desktopTitleConfig;
+      }
+      if (mappedSlides[0]?.mobileTitleConfig) {
+        socialObj.heroTitleMobile = mappedSlides[0].mobileTitleConfig;
+      }
+      if (mappedSlides[0]?.titleShadow !== undefined) {
+        socialObj.heroTitleShadow = mappedSlides[0].titleShadow;
+      }
     }
 
     await prisma.storeThemeSetting.update({

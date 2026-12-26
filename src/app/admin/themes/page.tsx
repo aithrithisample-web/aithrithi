@@ -1779,14 +1779,28 @@ export default function ThemesAdminPage() {
                     titleShadow={customOverrides.heroTitleShadow !== false}
                     ctaLabel={customOverrides.ctaPrimary || "SHOP COLLECTION"}
                     onChange={(patch) => {
-                      setCustomOverrides((prev: any) => ({
-                        ...prev,
-                        ...(patch.titleImageUrl !== undefined ? { heroTitleImageUrl: patch.titleImageUrl } : {}),
-                        ...(patch.mobileImageUrl !== undefined ? { heroMobileImageUrl: patch.mobileImageUrl } : {}),
-                        ...(patch.desktopTitleConfig !== undefined ? { heroTitleDesktop: patch.desktopTitleConfig } : {}),
-                        ...(patch.mobileTitleConfig !== undefined ? { heroTitleMobile: patch.mobileTitleConfig } : {}),
-                        ...(patch.titleShadow !== undefined ? { heroTitleShadow: patch.titleShadow } : {}),
-                      }));
+                      setCustomOverrides((prev: any) => {
+                        const slides = Array.isArray(prev.heroSlides) ? [...prev.heroSlides] : [];
+                        if (slides.length === 1) {
+                          slides[0] = {
+                            ...slides[0],
+                            ...(patch.titleImageUrl !== undefined ? { titleImageUrl: patch.titleImageUrl } : {}),
+                            ...(patch.mobileImageUrl !== undefined ? { mobileImageUrl: patch.mobileImageUrl } : {}),
+                            ...(patch.desktopTitleConfig !== undefined ? { desktopTitleConfig: patch.desktopTitleConfig } : {}),
+                            ...(patch.mobileTitleConfig !== undefined ? { mobileTitleConfig: patch.mobileTitleConfig } : {}),
+                            ...(patch.titleShadow !== undefined ? { titleShadow: patch.titleShadow } : {}),
+                          };
+                        }
+                        return {
+                          ...prev,
+                          ...(patch.titleImageUrl !== undefined ? { heroTitleImageUrl: patch.titleImageUrl } : {}),
+                          ...(patch.mobileImageUrl !== undefined ? { heroMobileImageUrl: patch.mobileImageUrl } : {}),
+                          ...(patch.desktopTitleConfig !== undefined ? { heroTitleDesktop: patch.desktopTitleConfig } : {}),
+                          ...(patch.mobileTitleConfig !== undefined ? { heroTitleMobile: patch.mobileTitleConfig } : {}),
+                          ...(patch.titleShadow !== undefined ? { heroTitleShadow: patch.titleShadow } : {}),
+                          ...(slides.length === 1 ? { heroSlides: slides } : {}),
+                        };
+                      });
                     }}
                   />
                 </div>
@@ -3697,20 +3711,20 @@ export default function ThemesAdminPage() {
                       />
                       <div
                         className={`absolute inset-0 pointer-events-none ${
-                          !isHidden && (titlePng || rawHeadline || rawSubheadline)
+                          titlePng || (!isHidden && (rawHeadline || rawSubheadline))
                             ? "bg-gradient-to-t from-black/40 via-black/10 to-black/5"
                             : "bg-gradient-to-t from-black/20 via-transparent to-transparent"
                         }`}
                       />
 
                       {/* PNG Title Overlay */}
-                      {!isHidden && titlePng && (
-                        <div className="absolute inset-x-4 sm:inset-x-8 top-4 bottom-16 z-15 pointer-events-none">
+                      {titlePng && (
+                        <div className="absolute inset-x-4 sm:inset-x-8 top-4 bottom-16 z-20 pointer-events-none">
                           <div style={getHeroTitlePreviewStyle(activeHeroCfg)}>
                             <img
                               src={titlePng}
                               alt="PNG Hero Title"
-                              className={`w-full h-auto max-h-full object-contain ${
+                              className={`block w-full h-auto max-h-full object-contain ${
                                 shadowOn ? "drop-shadow-[0_6px_18px_rgba(0,0,0,0.45)]" : ""
                               }`}
                             />
@@ -3720,7 +3734,7 @@ export default function ThemesAdminPage() {
 
                       {/* Fallback Text Title (No Hero Micro-Badge) */}
                       {!isHidden && !titlePng && (rawHeadline || rawSubheadline) && (
-                        <div className={`relative z-10 w-full p-6 sm:p-10 flex ${posContainerClass}`}>
+                        <div className={`relative z-20 w-full p-6 sm:p-10 flex ${posContainerClass}`}>
                           <div className="max-w-lg space-y-2 text-white">
                             {rawHeadline && (
                               <h2 className="text-xl sm:text-3xl font-sans font-medium leading-tight tracking-tight text-white drop-shadow-md">
@@ -3737,7 +3751,7 @@ export default function ThemesAdminPage() {
                       )}
 
                       {/* Bottom-Anchored CTA Button */}
-                      <div className="absolute bottom-6 inset-x-0 flex justify-center z-20 px-4">
+                      <div className="absolute bottom-6 inset-x-0 flex justify-center z-30 px-4">
                         <button
                           type="button"
                           className="px-6 py-2 font-bold text-[10px] sm:text-[11px] uppercase tracking-[0.18em] bg-white text-black shadow-lg"

@@ -149,16 +149,16 @@ export function HeroBannerSlider({
   const getPositionClasses = (pos: HeroTitlePosition) => {
     switch (pos) {
       case "top":
-        return "absolute top-8 sm:top-14 inset-x-0 px-6 sm:px-12 text-center flex flex-col items-center justify-start z-15 pointer-events-none";
+        return "absolute top-8 sm:top-14 inset-x-0 px-6 sm:px-12 text-center flex flex-col items-center justify-start z-20 pointer-events-none";
       case "bottom":
-        return "absolute bottom-24 sm:bottom-28 inset-x-0 px-6 sm:px-12 text-center flex flex-col items-center justify-end z-15 pointer-events-none";
+        return "absolute bottom-24 sm:bottom-28 inset-x-0 px-6 sm:px-12 text-center flex flex-col items-center justify-end z-20 pointer-events-none";
       case "left":
-        return "absolute left-6 sm:left-14 md:left-20 top-1/2 -translate-y-1/2 max-w-xl text-left flex flex-col items-start justify-center z-15 pointer-events-none";
+        return "absolute left-6 sm:left-14 md:left-20 top-1/2 -translate-y-1/2 max-w-xl text-left flex flex-col items-start justify-center z-20 pointer-events-none";
       case "right":
-        return "absolute right-6 sm:right-14 md:right-20 top-1/2 -translate-y-1/2 max-w-xl text-right flex flex-col items-end justify-center z-15 pointer-events-none";
+        return "absolute right-6 sm:right-14 md:right-20 top-1/2 -translate-y-1/2 max-w-xl text-right flex flex-col items-end justify-center z-20 pointer-events-none";
       case "center":
       default:
-        return "relative z-10 max-w-4xl mx-auto px-6 sm:px-8 py-14 sm:py-20 text-center flex flex-col items-center justify-center w-full space-y-3.5";
+        return "relative z-20 max-w-4xl mx-auto px-6 sm:px-8 py-14 sm:py-20 text-center flex flex-col items-center justify-center w-full space-y-3.5";
     }
   };
 
@@ -208,7 +208,7 @@ export function HeroBannerSlider({
     );
     const hasPngTitle = Boolean(fallbackTitleImageUrl && fallbackTitleImageUrl.trim().length > 0);
     const isHidden = globalShowTitle === false || globalTitlePosition === "hidden" || globalTitlePosition === "none";
-    const showPngBlock = !isHidden && hasPngTitle;
+    const showPngBlock = hasPngTitle;
     const showTextBlock =
       !isHidden &&
       !hasPngTitle &&
@@ -245,12 +245,12 @@ export function HeroBannerSlider({
 
         {/* PNG Title Overlay adjusted per Desktop & Mobile */}
         {showPngBlock && (
-          <div className="absolute inset-x-4 sm:inset-x-10 md:inset-x-16 top-4 sm:top-8 bottom-20 sm:bottom-24 z-15 pointer-events-none">
+          <div className="absolute inset-x-4 sm:inset-x-10 md:inset-x-16 top-4 sm:top-8 bottom-20 sm:bottom-24 z-20 pointer-events-none">
             <div style={getHeroTitleCssVars(mCfg, dCfg)} className="hero-png-title-box">
               <img
                 src={fallbackTitleImageUrl}
                 alt={hasMeaningfulText(fallbackTitle) ? fallbackTitle : "Hero Title"}
-                className={`w-full h-auto max-h-full object-contain ${
+                className={`block w-full h-auto max-h-full object-contain ${
                   fallbackTitleShadow ? "drop-shadow-[0_6px_22px_rgba(0,0,0,0.45)]" : ""
                 }`}
               />
@@ -276,7 +276,7 @@ export function HeroBannerSlider({
         )}
 
         {/* SHOP NOW / SHOP COLLECTION BUTTON — Anchored Gracefully to Bottom */}
-        <div className="absolute bottom-7 sm:bottom-10 inset-x-0 flex justify-center z-20 pointer-events-auto px-4">
+        <div className="absolute bottom-7 sm:bottom-10 inset-x-0 flex justify-center z-30 pointer-events-auto px-4">
           <Link
             href={fallbackCtaLink || "/shop"}
             style={{ borderRadius: resolvedBtnRadius }}
@@ -316,7 +316,7 @@ export function HeroBannerSlider({
     globalShowTitle === false ||
     effectiveTitlePosition === "hidden" ||
     effectiveTitlePosition === "none";
-  const showSlidePngTitle = !isSlideHidden && Boolean(slideTitleImageUrl);
+  const showSlidePngTitle = Boolean(slideTitleImageUrl);
   const isSlideTitleVisible =
     !isSlideHidden && !showSlidePngTitle && Boolean(slideTitle || slideSubtitle);
 
@@ -400,13 +400,13 @@ export function HeroBannerSlider({
       {showSlidePngTitle && (
         <div
           key={`png-${currentSlide?.id || currentIndex}`}
-          className="absolute inset-x-4 sm:inset-x-10 md:inset-x-16 top-4 sm:top-8 bottom-20 sm:bottom-24 z-15 pointer-events-none animate-in fade-in duration-700"
+          className="absolute inset-x-4 sm:inset-x-10 md:inset-x-16 top-4 sm:top-8 bottom-20 sm:bottom-24 z-20 pointer-events-none transition-opacity duration-500"
         >
           <div style={getHeroTitleCssVars(slideMobileCfg, slideDesktopCfg)} className="hero-png-title-box">
             <img
               src={slideTitleImageUrl}
               alt={slideTitle || "Hero Title"}
-              className={`w-full h-auto max-h-full object-contain ${
+              className={`block w-full h-auto max-h-full object-contain ${
                 slideTitleShadow ? "drop-shadow-[0_6px_22px_rgba(0,0,0,0.45)]" : ""
               }`}
             />
@@ -414,11 +414,11 @@ export function HeroBannerSlider({
         </div>
       )}
 
-      {/* Floating Content Over Background (Animated Entrance on Slide Change) */}
+      {/* Floating Content Over Background */}
       {isSlideTitleVisible && (slideTitle || slideSubtitle) && (
         <div
           key={`content-${currentSlide?.id || currentIndex}`}
-          className={`${getPositionClasses(effectiveTitlePosition)} animate-in fade-in slide-in-from-bottom-4 duration-700`}
+          className={`${getPositionClasses(effectiveTitlePosition)} transition-opacity duration-500`}
         >
           {slideTitle && (
             <h1 className="text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-sans font-medium text-white tracking-tight leading-snug drop-shadow-md max-w-2xl">
@@ -437,7 +437,7 @@ export function HeroBannerSlider({
       {/* SHOP NOW / SHOP COLLECTION BUTTON — Anchored to the Bottom of Hero Section */}
       <div
         key={`cta-${currentSlide?.id || currentIndex}`}
-        className="absolute bottom-7 sm:bottom-10 inset-x-0 flex justify-center z-20 pointer-events-auto px-4 animate-in fade-in slide-in-from-bottom-2 duration-700"
+        className="absolute bottom-7 sm:bottom-10 inset-x-0 flex justify-center z-30 pointer-events-auto px-4"
       >
         <Link
           href={ctaLink}
@@ -450,7 +450,7 @@ export function HeroBannerSlider({
 
       {/* Slide Navigation Pagination Dots at Bottom */}
       {totalSlides > 1 && (
-        <div className="absolute bottom-3 sm:bottom-4 left-0 right-0 flex items-center justify-center gap-1.5 z-20 pointer-events-auto">
+        <div className="absolute bottom-3 sm:bottom-4 left-0 right-0 flex items-center justify-center gap-1.5 z-30 pointer-events-auto">
           {activeSlides.map((_, dotIdx) => (
             <button
               key={dotIdx}

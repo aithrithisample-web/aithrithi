@@ -157,12 +157,21 @@ export async function GET() {
       (heroSlides.length > 0 && heroSlides[0]?.mobileImageUrl) || parsedSocial?.heroMobileImageUrl || "";
     const syncedDesktopBg =
       (heroSlides.length > 0 && heroSlides[0]?.mediaUrl) || themeSetting.bannerImageUrl || "";
+    const syncedTitlePng =
+      (heroSlides.length > 0 && heroSlides[0]?.titleImageUrl) || parsedSocial?.heroTitleImageUrl || "";
+    const syncedTitleDesktop =
+      (heroSlides.length > 0 && heroSlides[0]?.desktopTitleConfig) || parsedSocial?.heroTitleDesktop;
+    const syncedTitleMobile =
+      (heroSlides.length > 0 && heroSlides[0]?.mobileTitleConfig) || parsedSocial?.heroTitleMobile;
 
     // Keep merged theme.socialLinksJson synchronized with live heroSlides & menus when returned to Editor
     const syncedSocialLinksJson = JSON.stringify({
       ...parsedSocial,
       heroSlides,
       ...(syncedMobileBg ? { heroMobileImageUrl: syncedMobileBg } : {}),
+      ...(syncedTitlePng ? { heroTitleImageUrl: syncedTitlePng } : {}),
+      ...(syncedTitleDesktop ? { heroTitleDesktop: syncedTitleDesktop } : {}),
+      ...(syncedTitleMobile ? { heroTitleMobile: syncedTitleMobile } : {}),
       ...(!parsedSocial?.supportEmail && themeSetting.supportEmail ? { supportEmail: themeSetting.supportEmail } : {}),
       ...(!parsedSocial?.whatsappNumber && themeSetting.supportPhone ? { whatsappNumber: themeSetting.supportPhone } : {}),
       ...(headerMenu.length > 0 ? { headerMenu } : {}),
