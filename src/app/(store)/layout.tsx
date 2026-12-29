@@ -94,16 +94,12 @@ export default async function StoreLayout({
 
   if (isUnderMaintenance) {
     const brandName = theme?.brandName || "Aithrithi";
-    const whatsappNumber = customSocial.whatsappNumber || theme?.supportPhone;
     const maintenanceHeadline = customSocial.maintenanceHeadline;
     const maintenanceMessage = customSocial.maintenanceMessage;
 
     return (
       <StoreMaintenanceScreen
         brandName={brandName}
-        supportPhone={theme?.supportPhone}
-        supportEmail={theme?.supportEmail}
-        whatsappNumber={whatsappNumber}
         maintenanceHeadline={maintenanceHeadline}
         maintenanceMessage={maintenanceMessage}
         disabledByAdmin={isStorefrontDisabledByAdmin}

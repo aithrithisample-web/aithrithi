@@ -1,24 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import {
-  Wrench,
   Clock,
   RefreshCw,
-  MessageCircle,
-  Mail,
-  ShieldCheck,
-  Lock,
-  ArrowRight,
   Sparkles,
 } from "lucide-react";
 
 interface StoreMaintenanceScreenProps {
   brandName?: string;
-  supportPhone?: string;
-  supportEmail?: string;
-  whatsappNumber?: string;
   maintenanceHeadline?: string;
   maintenanceMessage?: string;
   disabledByAdmin?: boolean;
@@ -34,21 +24,11 @@ interface StoreMaintenanceScreenProps {
 
 export function StoreMaintenanceScreen({
   brandName = "Aithrithi",
-  supportPhone = "+91 94965 90984",
-  supportEmail = "concierge@aithrithi.in",
-  whatsappNumber,
   maintenanceHeadline,
   maintenanceMessage,
-  disabledByAdmin,
-  licenseStatus,
 }: StoreMaintenanceScreenProps) {
   const [checking, setChecking] = useState(false);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
-
-  const cleanPhone = (whatsappNumber || supportPhone).replace(/[^0-9]/g, "");
-  const whatsappUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(
-    `Hello ${brandName}! I am inquiring about the store maintenance and my order status.`
-  )}`;
 
   const handleCheckStatus = async () => {
     setChecking(true);
@@ -128,27 +108,15 @@ export function StoreMaintenanceScreen({
         </p>
 
         {/* Interactive Action Controls */}
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 w-full max-w-md mb-8">
+        <div className="flex items-center justify-center w-full max-w-xs mb-6">
           <button
             onClick={handleCheckStatus}
             disabled={checking}
-            className="w-full sm:w-auto flex-1 px-5 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer disabled:opacity-60"
+            className="w-full px-5 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer disabled:opacity-60"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${checking ? "animate-spin" : ""}`} />
             <span>{checking ? "Checking System..." : "Check Status"}</span>
           </button>
-
-          {cleanPhone && (
-            <a
-              href={whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full sm:w-auto flex-1 px-5 py-3 rounded-xl bg-emerald-600/90 hover:bg-emerald-500 text-white font-semibold text-xs tracking-wide flex items-center justify-center gap-2 transition-all hover:scale-[1.02] active:scale-[0.98]"
-            >
-              <MessageCircle className="w-3.5 h-3.5" />
-              <span>WhatsApp Concierge</span>
-            </a>
-          )}
         </div>
 
         {syncMessage && (
@@ -156,38 +124,6 @@ export function StoreMaintenanceScreen({
             {syncMessage}
           </p>
         )}
-
-        {/* Customer Assistance Info Box */}
-        <div className="w-full max-w-md p-4 rounded-xl bg-slate-900/60 border border-slate-800/80 text-left text-xs space-y-2.5">
-          <div className="flex items-center gap-2 text-slate-400 font-medium">
-            <ShieldCheck className="w-4 h-4 text-emerald-400" />
-            <span>Order & Concierge Inquiries</span>
-          </div>
-          <p className="text-slate-400 text-[11px] leading-relaxed">
-            Existing orders and shipments are actively being fulfilled without delay. For urgent inquiries or custom orders, reach our concierge team:
-          </p>
-          <div className="flex items-center justify-between pt-1 border-t border-slate-800/60 text-[11px]">
-            <span className="text-slate-400">Email Concierge:</span>
-            <a
-              href={`mailto:${supportEmail}`}
-              className="text-[#C5A880] hover:underline font-mono"
-            >
-              {supportEmail}
-            </a>
-          </div>
-        </div>
-
-        {/* Discrete Admin Link */}
-        <div className="mt-8 pt-4 border-t border-slate-900 w-full max-w-xs flex items-center justify-center">
-          <Link
-            href="/admin/settings/license"
-            className="text-[11px] text-slate-500 hover:text-slate-300 transition-colors flex items-center gap-1.5"
-          >
-            <Lock className="w-3 h-3" />
-            <span>Store Administrator? Sign in to Admin</span>
-            <ArrowRight className="w-3 h-3" />
-          </Link>
-        </div>
       </main>
 
       {/* Powered by AVRO Footer */}

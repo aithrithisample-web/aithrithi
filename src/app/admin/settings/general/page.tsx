@@ -263,7 +263,7 @@ export default function GeneralSettingsAdminPage() {
                     Storefront Website is Disabled (Maintenance Mode Active)
                   </p>
                   <p className="text-amber-800 leading-relaxed text-[11.5px]">
-                    Visitors navigating to your website will see the official <strong>Store Under Maintenance</strong> screen with the <strong>AVRO Logo</strong> and concierge contact options. Your Admin Panel remains fully accessible so you can work on products, themes, and orders.
+                    Visitors navigating to your website will see the official <strong>Store Under Maintenance</strong> screen with the <strong>AVRO Logo</strong> and your custom maintenance message. Your Admin Panel remains fully accessible so you can work on products, themes, and orders.
                   </p>
                 </div>
               </div>
