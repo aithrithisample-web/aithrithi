@@ -51,8 +51,13 @@ export function invalidateLicenseStatusCache() {
 
 function formatLicenseResult(cache: any): LicenseStatusResult {
   const now = new Date();
-  const isGrace = now < cache.gracePeriodUntil && now > cache.expiresAt;
-  const isExpired = now > cache.gracePeriodUntil || now > cache.expiresAt;
+  const expiresAtDate = cache.expiresAt ? new Date(cache.expiresAt) : new Date(0);
+  const graceUntilDate = cache.gracePeriodUntil ? new Date(cache.gracePeriodUntil) : expiresAtDate;
+  const isPastExpiry = now > expiresAtDate;
+  // Do not mark a paid non-expired license as expired solely because Central was unreachable beyond 72h;
+  // explicit Central rejections (SUSPENDED/REVOKED/EXPIRED) are written directly into cache.status.
+  const isGrace = (isPastExpiry && now <= graceUntilDate) || (!isPastExpiry && now > graceUntilDate);
+  const isExpired = isPastExpiry && now > graceUntilDate;
 
   let entitlements = PLAN_DEFAULT_ENTITLEMENTS.PLUS;
   try {
@@ -189,24 +194,45 @@ export async function syncLicenseWithCentral(): Promise<{
   }
 
   try {
-    const targetCentralUrl = cleanCentralUrl(cache.centralApiUrl);
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 4500);
+    const primaryCentralUrl = cleanCentralUrl(cache.centralApiUrl);
+    const fallbackCentralUrl = "https://avrocentraladmin.vercel.app/api/v1";
+    const candidates = primaryCentralUrl === fallbackCentralUrl
+      ? [primaryCentralUrl]
+      : [primaryCentralUrl, fallbackCentralUrl];
 
-    const res = await fetch(`${targetCentralUrl}/license/validate`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      signal: controller.signal,
-      body: JSON.stringify({
-        licenseKey: cache.licenseKey,
-        domain: cache.domain,
-        installationUuid: cache.installationUuid,
-        storeVersion: "v1.1.0",
-      }),
-    });
-    clearTimeout(timeoutId);
+    let res: Response | null = null;
+    let data: any = null;
 
-    const data = await res.json();
+    for (const candidateUrl of candidates) {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 4500);
+      try {
+        const attempt = await fetch(`${candidateUrl}/license/validate`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
+          body: JSON.stringify({
+            licenseKey: cache.licenseKey,
+            domain: cache.domain,
+            installationUuid: cache.installationUuid,
+            storeVersion: "v1.1.0",
+          }),
+        });
+        clearTimeout(timeoutId);
+        if (attempt.status >= 500) {
+          continue;
+        }
+        res = attempt;
+        data = await attempt.json();
+        break;
+      } catch {
+        clearTimeout(timeoutId);
+      }
+    }
+
+    if (!res || !data) {
+      return { success: false, message: "Central licensing server is temporarily unreachable." };
+    }
     if (!res.ok || !data.valid) {
       const code = data.code || "";
       if (code === "LICENSE_SUSPENDED" || code === "LICENSE_REVOKED" || code === "LICENSE_EXPIRED") {
